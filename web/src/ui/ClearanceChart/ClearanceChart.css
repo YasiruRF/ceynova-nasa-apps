@@ -2,9 +2,10 @@
 
 .cc {
   position: absolute;
-  right: 24px;
-  bottom: 52px;
-  width: min(480px, 40vw);
+  right: 28px;
+  bottom: 232px;
+  width: min(580px, 46vw);
+  z-index: 2;
   padding: 10px 14px;
   background: rgba(10, 10, 12, 0.78);
   border: 1px solid var(--border);
@@ -31,7 +32,7 @@
   .cc {
     right: 28px;
     left: 28px;
-    bottom: 100px;
+    bottom: 232px;
     width: auto;
   }
 }
@@ -40,7 +41,7 @@
   .cc {
     right: 12px;
     left: 12px;
-    bottom: 80px;
+    bottom: calc(env(safe-area-inset-bottom) + 236px);
   }
 }
 
