@@ -14,6 +14,8 @@ export interface Site {
   coordSource: string;
   coordNote: string;
   verified: boolean;
+  /** `date_landed_utc` from sites.json (CONTRACTS section 3): a UTC date or date-time, or null when not sourced. */
+  dateLandedUtc?: string | null;
 }
 
 export interface HorizonProfile {
