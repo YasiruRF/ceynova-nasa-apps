@@ -31,6 +31,7 @@ export const INTERNAL_UNIFORMS = {
   uSlope: 'sampler2D',
   uDay: 'sampler2D',
   uNight: 'sampler2D',
+  uHorizon: 'sampler2D',
   // post-processing
   uSrc: 'sampler2D',
   uBloom: 'sampler2D',
