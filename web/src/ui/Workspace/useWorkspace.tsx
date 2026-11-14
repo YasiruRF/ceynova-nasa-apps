@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import type { Site } from '../../core/types';
+import type { HorizonProfile, Site } from '../../core/types';
+import { MethodPanel } from '../MethodPanel/MethodPanel';
 import type { PanelItem } from '../PanelManager';
 import { SitePicker, type SitePickerProps } from '../SitePicker/SitePicker';
 import { WORKSPACE_PANELS, type WorkspaceBinding, type WorkspacePanelId } from './workspace';
@@ -10,6 +11,11 @@ export interface WorkspaceContext {
   selectedId: string | null;
   onSelect: (id: string) => void;
   sitePicker: Pick<SitePickerProps, 'onCustom' | 'custom'>;
+  /** Site and horizon the numbers on screen use. */
+  activeSite: Site | null;
+  horizon: HorizonProfile | null;
+  /** True while charts come from the mock science layer. */
+  mock: boolean;
 }
 
 export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
@@ -24,7 +30,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
     [],
   );
 
-  const { sites, selectedId, onSelect, sitePicker } = ctx;
+  const { sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock } = ctx;
   const items = useMemo<PanelItem[]>(() => {
     const content = (id: WorkspacePanelId): ReactNode => {
       switch (id) {
@@ -34,10 +40,12 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           ) : (
             <p className="ws-empty">The site list is still loading.</p>
           );
+        case 'method':
+          return <MethodPanel site={activeSite} horizon={horizon} mock={mock} />;
       }
     };
     return WORKSPACE_PANELS.filter((p) => open.has(p.id)).map((p) => ({ id: p.id, width: p.width, content: content(p.id) }));
-  }, [open, sites, selectedId, onSelect, sitePicker]);
+  }, [open, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock]);
 
   return { open, toggle, items };
 }

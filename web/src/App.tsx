@@ -145,7 +145,15 @@ export function App() {
     });
   }, []);
   const sitePicker = useMemo(() => ({ onCustom, custom: customState }), [onCustom, customState]);
-  const workspace = useWorkspace({ sites, selectedId, onSelect: setSelectedId, sitePicker });
+  const workspace = useWorkspace({
+    sites,
+    selectedId,
+    onSelect: setSelectedId,
+    sitePicker,
+    activeSite,
+    horizon,
+    mock: true,
+  });
 
   const openSiteSky = () => {
     if (!selectedId && sites?.[0]) setSelectedId(sites[0].id);

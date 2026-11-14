@@ -6,6 +6,7 @@ import type { PanelItem } from '../PanelManager';
  */
 export const WORKSPACE_PANELS = [
   { id: 'sites', title: 'Sites', nav: 'Sites', width: 340 },
+  { id: 'method', title: 'Method and sources', nav: 'Method', width: 380 },
 ] as const;
 
 export type WorkspacePanelId = (typeof WORKSPACE_PANELS)[number]['id'];
