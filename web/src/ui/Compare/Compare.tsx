@@ -8,6 +8,7 @@ import type { Scenario, Site } from '../../core/types';
 import { EXAMPLE_PROFILES } from '../../mock';
 import { Chip, MockBadge, SourceTag } from '../components';
 import { DataTable } from '../DataTable';
+import { DelayExplorer } from '../DelayExplorer/DelayExplorer';
 import { TIER_LABEL, formatUtc } from '../MoonView/labels';
 import { constraintRows } from './constraintRows';
 import { ElapsedStrip } from './ElapsedStrip';
@@ -88,6 +89,8 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
           ))}
         </div>
         {mode === 'start' ? (
+          <>
+          <DelayExplorer site={siteA} startMs={startMs} durationMs={profile.durationMs} shiftDays={shift} onShift={setShift} />
           <div className="ws-field">
             <label className="ws-label" htmlFor={`${uid}-shift`}>
               Shift B by days (negative starts earlier)
@@ -117,6 +120,7 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
               </button>
             </div>
           </div>
+          </>
         ) : (
           <div className="ws-field">
             <label className="ws-label" htmlFor={`${uid}-site`}>
