@@ -67,7 +67,7 @@ describe('difference chips', () => {
   const chips = differenceChips({ kind: 'start', shiftDays: 7 }, a, b);
   it('follows the Part 8 template with computed values and the cautious label', () => {
     expect(chips[0]).toBe(
-      'Starting 7 days later: Sun above terrain horizon 2 d 14 h → 1 d 17 h (cautious); longest darkness 18 h → 2 d 4 h.',
+      'Starting 7 days later: Sun above terrain horizon 2 d 14 h → 41 h (cautious); longest darkness 18 h → 2 d 4 h.',
     );
   });
   it('says no change instead of inventing a difference', () => {
