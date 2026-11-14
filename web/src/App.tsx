@@ -6,6 +6,7 @@ import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
 import { fetchHorizon } from './data/horizon';
 import { fetchSites } from './data/sites';
 import { CUSTOM_ID, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
+import { mockClearanceData } from './ui/ClearanceChart/mockData';
 import { useWorkspace } from './ui/Workspace/useWorkspace';
 import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
@@ -137,6 +138,12 @@ export function App() {
     };
   }, [selected]);
 
+  // MOCK clearance series (T3.0) for the Clearance panel.
+  const clearance = useMemo(
+    () => (selected ? mockClearanceData(selected, WINDOW_START_MS, WINDOW_END_MS) : null),
+    [selected],
+  );
+
   const onCustom = useCallback((coords: { latDeg: number; lonDegEast: number }) => {
     setCustomState((s) => ({ ...s, status: 'loading' }));
     resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL).then((result) => {
@@ -146,6 +153,8 @@ export function App() {
   }, []);
   const sitePicker = useMemo(() => ({ onCustom, custom: customState }), [onCustom, customState]);
   const workspace = useWorkspace({
+    clock,
+    clearance,
     sites,
     selectedId,
     onSelect: setSelectedId,
