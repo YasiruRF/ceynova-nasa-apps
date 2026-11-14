@@ -1,0 +1,46 @@
+# data/
+
+Raw reference data used by `pipeline/` and `backend/`. **Nothing in `kernels/`, `dem/` or `validation/` is committed** (see `.gitignore`); these are downloaded with the commands in `docs/Prerequisites.md` and treated as read-only.
+
+Retrieved: 2026-11-14 (UTC dates), by P3, task T0.2. Every size below was checked with `stat -c '%s'` against the table in `docs/Prerequisites.md` section 5.
+
+## kernels/ (NAIF SPICE, `https://naif.jpl.nasa.gov/pub/naif/generic_kernels`)
+
+| File | Bytes | Matches docs |
+|---|---|---|
+| `de440s.bsp` | 32,726,016 | yes |
+| `moon_pa_de440_200625.bpc` | 12,863,488 | yes |
+| `moon_de440_250416.tf` | 19,478 | yes |
+| `moon_assoc_me.tf` | 8,468 | yes |
+| `naif0012.tls` | 5,257 | yes |
+| `pck00011.tpc` | 131,226 | yes |
+
+## dem/ (LOLA DEMs, `https://pgda.gsfc.nasa.gov/data/LOLA_20mpp/`)
+
+| File | Bytes | Matches docs |
+|---|---|---|
+| `LDEM_80S_80MPP_ADJ.TIF` | 189,158,392 | yes |
+| `LDEM_80S_20MPP_ADJ.TIF` | _pending: 2,696,082,051 expected_ | _pending_ |
+
+## validation/ (PGDA product 69, `https://pgda.gsfc.nasa.gov/data/MoonIllumination`)
+
+| File | Bytes | Matches docs |
+|---|---|---|
+| `AVGVISIB_85S_060M_201608.TIF` | 33,994,464 | yes |
+| `AVGVISIB_85S_060M_201608_EARTH.TIF` | 24,862,958 | yes |
+
+## Storage note (P3's machine only)
+
+The project drive had too little free space for the 20 m DEM (2.7 GB), so `data/dem` is a Windows directory junction to `C:\CeyNovaData\dem`. Repository paths are unchanged. Other team members download into `data/dem` normally. Recreate the junction with:
+
+```
+mklink /J data\dem C:\CeyNovaData\dem
+```
+
+## Environment
+
+`.venv` (Python 3.12.4) with spiceypy 8.4.0, numpy 2.5.4, rasterio 1.5.2, numba 0.68.1, fastapi 0.162.7, uvicorn 0.54.0. All installed from prebuilt wheels (`pip install --only-binary=:all:`); no package needed compiling. openpyxl and pytest were also installed for the tracker script and tests.
+
+## Not downloaded in this task
+
+Optional `LDEM_80S_40MPP_ADJ.TIF` (716,299,920 bytes), only if the 80 m result looks too coarse near a site. The 5 m site tiles (PGDA product 78) and the 75 degree south 30 m DEM are later tasks.
