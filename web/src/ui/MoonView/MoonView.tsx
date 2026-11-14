@@ -235,20 +235,18 @@ export function MoonView({
   };
 
   const ready = texturesReady && ephemerisReady && sites !== null;
-  const [displayedSite, setDisplayedSite] = useState<Site | null>(selected);
-  useEffect(() => {
-    if (selected) setDisplayedSite(selected);
-  }, [selected]);
-
-  const panelSite = selected ?? displayedSite;
+  const panelSite = selected;
   const tag = panelSite ? coordSourceTag(panelSite) : null;
 
   // Desktop panels float, so a fixed margin is enough; on phones the sheet sits above the measured dock.
-  const barFallback = selected ? (showTimeline ? (timelineTableOpen ? 450 : 230) : 124) : showTimeline ? (timelineTableOpen ? 450 : 265) : 100;
-  const dockReserve = useDockReserve(rootRef, barFallback, `${showTimeline}${entered}${Boolean(selected)}`);
+  const reserve = useDockReserve(
+    rootRef,
+    { left: selected ? (showTimeline ? (timelineTableOpen ? 450 : 230) : 124) : showTimeline ? (timelineTableOpen ? 450 : 265) : 100, right: selected ? 124 : 240 },
+    `${showTimeline}${entered}${Boolean(selected)}${timelineTableOpen}`,
+  );
   const panelManager = usePanelManager({
     panels: PANEL_CONFIGS,
-    reservedBottom: dockReserve,
+    reservedBottom: reserve.left,
   });
 
   // A panel that was just opened comes to the front, so it is never hidden under an older one.
@@ -262,7 +260,7 @@ export function MoonView({
       panelManager.selectTab(id); // on a phone the new panel becomes the visible tab
       // On a desktop it opens at the right edge, in the empty space beside the Moon, never in the middle.
       const w = Math.min(WORKSPACE_PANELS.find((p) => p.id === id)?.width ?? 340, window.innerWidth - 16);
-      panelManager.move(id, { x: window.innerWidth - w - 16, y: 132 }, { width: w, height: 480 });
+      panelManager.move(id, { x: window.innerWidth - w - 16, y: 132 }, { width: w, height: 160 }, reserve.right);
     }
     prevOpen.current = openIds;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,12 +268,13 @@ export function MoonView({
 
   const workspaceItems = workspace?.items;
   const panelItems = useMemo<PanelItem[]>(() => {
-    const extra = workspaceItems ?? [];
-    // The site card shows with a selection; without one it only stays while no workspace panel is open.
-    if (!panelSite || (!selected && extra.length > 0)) return extra;
+    // Workspace panels sit on the right, so only the bar and the credit limit their height.
+    const extra = (workspaceItems ?? []).map((i) => ({ ...i, reservedBottom: reserve.right }));
+    if (!panelSite) return extra;
     return [
       {
         id: 'site',
+        reservedBottom: reserve.left,
         content: (
           <div className="mv-card__body">
             <p className="mv-card__name">{panelSite.name}</p>
@@ -322,7 +321,7 @@ export function MoonView({
       },
       ...extra,
     ];
-  }, [panelSite, selected, tag, onSelect, workspaceItems]);
+  }, [panelSite, selected, tag, onSelect, workspaceItems, reserve.left, reserve.right]);
 
   if (glError) {
     return (

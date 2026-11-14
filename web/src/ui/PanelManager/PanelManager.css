@@ -3,7 +3,7 @@
 
 .cn-panel-layer {
   position: fixed;
-  inset: 0 0 var(--cn-reserved-bottom, 0px) 0;
+  inset: 0;
   pointer-events: none;
   z-index: 20;
   transition:
@@ -25,7 +25,6 @@
   top: 0;
   left: 0;
   width: min(320px, calc(100vw - 16px));
-  max-height: calc(100dvh - var(--cn-reserved-bottom, 0px) - 150px);
   display: flex;
   flex-direction: column;
   pointer-events: auto;
@@ -43,10 +42,23 @@
     transform 0.45s var(--ease-praxis),
     max-height 0.45s var(--ease-praxis);
 }
+/* Closing is the reverse of opening: the panel drifts toward the screen edge and blurs out, then is removed. */
+.cn-floating-panel[data-exiting='true'] {
+  pointer-events: none;
+  animation: cn-panel-out 0.36s var(--ease-praxis) both;
+}
+@keyframes cn-panel-out {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    translate: 14px 0;
+  }
+}
 @keyframes cn-panel-in {
   from {
     opacity: 0;
     filter: blur(6px);
+    translate: 14px 0;
   }
 }
 

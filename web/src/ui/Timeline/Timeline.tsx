@@ -108,13 +108,12 @@ export function Timeline({ clock, data, mock, open = true, onTableChange, bar = 
             type="button"
             className="tl-toggle"
             aria-pressed={showTable}
-            onClick={() =>
-              setShowTable((v) => {
-                const next = !v;
-                onTableChange?.(next);
-                return next;
-              })
-            }
+            onClick={() => {
+              // Not inside a state updater: the parent's setState must not run while this component renders.
+              const next = !showTable;
+              setShowTable(next);
+              onTableChange?.(next);
+            }}
           >
             {showTable ? 'Hide table' : 'Show as table'}
           </button>

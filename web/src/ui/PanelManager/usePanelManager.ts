@@ -70,14 +70,14 @@ export function usePanelManager({
   }, []);
 
   const move = useCallback(
-    (id: string, position: PanelPosition, panelSize?: PanelSize) => {
+    (id: string, position: PanelPosition, panelSize?: PanelSize, reservedOverride?: number) => {
       dispatch({
         type: 'move',
         id,
         position,
         panelSize,
         viewport: readViewport(),
-        reservedBottom,
+        reservedBottom: reservedOverride ?? reservedBottom,
       });
     },
     [reservedBottom],
