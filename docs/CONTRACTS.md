@@ -19,7 +19,7 @@ Specs behind these contracts: `Part03`, `Part04`, `Part05`, `Part06`, `Part07`, 
 - **Azimuth:** degrees clockwise from local north (north 0, east 90, south 180, west 270), range 0..360.
 - **Elevation:** degrees above the local horizontal plane.
 - **Frame `MOON_ME`:** right-handed, origin at the Moon's centre. +Z is the mean polar axis (north), +X points through latitude 0, longitude 0 (toward the mean Earth direction), +Y points through longitude +90° (east). All vectors in files are in this frame.
-- **Moon radius** `R = 1737.4 km` (sphere). "Up" is radial. DEM heights are metres relative to this sphere (**unverified** — confirm in the product documentation).
+- **Moon radius** `R = 1737.4 km` (sphere). "Up" is radial. Ground elevation is metres relative to this sphere. The recorded LOLA vertical-reference evidence and its limits are in `Part03_Fidelity_and_Horizon.md`; verify a DEM's datum before treating its heights as compatible.
 - **Distances:** kilometres in data, metres only for observer height and horizon heights where stated.
 
 ### Site frame (planetocentric latitude φ, east longitude λ)
@@ -28,8 +28,12 @@ Specs behind these contracts: `Part03`, `Part04`, `Part05`, `Part06`, `Part07`, 
 up    = ( cosφ·cosλ,  cosφ·sinλ,  sinφ)
 east  = (−sinλ,       cosλ,       0    )
 north = (−sinφ·cosλ, −sinφ·sinλ,  cosφ )
-r_site = (R + h/1000) · up        // h = observer height in metres
+r_site = (R + h/1000) · up        // h = total observer altitude above the reference sphere, metres
 ```
+
+`skyOf(..., heightM)` keeps this total-altitude meaning. For terrain, `heightM = groundElevationM + observerHeightM`: ground elevation may be negative; observer height is nonnegative height above local ground. Both must be finite numbers (never boolean, null or a numeric string), and their sum must be finite. Use the ground elevation, coordinates and observer height of the **same horizon calculation**. A height change requires a matching newly selected or generated horizon; changing geometry alone is invalid.
+
+Geometric fallback explicitly assumes ground elevation zero relative to the sphere. Geometry receives the selected observer height above that assumed baseline; the horizon stays flat and the result stays labelled **geometric**. This assumption never repairs missing terrain metadata. T1.9's separately declared zero-total-altitude validation convention is unchanged.
 
 ### Topocentric direction to a body
 
@@ -125,9 +129,10 @@ An array. Each entry:
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "site_id": "shackleton_rim",
   "lander_class": "medium",
+  "ground_elevation_m": 1500.0,
   "observer_height_m": 2.0,
   "lat_deg": 0.0,
   "lon_deg_east": 0.0,
@@ -145,6 +150,8 @@ An array. Each entry:
 }
 ```
 
+- **Horizon format 2** requires `ground_elevation_m`, the engine's bilinearly sampled ground elevation relative to the 1737.4 km sphere, without rounding its available precision. `observer_height_m` is height above that ground. Both are finite numeric values; negative ground elevation is valid, negative observer height is invalid. The height values in this example are hypothetical, not site measurements. Geometry uses their sum and this profile's `lat_deg` / `lon_deg_east`.
+- Format 1 lacks the required ground metadata and is **terrain data unavailable** to current consumers. Do not infer zero from an absent field. Regenerate using the original, datum-compatible DEM and the existing sampling/height parameters; never insert guessed heights. Original generated profiles remain legacy evidence until migrated. See `Observer_Height_Integration.md` for the migration inventory.
 - `elevation_deg[i]` is the horizon elevation at azimuth `i · 0.5°`. `valid[i]` is 0 where a ray leaves the DEM before `max_range_km` (the **DEM-edge rule**, `Part03`); such a profile has `partial = true`. Never fill invalid azimuths with 0. At an invalid azimuth `elevation_deg[i]` is the largest angle found before the ray left the DEM, a **lower bound** on the true horizon. It is still a normal number, so no consumer ever receives NaN or `null` (JavaScript turns `null` into 0 in a numeric array, which would be exactly the flat horizon this rule forbids). `valid[i] = 0` is the only signal that the number is unreliable: consumers must treat that azimuth as **unknown**, never as clear, and must not use the number as the horizon. A site for which any azimuth has no sample at all (the ray left the DEM before its first step) gets no horizon file, and the backend returns `outside_dem` (section 5).
 
 ### Algorithm (per azimuth `θ`)
@@ -176,14 +183,14 @@ Cross-check for the projection: south polar stereographic with true scale at the
 
 `GET /horizon?lat=<deg>&lon=<deg east>&height_m=<m>&max_range_km=150&az_step_deg=0.5`
 
-- Returns the same JSON as §4 plus `"resolution_m"` of the DEM actually used (default: the 80 m product).
+- Returns horizon **format 2**, the same JSON as §4 including `ground_elevation_m` and `observer_height_m`, plus `"resolution_m"` of the DEM actually used (default: the 80 m product). Request `height_m` is finite, nonnegative height above local ground. Both response heights come through the shared profile serializer, and geometry uses their sum at the response coordinates.
 - `GET /health` returns `{"status":"ok","dem":"<product>"}`.
 - Errors return JSON `{"error":"<code>","detail":"..."}`:
   - `outside_dem` (latitude north of −80° or otherwise outside the DEM), HTTP 422
   - `bad_parameters`, HTTP 400
   - `busy`, HTTP 503
 - CORS: allow only the deployed frontend origin and `localhost` for development (`ALLOWED_ORIGINS`).
-- Cache identical requests (LRU, keyed on rounded lat/lon to 1e-4°, height and range).
+- Cache identical requests (LRU, keyed on horizon schema version **2**, rounded lat/lon to 1e-4°, height and range). Expire any old-schema entries; clients reject legacy replies even when fetched from a cache. The same response coordinates must be used for geometry if coordinates were rounded for computation.
 - The DEM is read in windows and never loaded whole. Use the file's overviews for distant rays.
 - The frontend treats any non-200 reply or a timeout as "terrain data unavailable" and shows a geometric result labelled as such.
 
@@ -198,7 +205,8 @@ export type LanderClass = 'small' | 'medium' | 'large';
 export interface Site { id: string; name: string; latDeg: number; lonDegEast: number;
   tier: Tier; category: string; coordKind: string; coordSource: string; coordNote: string; verified: boolean; }
 
-export interface HorizonProfile { siteId: string; landerClass: LanderClass; observerHeightM: number;
+export interface HorizonProfile { siteId: string; landerClass: LanderClass;
+  latDeg: number; lonDegEast: number; groundElevationM: number; observerHeightM: number;
   azStepDeg: number; n: number; elevationDeg: Float32Array; valid: Uint8Array;
   partial: boolean; resolutionM: number | null; }  // null resolution = geometric (flat)
 
@@ -219,6 +227,7 @@ Module functions (all pure, no DOM, unit-tested):
 |---|---|
 | `core/ephemeris.ts` | `parseEphemeris(buf: ArrayBuffer)`, `sampleAt(tMs): EphemerisSample` (Catmull-Rom, §2) |
 | `core/geometry.ts` | `siteFrame(latDeg, lonDeg)`, `skyOf(body, sample, site, heightM): Sky` (§1) |
+| `core/observer.ts` | `resolveObserverAltitudeM(site, horizon, observerHeightM): number` validates matched coordinates/site/height and returns ground plus observer height; `createGeometricHorizon(site, landerClass, observerHeightM)` explicitly assumes zero ground and returns a flat profile with `resolutionM: null` |
 | `core/visibility.ts` | `clearance(sky, horizon, azDeg)`, `visState(clearance, margin)`, `diskFraction(elDeg, hDeg, angRadDeg)`, `intervals(body, scenario, horizon, margin): Interval[]` (root-finding, not sample counting) |
 | `core/metrics.ts` | `metrics(intervalsSun, intervalsEarth, windowMs)` returns the Part 6 set as `{cautious, optimistic}` ranges |
 | `core/events.ts` | `nextEvents(body, fromMs, searchLimitMs)` returns rise/set ranges, or `null` when no transition is found |

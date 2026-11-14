@@ -173,9 +173,12 @@ def site_height(dem: Dem, x: float, y: float) -> float:
 def compute_horizon(dem: Dem, lat_deg: float, lon_deg: float, height_m: float = 2.0, az_step_deg: float = 0.5, max_range_km: float = 150.0, max_factor: int | None = None) -> HorizonResult:
     """Horizon profile at a site. lat/lon are planetocentric degrees, east-positive, on the 1737.4 km sphere (frame MOON_ME).
 
+    `height_m` is finite, nonnegative observer height above local ground, not total sphere altitude.
     `max_factor` caps the overview factor used for far rays (None lets the engine choose; 1 forces full resolution, which reads much more).
     Raises OutsideDem when the site itself is not on the DEM.
     """
+    if isinstance(height_m, bool) or not isinstance(height_m, (int, float)) or not math.isfinite(height_m) or height_m < 0:
+        raise ValueError("height_m must be a finite nonnegative number above local ground")
     n = round(360.0 / az_step_deg)
     if abs(n * az_step_deg - 360.0) > 1e-9 or n < 1:
         raise ValueError("azimuth step must divide 360 degrees")

@@ -16,7 +16,7 @@ def fake_result(n=720, partial=False, nan_at=None, invalid=()):
         valid[i] = 0
     if nan_at is not None:
         elev[nan_at] = np.nan
-    return SimpleNamespace(observer_height_m=2.0, lat_deg=-89.77978, lon_deg_east=-156.36202, az_step_deg=360.0 / n, n=n, elevation_deg=elev, valid=valid,
+    return SimpleNamespace(site_height_m=1500.1234567890123, observer_height_m=2.0, lat_deg=-89.77978, lon_deg_east=-156.36202, az_step_deg=360.0 / n, n=n, elevation_deg=elev, valid=valid,
                            partial=bool(len(invalid)) or partial, max_range_km=150.0, dem_resolution_m=20.0)
 
 
@@ -33,7 +33,7 @@ def test_a_built_profile_is_valid_and_has_the_contract_keys_in_order():
 
 def test_built_values_follow_the_contract():
     doc = make()
-    assert doc["format"] == 1 and doc["az_zero"] == "north" and doc["az_direction"] == "clockwise"
+    assert doc["format"] == 2 and doc["az_zero"] == "north" and doc["az_direction"] == "clockwise"
     assert doc["n"] == 720 and len(doc["elevation_deg"]) == 720 and len(doc["valid"]) == 720
     assert doc["dem"]["frame"] == "MOON_ME" and doc["dem"]["resolution_m"] == 20.0
     assert doc["method"] == "great-circle ray march, curvature included"
@@ -43,6 +43,59 @@ def test_built_values_follow_the_contract():
 def test_elevations_are_rounded_to_five_decimals():
     doc = make()
     assert all(round(x, 5) == x for x in doc["elevation_deg"])
+
+
+@pytest.mark.parametrize("ground", [1500.1234567890123, -1500.1234567890123, 0.0])
+def test_ground_height_is_exported_without_rounding_and_survives_json(tmp_path, ground):
+    result = fake_result()
+    result.site_height_m = ground
+    doc = pf.build_profile(result, "synthetic", "medium", "synthetic DEM", "2026-11-14")
+    assert doc["ground_elevation_m"] == result.site_height_m
+    path = tmp_path / "profile.json"
+    pf.write_profile(path, doc)
+    assert pf.read_profile(path)["ground_elevation_m"] == ground
+
+
+@pytest.mark.parametrize("field", ["site_height_m", "observer_height_m"])
+@pytest.mark.parametrize("value", [None, True, False, "1500", float("nan"), float("inf"), -float("inf")])
+def test_serializer_rejects_invalid_height_inputs(field, value):
+    result = fake_result()
+    setattr(result, field, value)
+    with pytest.raises(ValueError, match="finite"):
+        pf.build_profile(result, "synthetic", "medium", "synthetic DEM", "2026-11-14")
+
+
+@pytest.mark.parametrize("field", ["ground_elevation_m", "observer_height_m"])
+@pytest.mark.parametrize("value", [None, True, False, "2", float("nan"), float("inf"), -float("inf")])
+def test_validator_rejects_invalid_height_metadata(field, value):
+    doc = make()
+    doc[field] = value
+    assert any(field in error for error in pf.validate_profile(doc))
+
+
+def test_missing_height_and_legacy_profiles_are_unavailable(tmp_path):
+    for missing in ("ground_elevation_m", "observer_height_m"):
+        result = fake_result()
+        delattr(result, "site_height_m" if missing == "ground_elevation_m" else missing)
+        with pytest.raises(ValueError):
+            pf.build_profile(result, "synthetic", "medium", "synthetic DEM", "2026-11-14")
+        doc = make()
+        del doc[missing]
+        assert pf.validate_profile(doc)
+    legacy = make()
+    legacy["format"] = 1
+    del legacy["ground_elevation_m"]
+    path = tmp_path / "legacy.json"
+    path.write_text(json.dumps(legacy), encoding="utf-8")
+    with pytest.raises(ValueError, match="terrain data unavailable.*regeneration"):
+        pf.read_profile(path)
+
+
+def test_negative_observer_height_is_rejected_before_export():
+    result = fake_result()
+    result.observer_height_m = -1.0
+    with pytest.raises(ValueError, match="nonnegative"):
+        pf.build_profile(result, "synthetic", "medium", "synthetic DEM", "2026-11-14")
 
 
 def test_invalid_azimuths_keep_their_numbers_and_set_partial():

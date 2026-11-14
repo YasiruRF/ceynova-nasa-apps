@@ -28,7 +28,9 @@ pytestmark = pytest.mark.skipif(not TERRAIN or not HORIZON_DIR.exists(), reason=
 
 
 def load(site_id, cls="medium"):
-    return pf.read_profile(HORIZON_DIR / f"{site_id}_{cls}.json")
+    # Inspect original generated evidence even while migration is pending.
+    # Production consumers use the strict pf.read_profile, which rejects v1.
+    return json.loads((HORIZON_DIR / f"{site_id}_{cls}.json").read_text(encoding="utf-8"))
 
 
 # ------------------------------------------------------------------ the committed files
@@ -43,8 +45,17 @@ def test_only_the_medium_class_exists_until_t18_delivers_heights():
 
 
 @pytest.mark.parametrize("site_id", ["shackleton_rim", "peak_near_shackleton", "malapert_massif", "im2_mons_mouton"])
-def test_each_file_validates_against_the_contract(site_id):
-    assert pf.validate_profile(load(site_id)) == []
+def test_each_file_is_current_or_explicitly_unavailable_pending_migration(site_id):
+    doc = load(site_id)
+    path = HORIZON_DIR / f"{site_id}_medium.json"
+    if doc["format"] == 1:
+        assert "ground_elevation_m" not in doc
+        assert pf.validate_profile(doc)
+        with pytest.raises(ValueError, match="terrain data unavailable.*regeneration"):
+            pf.read_profile(path)
+    else:
+        assert doc["format"] == 2 and pf.validate_profile(doc) == []
+        assert pf.read_profile(path) == doc
 
 
 @pytest.mark.parametrize("site_id", ["shackleton_rim", "peak_near_shackleton", "malapert_massif", "im2_mons_mouton"])
@@ -110,7 +121,7 @@ def test_the_committed_plot_is_well_formed_and_every_point_is_inside_its_panel()
 
 def _doc(valid=None):
     n = 720
-    d = pf.build_profile(type("R", (), dict(observer_height_m=2.0, lat_deg=-89.0, lon_deg_east=10.0, az_step_deg=0.5, n=n, elevation_deg=np.linspace(-1, 1, n),
+    d = pf.build_profile(type("R", (), dict(site_height_m=1500.0, observer_height_m=2.0, lat_deg=-89.0, lon_deg_east=10.0, az_step_deg=0.5, n=n, elevation_deg=np.linspace(-1, 1, n),
                                              valid=np.array(valid if valid is not None else [1] * n, dtype=np.uint8), partial=False, max_range_km=150.0, dem_resolution_m=20.0))(),
                          "x_site", "medium", "LDEM_80S_20MPP_ADJ", "2026-11-14", "2026-11-14T00:00:00Z")
     return d
@@ -200,7 +211,10 @@ def test_regenerating_a_file_gives_the_same_horizon(tmp_path):
     new, old = pf.read_profile(written[0]), load("im2_mons_mouton")
     assert new["valid"] == old["valid"]
     assert np.max(np.abs(np.array(new["elevation_deg"]) - np.array(old["elevation_deg"]))) < 1e-4
-    assert {k: v for k, v in new.items() if k not in ("elevation_deg", "generated_utc")} == {k: v for k, v in old.items() if k not in ("elevation_deg", "generated_utc")}
+    migrated = old["format"] == 1
+    ignored = {"elevation_deg", "generated_utc"} | ({"format", "ground_elevation_m"} if migrated else set())
+    assert {k: v for k, v in new.items() if k not in ignored} == {k: v for k, v in old.items() if k not in ignored}
+    assert new["format"] == 2 and np.isfinite(new["ground_elevation_m"])
 
 
 @pytest.mark.skipif(not (HAVE_DEM and fc.DEM_80.exists() and (ROOT / "data" / "kernels" / "de440s.bsp").exists()), reason="needs both DEMs and the SPICE kernels")

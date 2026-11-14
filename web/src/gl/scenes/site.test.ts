@@ -82,6 +82,9 @@ describe('floatToHalf and encodeHorizonRG16F', () => {
     const profile: HorizonProfile = {
       siteId: 'test',
       landerClass: 'medium',
+      latDeg: -89,
+      lonDegEast: 0,
+      groundElevationM: 1500,
       observerHeightM: 2,
       azStepDeg: 0.5,
       n: HORIZON_SAMPLES,

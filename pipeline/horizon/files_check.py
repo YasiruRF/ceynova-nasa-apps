@@ -152,6 +152,10 @@ def t12_illustration(doc: dict | None) -> list[dict]:
     """The Sun and Earth at the T1.2 times against the rim horizon. Needs the SPICE kernels."""
     if doc is None:
         return []
+    problems = pf.validate_profile(doc)
+    if problems:
+        raise ValueError("terrain data unavailable: " + "; ".join(problems))
+    altitude_m = doc["ground_elevation_m"] + doc["observer_height_m"]
     import spiceypy as sp
 
     from pipeline import geometry as geo
@@ -166,7 +170,7 @@ def t12_illustration(doc: dict | None) -> list[dict]:
             for t in T12_TIMES:
                 et = eph.unix_to_et(int(t.timestamp()))
                 for body, radius in (("sun", SUN_RADIUS_KM), ("earth", EARTH_RADIUS_KM)):
-                    s = geo.sky_of(geo.body_vector_moon_me(body, et), doc["lat_deg"], doc["lon_deg_east"], 1737.7, radius)
+                    s = geo.sky_of(geo.body_vector_moon_me(body, et), doc["lat_deg"], doc["lon_deg_east"], altitude_m, radius)
                     h = interp_horizon(s["az_deg"], doc["elevation_deg"], doc["az_step_deg"])
                     clearance = s["el_deg"] + s["angrad_deg"] - h
                     rows.append({"utc": t.strftime("%Y-%m-%d %H:%M"), "body": body, "az": s["az_deg"], "el": s["el_deg"], "angrad": s["angrad_deg"], "h": h,
