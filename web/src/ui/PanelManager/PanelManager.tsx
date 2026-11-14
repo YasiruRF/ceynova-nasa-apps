@@ -6,6 +6,8 @@ import type { PanelManagerController } from './usePanelManager';
 export interface PanelItem {
   id: string;
   content: ReactNode;
+  /** Preferred width in px on desktop; capped to the viewport. */
+  width?: number;
 }
 
 export interface PanelManagerProps {
@@ -157,6 +159,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
             data-dragging={draggingId === item.id}
             style={{
               transform: `translate3d(${record.x}px, ${record.y}px, 0)`,
+              width: item.width ? `min(${item.width}px, calc(100vw - 16px))` : undefined,
               zIndex: getZIndex(item.id),
             }}
             onPointerDown={() => focus(item.id)}

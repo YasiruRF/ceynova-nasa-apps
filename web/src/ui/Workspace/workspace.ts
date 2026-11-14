@@ -1,0 +1,19 @@
+import type { PanelItem } from '../PanelManager';
+
+/**
+ * The workspace panels that sit beside the selected-site card (T3.4 to T3.10). The Moon view shows one
+ * nav button per entry and floats the open ones through the panel manager (a tabbed sheet on phones).
+ */
+export const WORKSPACE_PANELS = [
+  { id: 'sites', title: 'Sites', nav: 'Sites', width: 340 },
+] as const;
+
+export type WorkspacePanelId = (typeof WORKSPACE_PANELS)[number]['id'];
+
+export interface WorkspaceBinding {
+  /** Ids of the panels the user has opened. */
+  open: ReadonlySet<string>;
+  toggle: (id: string) => void;
+  /** Contents of the open panels, in WORKSPACE_PANELS order. */
+  items: PanelItem[];
+}

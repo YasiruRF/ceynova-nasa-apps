@@ -12,6 +12,7 @@ import {
 import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
+import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import {
   TIER_LABEL,
   coordKindLabel,
@@ -47,6 +48,8 @@ export interface MoonViewProps {
   active?: boolean;
   /** Switch to first-person Site Sky view (T4.2) after descent. */
   onOpenSiteSky?: () => void;
+  /** Workspace panels (sites, metrics, clearance, compare, method) opened from the header. */
+  workspace?: WorkspaceBinding;
   /** Extra interface drawn over the scene (time controls and later panels). */
   children?: ReactNode;
 }
@@ -58,7 +61,12 @@ const PANEL_CONFIGS = [
     defaultPosition: { x: 24, y: 74 },
     size: { width: 310, height: 410 },
   },
-] as const;
+  ...WORKSPACE_PANELS.map((p, i) => ({
+    id: p.id,
+    title: p.title,
+    defaultPosition: { x: 350 + i * 28, y: 74 + i * 28 },
+  })),
+];
 
 /**
  * Moon-scale view (T4.3): the lit Moon, a pin for every catalogue site with its tier
@@ -79,6 +87,7 @@ export function MoonView({
   timelineTableOpen = false,
   active = true,
   onOpenSiteSky,
+  workspace,
   children,
 }: MoonViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -197,6 +206,12 @@ export function MoonView({
     });
   };
 
+  // A selection made outside the Moon view (the site list) also moves the camera to the pin.
+  useEffect(() => {
+    const s = sitesRef.current.find((x) => x.id === selectedId);
+    if (s) sceneRef.current?.flyTo(s.latDeg, s.lonDegEast);
+  }, [selectedId]);
+
   const select = (site: Site) => {
     onSelect(site.id);
     sceneRef.current?.flyTo(site.latDeg, site.lonDegEast);
@@ -216,8 +231,11 @@ export function MoonView({
     reservedBottom: showTimeline ? (timelineTableOpen ? 450 : 265) : 100,
   });
 
+  const workspaceItems = workspace?.items;
   const panelItems = useMemo<PanelItem[]>(() => {
-    if (!panelSite) return [];
+    const extra = workspaceItems ?? [];
+    // The site card shows with a selection; without one it only stays while no workspace panel is open.
+    if (!panelSite || (!selected && extra.length > 0)) return extra;
     return [
       {
         id: 'site',
@@ -265,8 +283,9 @@ export function MoonView({
           </div>
         ),
       },
+      ...extra,
     ];
-  }, [panelSite, tag, onSelect]);
+  }, [panelSite, selected, tag, onSelect, workspaceItems]);
 
   if (glError) {
     return (
@@ -359,17 +378,23 @@ export function MoonView({
                   Timeline
                 </button>
               )}
-              <button type="button" className="mv-nav" disabled title="Planned (T3.7)">
-                Compare
-              </button>
+              {workspace &&
+                WORKSPACE_PANELS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="mv-nav"
+                    aria-pressed={workspace.open.has(p.id)}
+                    onClick={() => workspace.toggle(p.id)}
+                  >
+                    {p.nav}
+                  </button>
+                ))}
               <button type="button" className="mv-nav" disabled title="Planned (T5.1)">
                 Find Sites
               </button>
               <button type="button" className="mv-nav" disabled title="Planned (T5.4)">
                 Power
-              </button>
-              <button type="button" className="mv-nav" disabled title="Planned (T3.10)">
-                Method
               </button>
             </div>
           </nav>
@@ -407,7 +432,7 @@ export function MoonView({
         </p>
 
         {entered && panelItems.length > 0 && (
-          <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected)} />
+          <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
 
         {entered && children}

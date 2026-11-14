@@ -18,6 +18,7 @@ const KIND_LABEL: Record<string, string> = {
   target: 'Target point',
   representative: 'Representative point',
   tile_centre: 'Tile centre',
+  custom: 'Custom point',
 };
 
 export function coordKindLabel(kind: string): string {
