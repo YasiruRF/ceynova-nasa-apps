@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { HorizonProfile, Site } from '../../core/types';
+import { smoothly } from '../smooth';
 import type { ClockStore } from '../../core/clock';
 import { ClearanceChart } from '../ClearanceChart/ClearanceChart';
 import type { ClearanceData } from '../ClearanceChart/clearance';
@@ -41,7 +42,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = useCallback(
     // One panel at a time keeps the screen clear: opening another replaces it, opening it again closes it.
-    (id: string) => setOpen((prev) => (prev.has(id) ? new Set<string>() : new Set([id]))),
+    (id: string) => smoothly(() => setOpen((prev) => (prev.has(id) ? new Set<string>() : new Set([id])))),
     [],
   );
 

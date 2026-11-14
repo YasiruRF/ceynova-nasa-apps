@@ -9,6 +9,8 @@ import { profileOutcomes } from './ui/SitePicker/outcomes';
 import { CUSTOM_ID, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
 import { mockClearanceData } from './ui/ClearanceChart/mockData';
 import { useWorkspace } from './ui/Workspace/useWorkspace';
+import { smoothly } from './ui/smooth';
+import './ui/smooth.css';
 import { EXAMPLE_PROFILES, bothIntervals, mockAllEvents, mockEventFinder, mockIntervals, mockMetrics } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
@@ -151,11 +153,13 @@ export function App() {
     [selected],
   );
 
+  // Picking or clearing a site changes the layout (side card, full bar, hint): do it as a smooth morph.
+  const selectSite = useCallback((id: string | null) => smoothly(() => setSelectedId(id)), []);
   const onCustom = useCallback((coords: { latDeg: number; lonDegEast: number }) => {
     setCustomState((s) => ({ ...s, status: 'loading' }));
     resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL).then((result) => {
       setCustomState({ status: 'done', result });
-      setSelectedId(CUSTOM_ID);
+      smoothly(() => setSelectedId(CUSTOM_ID));
     });
   }, []);
   // Outcome of an example profile at every site, shown on the Moon pins (T4.7). MOCK until T2.6.
@@ -177,7 +181,7 @@ export function App() {
     windowStartMs: WINDOW_START_MS,
     sites,
     selectedId,
-    onSelect: setSelectedId,
+    onSelect: selectSite,
     sitePicker,
     activeSite,
     horizon,
@@ -197,17 +201,17 @@ export function App() {
         ephemerisReady={ephemerisReady}
         dataError={dataError}
         selectedId={selectedId}
-        onSelect={setSelectedId}
+        onSelect={selectSite}
         entered={entered}
         onEnter={() => setEntered(true)}
         showTimeline={showTimeline}
-        onToggleTimeline={() => setShowTimeline((v) => !v)}
+        onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
         timelineTableOpen={timelineTableOpen}
         active={scale === 'moon'}
         onOpenSiteSky={openSiteSky}
         workspace={workspace}
         systemScale={systemScale}
-        onSystemScale={setSystemScale}
+        onSystemScale={(on) => smoothly(() => setSystemScale(on))}
         outcomes={outcomes}
       >
         <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
@@ -223,7 +227,7 @@ export function App() {
           dataError={dataError}
           onBackToMoon={() => setScale('moon')}
           showTimeline={showTimeline}
-          onToggleTimeline={() => setShowTimeline((v) => !v)}
+          onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
         >
           <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} bar />
           <TimeControls clock={clock} eventsAreMock bar />

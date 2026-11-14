@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import '../components/components.css';
+import { smoothly } from '../smooth';
 import './PanelManager.css';
 import type { PanelManagerController } from './usePanelManager';
 
@@ -77,7 +78,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
                   role="tab"
                   className="cn-sheet__tab"
                   aria-selected={selected}
-                  onClick={() => selectTab(item.id)}
+                  onClick={() => smoothly(() => selectTab(item.id))}
                 >
                   {record.title}
                 </button>
@@ -89,7 +90,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
             className="cn-sheet__toggle"
             aria-expanded={state.sheetOpen}
             aria-label={state.sheetOpen ? 'Collapse panel sheet' : 'Expand panel sheet'}
-            onClick={toggleSheet}
+            onClick={() => smoothly(toggleSheet)}
           >
             {state.sheetOpen ? '–' : '+'}
           </button>
@@ -166,6 +167,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
             data-dragging={draggingId === item.id}
             style={{
               transform: `translate3d(${record.x}px, ${record.y}px, 0)`,
+              viewTransitionName: `panel-${item.id}`,
               width: item.width ? `min(${item.width}px, calc(100vw - 16px))` : undefined,
               zIndex: getZIndex(item.id),
             }}
@@ -184,7 +186,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
                 className="cn-panel__toggle"
                 aria-expanded={!record.collapsed}
                 aria-label={record.collapsed ? `Expand ${record.title}` : `Collapse ${record.title}`}
-                onClick={() => toggle(item.id)}
+                onClick={() => smoothly(() => toggle(item.id))}
               >
                 {record.collapsed ? '+' : '–'}
               </button>
