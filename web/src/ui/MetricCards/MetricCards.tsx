@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { Metrics } from '../../mock';
 import { MetricCard, MockBadge, SourceTag } from '../components';
+import { smoothly } from '../smooth';
 import { metricGroups, metricsSummary } from './format';
 import '../workspace.css';
 import './MetricCards.css';
@@ -31,7 +32,7 @@ export function MetricCards({ metrics, mock }: MetricCardsProps) {
           className="ws-toggle"
           aria-pressed={ranges}
           aria-controls={id}
-          onClick={() => setRanges((v) => !v)}
+          onClick={() => smoothly(() => setRanges((v) => !v))}
           style={{ marginLeft: 'auto' }}
         >
           {ranges ? 'Hide ranges' : 'Show ranges'}

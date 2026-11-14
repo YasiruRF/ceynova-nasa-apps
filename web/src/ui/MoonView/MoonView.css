@@ -437,10 +437,11 @@
   animation: mv-reveal-soft 1.6s var(--ease-praxis) 2.2s both;
 }
 .mv-hint {
-  left: 5.2%;
+  left: 24px;
+  right: 352px; /* stops short of the credit line */
   bottom: 22px;
   letter-spacing: var(--tracking-hud);
-  white-space: nowrap;
+  line-height: 1.6;
 }
 .mv-credit {
   right: 28px;

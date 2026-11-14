@@ -6,6 +6,7 @@ import { latLonFromUnit } from '../../gl/scenes/moon';
 import { SourceTag } from '../components';
 import { DataTable } from '../DataTable';
 import { formatLat, formatLonEast, formatUtc, shortName } from '../MoonView/labels';
+import { smoothly } from '../smooth';
 import { useClock } from '../useClock';
 import {
   FOCUS_LABEL, SMOOTH_SPHERE_LABEL, centreFor, drawDisc, drawPolar, isLit, polarInsetWanted, summaryLine,
@@ -109,7 +110,7 @@ export function Companion2D({ clock, sites, selected, ephemerisReady }: Companio
         <SourceTag source="derived" />
         <div className="cmp-seg c2-seg" role="radiogroup" aria-label="What the view is centred on">
           {(['moon', 'sun', 'earth'] as const).map((f) => (
-            <button key={f} type="button" role="radio" aria-checked={focus === f} className="cmp-seg__btn" onClick={() => setFocus(f)}>
+            <button key={f} type="button" role="radio" aria-checked={focus === f} className="cmp-seg__btn" onClick={() => smoothly(() => setFocus(f))}>
               {f === 'moon' ? 'Moon' : f === 'sun' ? 'Sun' : 'Earth'}
             </button>
           ))}

@@ -260,7 +260,9 @@ export function MoonView({
       panelManager.selectTab(id); // on a phone the new panel becomes the visible tab
       // On a desktop it opens at the right edge, in the empty space beside the Moon, never in the middle.
       const w = Math.min(WORKSPACE_PANELS.find((p) => p.id === id)?.width ?? 340, window.innerWidth - 16);
-      panelManager.move(id, { x: window.innerWidth - w - 16, y: 132 }, { width: w, height: 160 }, reserve.right);
+      // Start just under the time and sun-position readouts so no text is covered.
+      const metaBottom = rootRef.current?.querySelector('.mv-meta')?.getBoundingClientRect().bottom ?? 120;
+      panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
     }
     prevOpen.current = openIds;
     // eslint-disable-next-line react-hooks/exhaustive-deps

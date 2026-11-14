@@ -3,7 +3,7 @@
 .tc {
   position: absolute;
   right: 28px;
-  bottom: 52px;
+  bottom: 76px; /* clears the imagery credit line below it */
   width: min(580px, 46vw);
   padding: 10px 14px 8px;
   background: rgba(10, 10, 12, 0.78);

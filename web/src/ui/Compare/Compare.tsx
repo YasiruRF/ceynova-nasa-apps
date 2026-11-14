@@ -10,6 +10,7 @@ import { Chip, MockBadge, SourceTag } from '../components';
 import { DataTable } from '../DataTable';
 import { DelayExplorer } from '../DelayExplorer/DelayExplorer';
 import { TIER_LABEL, formatUtc } from '../MoonView/labels';
+import { smoothly } from '../smooth';
 import { constraintRows } from './constraintRows';
 import { ElapsedStrip } from './ElapsedStrip';
 import { mockScenarioResult } from './mockScenario';
@@ -83,7 +84,7 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
         <h3 className="ws-h">Scenario B: change one thing</h3>
         <div className="cmp-seg" role="radiogroup" aria-label="What changes in B">
           {(['start', 'site'] as const).map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} className="cmp-seg__btn" onClick={() => setMode(m)}>
+            <button key={m} type="button" role="radio" aria-checked={mode === m} className="cmp-seg__btn" onClick={() => smoothly(() => setMode(m))}>
               {m === 'start' ? 'Start date' : 'Site'}
             </button>
           ))}
@@ -126,7 +127,7 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
             <label className="ws-label" htmlFor={`${uid}-site`}>
               Site for B
             </label>
-            <select id={`${uid}-site`} className="ws-input cmp-select" value={siteB?.id ?? ''} onChange={(e) => setSiteBId(e.target.value)}>
+            <select id={`${uid}-site`} className="ws-input cmp-select" value={siteB?.id ?? ''} onChange={(e) => smoothly(() => setSiteBId(e.target.value))}>
               {sites
                 .filter((s) => s.id !== siteA.id)
                 .map((s) => (
@@ -148,7 +149,7 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
         <label className="ws-label" htmlFor={`${uid}-profile`}>
           Window length and constraints
         </label>
-        <select id={`${uid}-profile`} className="ws-input cmp-select" value={profileId} onChange={(e) => setProfileId(e.target.value)}>
+        <select id={`${uid}-profile`} className="ws-input cmp-select" value={profileId} onChange={(e) => smoothly(() => setProfileId(e.target.value))}>
           {EXAMPLE_PROFILES.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}, {formatDuration(p.durationMs)} (example profile)

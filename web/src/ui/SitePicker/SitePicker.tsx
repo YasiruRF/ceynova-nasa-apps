@@ -4,6 +4,7 @@ import type { Outcome } from '../../mock';
 import { EXAMPLE_PROFILES } from '../../mock';
 import { Chip, MockBadge, SourceTag } from '../components';
 import { TIER_LABEL } from '../MoonView/labels';
+import { smoothly } from '../smooth';
 import { POLE_MESSAGE, parseCoords, splitPaste } from './customCoords';
 import { CUSTOM_ID, type CustomSiteResult } from './customSite';
 import { outcomeSummary } from './outcomes';
@@ -110,7 +111,7 @@ export function SitePicker({ sites, selectedId, onSelect, onCustom, custom, outc
             id={`${uid}-profile`}
             className="ws-input sp-select"
             value={outcomeProfileId ?? ''}
-            onChange={(e) => onOutcomeProfile(e.target.value || null)}
+            onChange={(e) => smoothly(() => onOutcomeProfile(e.target.value || null))}
           >
             <option value="">Off</option>
             {EXAMPLE_PROFILES.map((p) => (

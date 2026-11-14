@@ -56,10 +56,14 @@ export function useDockReserve(root: RefObject<HTMLElement | null>, fallback: Re
     const watchAll = () => all('.tc, .tl, .mv-credit').forEach((t) => ro.observe(t));
     watchAll();
     // The dock and the timeline mount and change attributes after the scene is entered.
+    let settle = 0;
     const mo = new MutationObserver(() => {
       ro.disconnect();
       watchAll();
       update();
+      // Measure again once the layout motion has finished, so a half-way position is never kept.
+      window.clearTimeout(settle);
+      settle = window.setTimeout(update, 900);
     });
     mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-bar', 'data-open'] });
     window.addEventListener('resize', update);
@@ -67,6 +71,7 @@ export function useDockReserve(root: RefObject<HTMLElement | null>, fallback: Re
     return () => {
       ro.disconnect();
       mo.disconnect();
+      window.clearTimeout(settle);
       window.removeEventListener('resize', update);
       mq.removeEventListener('change', update);
     };
