@@ -62,3 +62,19 @@ export function delayExplorer(
   }
   return out;
 }
+
+/**
+ * Part 8 preset challenges for Game mode. Arbitrary example values (assumption), always labelled
+ * "example challenge". They use the same four constraints as the profiles: nothing outside Part 6.
+ */
+export const EXAMPLE_CHALLENGES: MissionProfile[] = [
+  { id: 'two-weeks-of-light', name: 'Two weeks of light', durationMs: 14 * DAY_MS, example: true,
+    constraints: { minSunFraction: 0.7, maxDarknessMs: 30 * HOUR_MS } },
+  { id: 'keep-earth-in-view', name: 'Keep Earth in view', durationMs: 14 * DAY_MS, example: true,
+    constraints: { maxEarthBlackoutMs: 24 * HOUR_MS, minBothFraction: 0.5 } },
+  { id: 'a-full-lunar-day', name: 'A full lunar day', durationMs: 29.5 * DAY_MS, example: true,
+    constraints: { minSunFraction: 0.6, maxDarknessMs: 72 * HOUR_MS, maxEarthBlackoutMs: 72 * HOUR_MS } },
+];
+
+/** Stars for a challenge result: Confirmed 2, Possible 1, Fail 0. Read from the outcome only, never from weights. */
+export const starsFor = (o: Outcome): 0 | 1 | 2 => (o === 'Confirmed' ? 2 : o === 'Possible' ? 1 : 0);
