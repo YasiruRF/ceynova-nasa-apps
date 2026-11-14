@@ -3,6 +3,11 @@ import type { HorizonProfile, Site } from '../../core/types';
 import type { ClockStore } from '../../core/clock';
 import { ClearanceChart } from '../ClearanceChart/ClearanceChart';
 import type { ClearanceData } from '../ClearanceChart/clearance';
+import type { Metrics } from '../../mock';
+import { MetricCards } from '../MetricCards/MetricCards';
+import { Readouts } from '../Readouts/Readouts';
+import { TimeRemaining } from '../TimeRemaining/TimeRemaining';
+import type { TimelineData } from '../Timeline/timeline';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
 import type { PanelItem } from '../PanelManager';
 import { SitePicker, type SitePickerProps } from '../SitePicker/SitePicker';
@@ -13,6 +18,10 @@ export interface WorkspaceContext {
   clock: ClockStore;
   /** Clearance series for the selected site, or null. */
   clearance: ClearanceData | null;
+  /** Intervals and metrics for the selected site, or null. */
+  timeline: TimelineData | null;
+  metrics: Metrics | null;
+  ephemerisReady: boolean;
   sites: Site[] | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -36,7 +45,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
     [],
   );
 
-  const { clock, clearance, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock } = ctx;
+  const { clock, clearance, timeline, metrics, ephemerisReady, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock } = ctx;
   const items = useMemo<PanelItem[]>(() => {
     const content = (id: WorkspacePanelId): ReactNode => {
       switch (id) {
@@ -46,6 +55,14 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           ) : (
             <p className="ws-empty">The site list is still loading.</p>
           );
+        case 'readouts':
+          return (
+            <div className="ws-stack">
+              {timeline && <TimeRemaining clock={clock} sun={timeline.rows.sun} earth={timeline.rows.earth} />}
+              {activeSite && <Readouts clock={clock} site={activeSite} horizon={horizon} ephemerisReady={ephemerisReady} />}
+              <MetricCards metrics={metrics} mock={mock} />
+            </div>
+          );
         case 'chart':
           return <ClearanceChart clock={clock} data={clearance} mock={mock} />;
         case 'method':
@@ -53,7 +70,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
       }
     };
     return WORKSPACE_PANELS.filter((p) => open.has(p.id)).map((p) => ({ id: p.id, width: p.width, content: content(p.id) }));
-  }, [open, clock, clearance, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock]);
+  }, [open, clock, clearance, timeline, metrics, ephemerisReady, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock]);
 
   return { open, toggle, items };
 }

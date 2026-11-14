@@ -231,6 +231,16 @@ export function MoonView({
     reservedBottom: showTimeline ? (timelineTableOpen ? 450 : 265) : 100,
   });
 
+  // A panel that was just opened comes to the front, so it is never hidden under an older one.
+  const openIds = workspace?.open;
+  const prevOpen = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!openIds) return;
+    for (const id of openIds) if (!prevOpen.current.has(id)) panelManager.focus(id);
+    prevOpen.current = openIds;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openIds]);
+
   const workspaceItems = workspace?.items;
   const panelItems = useMemo<PanelItem[]>(() => {
     const extra = workspaceItems ?? [];

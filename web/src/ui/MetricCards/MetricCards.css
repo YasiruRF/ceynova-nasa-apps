@@ -1,0 +1,42 @@
+.mc-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mc-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+/* Cards here are compact: the shared card has room for a tag, a value and an optional range. */
+.mc-grid .cn-metric {
+  min-width: 0;
+  padding: 10px 12px;
+}
+.mc-grid .cn-metric__label {
+  letter-spacing: 0.08em;
+  min-height: 2.6em;
+}
+.mc-grid .cn-metric__value {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-grid .cn-metric__range {
+  animation: mc-in 0.35s var(--ease-praxis) both;
+}
+@keyframes mc-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-grid .cn-metric__range {
+    animation: none;
+  }
+}

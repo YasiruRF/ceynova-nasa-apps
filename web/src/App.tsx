@@ -8,7 +8,7 @@ import { fetchSites } from './data/sites';
 import { CUSTOM_ID, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
 import { mockClearanceData } from './ui/ClearanceChart/mockData';
 import { useWorkspace } from './ui/Workspace/useWorkspace';
-import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals } from './mock';
+import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals, mockMetrics } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
@@ -138,6 +138,11 @@ export function App() {
     };
   }, [selected]);
 
+  // MOCK metrics (T3.0) over the whole window, from the same mock intervals the timeline draws.
+  const metrics = useMemo(
+    () => (timeline ? mockMetrics(timeline.rows.sun, timeline.rows.earth, WINDOW_END_MS - WINDOW_START_MS) : null),
+    [timeline],
+  );
   // MOCK clearance series (T3.0) for the Clearance panel.
   const clearance = useMemo(
     () => (selected ? mockClearanceData(selected, WINDOW_START_MS, WINDOW_END_MS) : null),
@@ -155,6 +160,9 @@ export function App() {
   const workspace = useWorkspace({
     clock,
     clearance,
+    timeline,
+    metrics,
+    ephemerisReady,
     sites,
     selectedId,
     onSelect: setSelectedId,
