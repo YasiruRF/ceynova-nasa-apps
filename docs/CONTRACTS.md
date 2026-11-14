@@ -216,7 +216,19 @@ export interface EphemerisSample { sunUnit: [number, number, number]; sunDistKm:
 export interface Sky { azDeg: number; elDeg: number; angRadDeg: number; distKm: number; }
 
 export interface Interval { startMs: number; endMs: number; state: VisState;
-  startsBeforeWindow: boolean; endsAfterWindow: boolean; }
+  startsBeforeWindow: boolean; endsAfterWindow: boolean;
+  startBoundary?: 'window' | 'transition' | 'data_gap';
+  endBoundary?: 'window' | 'transition' | 'data_gap'; }
+
+export interface CoverageRange { startMs: number; endMs: number; }
+export interface DataGap extends CoverageRange { reason: 'terrain_gap' | 'ephemeris_gap'; }
+export interface IntervalsResult { intervals: Interval[]; gaps: DataGap[]; }
+export interface VisibilityContext {
+  site: Pick<Site, 'id' | 'latDeg' | 'lonDegEast'>;
+  sampleAt(tMs: number): EphemerisSample | null;
+  coverageRanges: CoverageRange[];
+  observerHeightM: number;
+}
 
 export interface Scenario { siteId: string; startMs: number; durationMs: number; landerClass: LanderClass; }
 ```
@@ -228,13 +240,15 @@ Module functions (all pure, no DOM, unit-tested):
 | `core/ephemeris.ts` | `parseEphemeris(buf: ArrayBuffer)`, `sampleAt(tMs): EphemerisSample` (Catmull-Rom, §2) |
 | `core/geometry.ts` | `siteFrame(latDeg, lonDeg)`, `skyOf(body, sample, site, heightM): Sky` (§1) |
 | `core/observer.ts` | `resolveObserverAltitudeM(site, horizon, observerHeightM): number` validates matched coordinates/site/height and returns ground plus observer height; `createGeometricHorizon(site, landerClass, observerHeightM)` explicitly assumes zero ground and returns a flat profile with `resolutionM: null` |
-| `core/visibility.ts` | `clearance(sky, horizon, azDeg)`, `visState(clearance, margin)`, `diskFraction(elDeg, hDeg, angRadDeg)`, `intervals(body, scenario, horizon, margin): Interval[]` (root-finding, not sample counting) |
+| `core/visibility.ts` | `clearance(sky, horizon, azDeg): number \| null`, `visState(clearance, margin): VisState \| null`, `diskFraction(elDeg, hDeg, angRadDeg)`, `intervals(body, scenario, horizon, margin, context): IntervalsResult`, `intervalsFromSky(startMs, endMs, skyAt, horizon, margin, coverageRanges?): IntervalsResult` |
 | `core/metrics.ts` | `metrics(intervalsSun, intervalsEarth, windowMs)` returns the Part 6 set as `{cautious, optimistic}` ranges |
 | `core/events.ts` | `nextEvents(body, fromMs, searchLimitMs)` returns rise/set ranges, or `null` when no transition is found |
 | `core/scoring.ts` | `evaluate(profile, metrics)` returns `Confirmed | Possible | Fail`, and `delayExplorer(site, startRangeMs, durationMs)` |
 | `core/power.ts` | Part 10 formulas (optional) |
 
-**Root-finding:** bracket sign changes on a grid of at most 10 minutes, refine each with bisection (or Brent) to at most 1 second. Handle intervals cut by the window edge via `startsBeforeWindow` and `endsAfterWindow`. "Always above" and "always below" are separate return cases.
+**T2.3 interface proposal:** the user explicitly requested the two-layer signatures and separate gaps above. Ownership remains P2 for §6 and P3 for geometry/profile conventions; no additional owner approval is claimed. Owner review is required before merging this proposal. Detailed boundary, coverage, worker and detection semantics are in `T2.3_Visibility_Intervals.md`.
+
+**Root-finding:** bracket both margin thresholds with steps no greater than 10 minutes and refine to at most 1 second. Additional time/azimuth subdivision is required; equal endpoint classifications alone do not prove absence of events. Durations use roots, not counts. Invalid interpolation contributors produce terrain gaps. Ephemeris gaps take precedence where no sky is available. Intervals and gaps partition the requested half-open window without overlapping durations. Interval boundary fields distinguish data gaps from requested-window clipping; the optional fields preserve existing mock consumers, and the production engine always supplies them. Legacy `startsBeforeWindow` / `endsAfterWindow` flags indicate requested-edge clipping, not proof of continuation outside the computed window.
 
 ## 7. Clock store (`web/src/core/clock.ts`)
 

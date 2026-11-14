@@ -2,7 +2,7 @@
  * Main-thread wrapper around the intervals worker: one promise per request, matched by id.
  */
 
-import type { BodyName, HorizonProfile, Scenario } from '../core/types';
+import type { BodyName, HorizonProfile, Scenario, VisibilityContext } from '../core/types';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 
 /** The part of a Worker this client uses, so tests can pass a fake. */
@@ -24,7 +24,8 @@ export class WorkerRequestError extends Error {
 
 export interface IntervalsClient {
   loadYears(startMs: number, endMs: number): Promise<Ok<'loadYears'>>;
-  intervals(scenario: Scenario, horizon: HorizonProfile, marginDeg: number, bodies?: BodyName[]): Promise<Ok<'intervals'>>;
+  intervals(scenario: Scenario, horizon: HorizonProfile, marginDeg: number,
+    observer: Pick<VisibilityContext, 'site' | 'observerHeightM'>, bodies?: BodyName[]): Promise<Ok<'intervals'>>;
   terminate(): void;
 }
 
@@ -49,8 +50,8 @@ export function createIntervalsClient(worker: WorkerLike): IntervalsClient {
 
   return {
     loadYears: (startMs, endMs) => send<'loadYears'>({ type: 'loadYears', id: nextId++, startMs, endMs }),
-    intervals: (scenario, horizon, marginDeg, bodies = ['sun', 'earth']) =>
-      send<'intervals'>({ type: 'intervals', id: nextId++, scenario, horizon, marginDeg, bodies }),
+    intervals: (scenario, horizon, marginDeg, observer, bodies = ['sun', 'earth']) =>
+      send<'intervals'>({ type: 'intervals', id: nextId++, scenario, horizon, marginDeg, bodies, ...observer }),
     terminate() {
       worker.terminate();
       for (const p of pending.values()) p.reject(new Error('Worker terminated'));

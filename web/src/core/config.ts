@@ -30,3 +30,11 @@ export const EPHEMERIS_COVERAGE_YEARS = { first: 2024, last: 2034 } as const;
  * (T4.6, Part 7): the rest of the Moon is shown by the main disc.
  */
 export const POLAR_INSET_MAX_LAT_DEG = -80;
+
+/** Numerical resolution, not scientific margins. See docs/T2.3_Visibility_Intervals.md. */
+export const INTERVAL_LIMITS = {
+  bracketMs: 600_000,
+  probeMs: 30_000,
+  toleranceMs: 100,
+  endpointInsetMs: 1,
+};

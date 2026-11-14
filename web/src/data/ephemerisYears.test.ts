@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import * as fs from 'node:fs';
 // @ts-ignore
 import * as path from 'node:path';
-import { clearEphemerisCache, hasEphemerisForYear, sampleAt } from '../core/ephemeris';
+import { clearEphemerisCache, getEphemerisForYear, hasEphemerisForYear, sampleAt } from '../core/ephemeris';
 import { createYearLoader, yearsForWindow, YearLoadError, type FetchYear } from './ephemerisYears';
 
 declare const __dirname: string;
@@ -81,5 +81,37 @@ describe('ephemeris year loader (T2.5)', () => {
   it('rejects a file whose header names a different year', async () => {
     const loader = createYearLoader(async () => realFile(2025));
     await expect(loader.ensureYear(2026)).rejects.toMatchObject({ code: 'bad_file' });
+    expect(hasEphemerisForYear(2025)).toBe(false);
+    expect(hasEphemerisForYear(2026)).toBe(false);
+  });
+
+  it('keeps available portions and padding when another touched year is absent', async () => {
+    const loader = createYearLoader(async (y) => y === 2026 ? realFile(y) : null);
+    const start = Date.UTC(2026, 11, 31), end = Date.UTC(2027, 0, 2);
+    const ranges = await loader.availableWindow(start, end);
+    const data = getEphemerisForYear(2026)!;
+    expect(ranges).toEqual([{ startMs: start, endMs: data.maxSampleableMs }]);
+    expect(() => sampleAt(data.maxSampleableMs - 1)).not.toThrow();
+    expect(() => sampleAt(data.maxSampleableMs)).toThrow();
+    await expect(loader.ensureWindow(start, end)).rejects.toMatchObject({ code: 'missing' });
+  });
+
+  it('clips available-window ranges to global coverage and propagates unexpected loading errors', async () => {
+    const loader = createYearLoader(async () => null);
+    expect(await loader.availableWindow(Date.UTC(1968, 0, 1), Date.UTC(1969, 0, 1))).toEqual([]);
+    const corrupt = createYearLoader(async () => new ArrayBuffer(2));
+    await expect(corrupt.availableWindow(Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 2))).rejects.toMatchObject({ code: 'bad_file' });
+  });
+
+  it('does not fetch an unneeded next year at a half-open window end', async () => {
+    const calls: number[] = [];
+    const loader = createYearLoader(async (y) => {
+      calls.push(y);
+      if (y !== 2026) throw Error('next year is not needed');
+      return realFile(y);
+    });
+    expect(await loader.availableWindow(Date.UTC(2026, 11, 31), Date.UTC(2027, 0, 1)))
+      .toEqual([{ startMs: Date.UTC(2026, 11, 31), endMs: Date.UTC(2027, 0, 1) }]);
+    expect(calls).toEqual([2026]);
   });
 });

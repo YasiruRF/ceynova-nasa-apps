@@ -3,7 +3,7 @@
  * Conforms to docs/CONTRACTS.md §2 and §6.
  */
 
-import type { EphemerisSample } from './types';
+import type { CoverageRange, EphemerisSample } from './types';
 
 export interface EphemerisHeader {
   format: number;
@@ -135,6 +135,11 @@ export function clearEphemerisCache(): void {
   yearCache.clear();
 }
 
+/** Actual cached interpolation domains, with exclusive upper endpoints (CONTRACTS §2). */
+export function cachedEphemerisCoverage(): CoverageRange[] {
+  return [...yearCache.values()].map((data) => ({ startMs: data.minSampleableMs, endMs: data.maxSampleableMs }));
+}
+
 /**
  * Uniform Catmull-Rom cubic spline interpolation through 4 points at parameter u in [0, 1].
  */
@@ -214,19 +219,19 @@ export function sampleAt(tMs: number): EphemerisSample {
 
   // Try the exact target year first
   const primaryData = yearCache.get(targetYear);
-  if (primaryData && tMs >= primaryData.minSampleableMs && tMs <= primaryData.maxSampleableMs) {
+  if (primaryData && tMs >= primaryData.minSampleableMs && tMs < primaryData.maxSampleableMs) {
     return sampleFromEphemeris(primaryData, tMs);
   }
 
   // If near the start of the year, try the previous year (which has post-padding)
   const prevData = yearCache.get(targetYear - 1);
-  if (prevData && tMs >= prevData.minSampleableMs && tMs <= prevData.maxSampleableMs) {
+  if (prevData && tMs >= prevData.minSampleableMs && tMs < prevData.maxSampleableMs) {
     return sampleFromEphemeris(prevData, tMs);
   }
 
   // If near the end of the year, try the next year (which has pre-padding)
   const nextData = yearCache.get(targetYear + 1);
-  if (nextData && tMs >= nextData.minSampleableMs && tMs <= nextData.maxSampleableMs) {
+  if (nextData && tMs >= nextData.minSampleableMs && tMs < nextData.maxSampleableMs) {
     return sampleFromEphemeris(nextData, tMs);
   }
 
