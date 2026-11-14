@@ -20,10 +20,15 @@ export const BACKEND_MAX_LAT_DEG = -80;
 export const POLE_WARNING_DEG = 0.05;
 
 /**
- * Years that have an ephemeris file (docs/CONTRACTS.md section 2). A scenario whose window leaves
- * this range cannot be computed, so the compare view disables it with a message (Part 8, warnings).
+ * Runs of years that have an ephemeris file (docs/CONTRACTS.md section 2; data/README.md lists them).
+ * A scenario whose window leaves every run cannot be computed, so the compare view disables it with a
+ * message (Part 8, warnings). T5.7 added the Apollo era, 2019 and 2035 to 2040.
  */
-export const EPHEMERIS_COVERAGE_YEARS = { first: 2024, last: 2034 } as const;
+export const EPHEMERIS_COVERAGE_YEARS = [
+  { first: 1969, last: 1972 },
+  { first: 2019, last: 2019 },
+  { first: 2024, last: 2040 },
+] as const;
 
 /**
  * The 2D companion shows a south polar inset only for a site at or south of this latitude

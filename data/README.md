@@ -49,3 +49,18 @@ mklink /J data\dem C:\CeyNovaData\dem
 ## Not downloaded in this task
 
 Optional `LDEM_80S_40MPP_ADJ.TIF` (716,299,920 bytes), only if the 80 m result looks too coarse near a site. The other 5 m site tiles (PGDA product 78) and the 75 degree south 30 m DEM are later tasks.
+
+## ephemeris/ (generated, committed) — storage note (T5.7)
+
+Generated with `python -m pipeline.ephemeris.generate --years <range>` from the kernels above (SPICE, `LT+S`, `MOON_ME`; CONTRACTS section 2). Each file is about 491 KB.
+
+| Years | Why | Task |
+|---|---|---|
+| 1969-1972 | Apollo 11, 15 and 17 landing dates | T5.7 |
+| 2019 | Chang'e-4 landing date | T5.7 |
+| 2024-2034 | mission-planning default range | T1.3 |
+| 2035-2040 | later planning dates | T5.7 |
+
+**Decision:** these 22 files (about 10.8 MB) are committed and deployed with the app. The other years of kernel coverage (1973-2018, 2020-2023, 2041-2150; about 78 MB) are **not generated**: they are not needed by any curated site or quick-jump, and committing them would roughly octuple the repository. A date in a year without a file is refused with a clear message ("Ephemeris for <year> has not been generated yet"); nothing is extrapolated. To add a year, run the generator for it and add it to `EPHEMERIS_COVERAGE_YEARS` in `web/src/core/config.ts` and to `YEARS` in `pipeline/tests/test_ephemeris_files.py`.
+
+Before 1972 UTC was not defined by leap seconds, so the 1969-1971 sample times are approximate by a few seconds (well under 0.01 degrees of sky motion; Part05).

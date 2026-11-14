@@ -67,8 +67,8 @@ describe('ephemeris year loader (T2.5)', () => {
     const loader = createYearLoader(fetchYear);
     await expect(loader.ensureYear(1968)).rejects.toBeInstanceOf(YearLoadError);
     await expect(loader.ensureYear(2151)).rejects.toMatchObject({ code: 'out_of_range' });
-    await expect(loader.ensureYear(1969)).rejects.toMatchObject({ code: 'missing' }); // in range, not generated
-    expect(calls).toEqual([1969]);
+    await expect(loader.ensureYear(1973)).rejects.toMatchObject({ code: 'missing' }); // in range, not generated
+    expect(calls).toEqual([1973]);
   });
 
   it('reports network errors and corrupt files with their own codes', async () => {

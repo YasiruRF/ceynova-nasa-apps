@@ -48,8 +48,9 @@ describe('alignment by elapsed mission time', () => {
 describe('coverage', () => {
   it('accepts a window inside the ephemeris years and rejects one outside', () => {
     expect(coverageMessage(A)).toBeNull();
-    expect(coverageMessage({ ...A, startMs: Date.UTC(2023, 5, 1) })).toMatch(/2024 to 2034/);
-    expect(coverageMessage({ ...A, startMs: Date.UTC(2034, 11, 30) })).not.toBeNull(); // ends in 2035
+    expect(coverageMessage({ ...A, startMs: Date.UTC(2023, 5, 1) })).toMatch(/1969 to 1972, 2019, 2024 to 2040/);
+    expect(coverageMessage({ ...A, startMs: Date.UTC(1969, 6, 20) })).toBeNull(); // Apollo 11 (T5.7)
+    expect(coverageMessage({ ...A, startMs: Date.UTC(2040, 11, 30) })).not.toBeNull(); // ends in 2041
   });
 });
 
