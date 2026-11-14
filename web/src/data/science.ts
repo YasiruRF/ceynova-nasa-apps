@@ -16,7 +16,7 @@ import { bothIntervals, clipIntervals, metrics } from '../core/metrics';
 import { skyOf } from '../core/geometry';
 import { createGeometricHorizon, resolveObserverAltitudeM } from '../core/observer';
 import { clearance } from '../core/visibility';
-import type { BodyName, EphemerisSample, HorizonProfile, Interval, IntervalsResult, LanderClass, Metrics, Scenario, Site, Tier, VisibilityContext } from '../core/types';
+import type { BodyName, EphemerisSample, HorizonProfile, Interval, IntervalsResult, LanderClass, Metrics, Scenario, Site, Sky, Tier, VisibilityContext } from '../core/types';
 import { parseHorizonProfile } from './horizon';
 
 export interface ScenarioResult {
@@ -207,4 +207,36 @@ export function clearanceSeries(
     clearanceDeg[i] = c ?? NaN;
   }
   return { tMs, clearanceDeg };
+}
+
+/** Topocentric sky position of a body at the observer of `horizon`; null where no ephemeris is loaded. */
+export function skyAt(
+  body: BodyName, horizon: HorizonProfile, sampleAt: (tMs: number) => EphemerisSample | null,
+): (tMs: number) => Sky | null {
+  const site = { id: horizon.siteId, latDeg: horizon.latDeg, lonDegEast: horizon.lonDegEast };
+  const altitudeM = resolveObserverAltitudeM(site, horizon, horizon.observerHeightM);
+  return (tMs) => {
+    const sample = sampleAt(tMs);
+    return sample && skyOf(body, sample, site, altitudeM);
+  };
+}
+
+export interface SkyTrackSeries { tMs: Float64Array; azDeg: Float32Array; elDeg: Float32Array; }
+
+/** Azimuth and elevation samples of a body across a window, for the sky path plot. NaN where there is no ephemeris. */
+export function skyTrack(
+  body: BodyName, horizon: HorizonProfile, startMs: number, endMs: number, stepMs: number,
+  sampleAt: (tMs: number) => EphemerisSample | null,
+): SkyTrackSeries {
+  const n = Math.max(2, Math.floor((endMs - startMs) / stepMs) + 1);
+  const out = { tMs: new Float64Array(n), azDeg: new Float32Array(n), elDeg: new Float32Array(n) };
+  const at = skyAt(body, horizon, sampleAt);
+  for (let i = 0; i < n; i++) {
+    const t = Math.min(startMs + i * stepMs, endMs);
+    const sky = at(t);
+    out.tMs[i] = t;
+    out.azDeg[i] = sky ? sky.azDeg : NaN;
+    out.elDeg[i] = sky ? sky.elDeg : NaN;
+  }
+  return out;
 }
