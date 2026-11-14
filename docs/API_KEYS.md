@@ -8,7 +8,7 @@
 |---|---|---|---|
 | NAIF SPICE kernels (`naif.jpl.nasa.gov`) | Ephemeris | Plain HTTPS download (`Prerequisites.md`) | No |
 | PGDA LOLA DEMs and illumination (`pgda.gsfc.nasa.gov`) | Terrain, validation | Plain HTTPS download, range requests supported | No |
-| JPL Horizons API (`ssd.jpl.nasa.gov/api/horizons.api`) | Validation | Public HTTP API | No (**unverified**: confirm on first call) |
+| JPL Horizons API (`ssd.jpl.nasa.gov/api/horizons.api`) | Validation | Public HTTP API | No (confirmed on first call in T1.2) |
 | Quickmap, Moon Trek | Visual cross-checks | Browser only | No |
 | LROC pages, NSSDC tables | Site coordinates | Public pages | No |
 | `api.nasa.gov` key | Not used | | Not needed |

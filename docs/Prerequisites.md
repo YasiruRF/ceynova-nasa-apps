@@ -103,4 +103,5 @@ Expected: the byte counts in the tables above.
 - **Apollo, IM-2 and other site coordinates:** taken from sources recorded in `Part02_Sites.md`.
 - **Chang'e-4 coordinates:** still to be sourced and verified.
 - **Challenge Resources tab:** could not be read (TLS certificate error in the research environment). Open it in a browser and confirm at least one listed resource is used.
-- **JPL Horizons:** used only through its web API for spot checks. The exact query syntax for a lunar surface site is unverified.
+- **JPL Horizons:** used only through its web API for spot checks. The query syntax for a lunar surface site was confirmed in T1.2 (see `Part04_Pipeline.md`).
+- **Site04 5 m tile (T1.2):** `https://pgda.gsfc.nasa.gov/data/LOLA_5mpp/Site04/Site04_final_adj_5mpp_surf.tif`, 40,980,806 bytes, saved to `data/dem/` (capital S in `Site04`; see `Part02_Sites.md`).
