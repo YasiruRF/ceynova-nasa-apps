@@ -6,6 +6,18 @@
   inset: 0 0 var(--cn-reserved-bottom, 0px) 0;
   pointer-events: none;
   z-index: 20;
+  transition:
+    opacity 0.45s var(--ease-praxis),
+    filter 0.45s var(--ease-praxis),
+    visibility 0.45s;
+}
+.cn-panel-layer[data-open='false'] {
+  opacity: 0;
+  filter: blur(6px);
+  visibility: hidden;
+}
+.cn-panel-layer[data-open='false'] .cn-floating-panel {
+  pointer-events: none;
 }
 
 .cn-floating-panel {
@@ -19,10 +31,18 @@
   pointer-events: auto;
   background: var(--surface);
   border: 1px solid var(--border);
+  border-top: 2px solid var(--accent-red);
   border-radius: 6px;
   color: var(--text-primary);
   font-family: var(--font-sans);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  animation: cn-panel-in 0.5s var(--ease-praxis) both;
+}
+@keyframes cn-panel-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
 }
 
 .cn-floating-panel[data-dragging='true'] {
@@ -78,11 +98,21 @@
   z-index: 30;
   pointer-events: auto;
   background: var(--surface);
-  border-top: 1px solid var(--border);
+  border-top: 2px solid var(--accent-red);
   color: var(--text-primary);
   font-family: var(--font-sans);
   display: flex;
   flex-direction: column;
+  transition:
+    transform 0.45s var(--ease-praxis),
+    opacity 0.45s var(--ease-praxis),
+    visibility 0.45s;
+}
+.cn-sheet[data-visible='false'] {
+  opacity: 0;
+  transform: translateY(18px);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .cn-sheet__bar {

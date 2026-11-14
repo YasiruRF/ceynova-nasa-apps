@@ -1,10 +1,53 @@
-/* Timeline strips (T3.3). Sits inside the time controls dock. */
+/* Timeline strips (T3.3). Standalone bottom-left dock alongside TimeControls. */
 
 .tl {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+  position: absolute;
+  left: 24px;
+  bottom: 52px;
+  width: min(540px, 44vw);
+  padding: 10px 14px;
+  background: rgba(10, 10, 12, 0.78);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: auto;
   font-family: var(--font-mono);
+  transition:
+    opacity 0.45s var(--ease-praxis),
+    transform 0.45s var(--ease-praxis),
+    filter 0.45s var(--ease-praxis),
+    visibility 0.45s;
+}
+.tl[data-open='false'] {
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(6px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .tl {
+    left: 28px;
+    right: 28px;
+    bottom: 210px;
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .tl {
+    left: 8px;
+    right: 8px;
+    bottom: calc(env(safe-area-inset-bottom) + 216px);
+    max-height: 36vh;
+    overflow-y: auto;
+  }
+  .tl-toggle {
+    min-height: 36px;
+    padding: 0 12px;
+  }
 }
 .tl-head {
   display: flex;
