@@ -288,4 +288,12 @@
   .tc-foot span:last-child {
     font-size: 0.5625rem;
   }
+  /* Each footer figure stays on one line: a wrapped "T+ 0 D 23 / H" reads as two values. */
+  .tc-foot span {
+    white-space: nowrap;
+  }
+  .tc-foot__now {
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+  }
 }

@@ -12,6 +12,7 @@ import {
 import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
+import { useDockReserve } from '../useDockReserve';
 import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import {
   TIER_LABEL,
@@ -90,6 +91,7 @@ export function MoonView({
   workspace,
   children,
 }: MoonViewProps) {
+  const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<MoonScene | null>(null);
   const pinEls = useRef(new Map<string, HTMLButtonElement>());
@@ -226,9 +228,11 @@ export function MoonView({
   const panelSite = selected ?? displayedSite;
   const tag = panelSite ? coordSourceTag(panelSite) : null;
 
+  // Desktop panels float, so a fixed margin is enough; on phones the sheet sits above the measured dock.
+  const dockReserve = useDockReserve(rootRef, showTimeline ? (timelineTableOpen ? 450 : 265) : 100, `${showTimeline}${entered}`);
   const panelManager = usePanelManager({
     panels: PANEL_CONFIGS,
-    reservedBottom: showTimeline ? (timelineTableOpen ? 450 : 265) : 100,
+    reservedBottom: dockReserve,
   });
 
   // A panel that was just opened comes to the front, so it is never hidden under an older one.
@@ -236,7 +240,11 @@ export function MoonView({
   const prevOpen = useRef<ReadonlySet<string>>(new Set());
   useEffect(() => {
     if (!openIds) return;
-    for (const id of openIds) if (!prevOpen.current.has(id)) panelManager.focus(id);
+    for (const id of openIds) {
+      if (prevOpen.current.has(id)) continue;
+      panelManager.focus(id);
+      panelManager.selectTab(id); // on a phone the new panel becomes the visible tab
+    }
     prevOpen.current = openIds;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openIds]);
@@ -310,6 +318,7 @@ export function MoonView({
 
   return (
     <main
+      ref={rootRef}
       className="mv"
       data-ready={ready}
       data-chrome={chrome && !descending}

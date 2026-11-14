@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import '../components/components.css';
 import './PanelManager.css';
 import type { PanelManagerController } from './usePanelManager';
@@ -38,6 +38,13 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const dragRef = useRef<DragSession | null>(null);
   const panelRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  // On a phone the tab bar scrolls sideways; keep the selected tab in view when it changes.
+  const activeTab = state.activeTab;
+  useEffect(() => {
+    if (!isMobile) return;
+    document.querySelector('.cn-sheet__tab[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [isMobile, activeTab, state.sheetOpen]);
 
   const layerStyle = {
     '--cn-reserved-bottom': `${reservedBottom}px`,
