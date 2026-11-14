@@ -81,8 +81,9 @@ Only the team lead sets `Done`, after merging. If the spreadsheet conflicts with
 3. Open a pull request with `gh pr create` using the template in `.github/pull_request_template.md`, filled in completely. Read `CONTRIBUTING.md` section 4 first. The reader is the team lead, who must be able to understand and merge it quickly, so write in plain language.
 4. Put the task ID in the title: `T1.5: Horizon engine`.
 5. Set the status to `In review` with the script.
-6. **Never merge your own pull request and never push to `main`.**
-7. End the session by telling the user: what is done, what is not, what you could not verify, and what to check by hand.
+6. **Wait for the automatic checks (CI).** After you push, watch them with `gh pr checks`. If one is red, fix it with a new small commit; never disable or skip a check, and never merge. Tests that need downloaded data must skip themselves when it is absent, because CI has none. See `CONTRIBUTING.md` section 5b.
+7. **Never merge your own pull request and never push to `main`.**
+8. End the session by telling the user: what is done, what is not, what you could not verify, and what to check by hand.
 
 ## 7. Stop and ask the user when
 

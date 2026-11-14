@@ -31,7 +31,7 @@ Docs: CONTRACTS section 4, tests list
 AI-Assisted: claude
 ```
 
-  First line: task ID, a colon, an imperative summary (about 60 characters). Body: why, and which doc you followed. Trailer: `AI-Assisted: claude | gemini | codex | none`. The trailers are used to write the competition's AI disclosure, so be accurate.
+  First line: task ID, a colon, an imperative summary (about 60 characters). Changes that belong to no task use a prefix instead: `docs:` (documents), `contract:` (an interface change), `ci:` (GitHub Actions) or `tools:` (project scripts); these have no progress log. Body: why, and which doc you followed. Trailer: `AI-Assisted: claude | gemini | codex | none`. The trailers are used to write the competition's AI disclosure, so be accurate.
 - **Stage files by name.** Do not use `git add -A` or `git add .`.
 - **Never commit:** `.env` or any secret; `data/kernels/`, `data/dem/`, `data/validation/`; `node_modules/`, `.venv/`; build output; large files.
 
@@ -74,6 +74,23 @@ The script refuses to start a task whose dependencies are not Done. That is inte
 **Keep it small.** Aim for under about 400 changed lines. If a task is bigger, split it into several pull requests, each stating which part of the task it covers (for example "T1.5, part 1 of 2") and leaving the task `In progress`.
 
 **Do not:** merge your own pull request, mix two tasks, include unrelated clean-ups, or leave template sections blank.
+
+## 5b. Automatic checks (CI)
+
+GitHub runs `.github/workflows/ci.yml` on every pull request and on every push to `main`. A red cross on your pull request means something must be fixed before it can be merged. The jobs:
+
+| Job | What it checks |
+|---|---|
+| Repository checks | No secrets, `.env`, downloaded data, build output or files over 5 MB tracked; the PR title and every commit start with a task ID (or `docs:`, `contract:`, `ci:`, `tools:`); every commit has an `AI-Assisted:` trailer |
+| Plan and tracker tests | The task tracker and `docs/PHASES.md` list the same tasks; the tracker script's tests pass |
+| Web app tests | `npm run build` and `npm test` in `web/`. Skipped until `web/package.json` exists |
+| Pipeline and backend tests | `pytest` over `pipeline/` and `backend/`. Skipped until a `requirements.txt` exists there |
+| `ci-ok` | Passes only if all of the above passed. This is the single check to require |
+
+Rules for tests so CI can run them:
+- Tests that need downloaded data (kernels, DEMs) **must skip themselves when the data is absent**, because CI has none. Tests on small synthetic data run in CI.
+- Run the same commands locally before you push: `npm test`, `pytest`, `python tools/check_plan.py`.
+- Never "fix" a red check by disabling it. If a check is wrong, tell the team lead.
 
 ## 6. Review and merging
 
