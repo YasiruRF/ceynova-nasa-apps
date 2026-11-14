@@ -5,10 +5,11 @@ import type { HorizonProfile, Site } from './core/types';
 import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
 import { fetchHorizon } from './data/horizon';
 import { fetchSites } from './data/sites';
+import { profileOutcomes } from './ui/SitePicker/outcomes';
 import { CUSTOM_ID, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
 import { mockClearanceData } from './ui/ClearanceChart/mockData';
 import { useWorkspace } from './ui/Workspace/useWorkspace';
-import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals, mockMetrics } from './mock';
+import { EXAMPLE_PROFILES, bothIntervals, mockAllEvents, mockEventFinder, mockIntervals, mockMetrics } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
@@ -156,7 +157,16 @@ export function App() {
       setSelectedId(CUSTOM_ID);
     });
   }, []);
-  const sitePicker = useMemo(() => ({ onCustom, custom: customState }), [onCustom, customState]);
+  // Outcome of an example profile at every site, shown on the Moon pins (T4.7). MOCK until T2.6.
+  const [outcomeProfileId, setOutcomeProfileId] = useState<string | null>(null);
+  const outcomes = useMemo(() => {
+    const profile = EXAMPLE_PROFILES.find((p) => p.id === outcomeProfileId);
+    return profile && sites ? profileOutcomes(sites, profile, WINDOW_START_MS) : null;
+  }, [outcomeProfileId, sites]);
+  const sitePicker = useMemo(
+    () => ({ onCustom, custom: customState, outcomeProfileId, onOutcomeProfile: setOutcomeProfileId, outcomes }),
+    [onCustom, customState, outcomeProfileId, outcomes],
+  );
   const workspace = useWorkspace({
     clock,
     clearance,
@@ -195,6 +205,7 @@ export function App() {
         active={scale === 'moon'}
         onOpenSiteSky={openSiteSky}
         workspace={workspace}
+        outcomes={outcomes}
       >
         <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
         <TimeControls clock={clock} eventsAreMock />

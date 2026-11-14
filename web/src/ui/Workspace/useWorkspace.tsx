@@ -29,7 +29,7 @@ export interface WorkspaceContext {
   sites: Site[] | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  sitePicker: Pick<SitePickerProps, 'onCustom' | 'custom'>;
+  sitePicker: Pick<SitePickerProps, 'onCustom' | 'custom' | 'outcomeProfileId' | 'onOutcomeProfile' | 'outcomes'>;
   /** Site and horizon the numbers on screen use. */
   activeSite: Site | null;
   horizon: HorizonProfile | null;

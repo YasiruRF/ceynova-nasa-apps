@@ -57,3 +57,52 @@
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
+
+.sp-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.sp-select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-hud) 50%), linear-gradient(135deg, var(--text-hud) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
+}
+.sp-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--text-data);
+}
+.sp-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* The same ring styles the pins use, so the legend matches the Moon. */
+.sp-ring {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 4px;
+  border-radius: 50%;
+  border: 2px solid var(--text-primary);
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+.sp-ring--possible {
+  outline-style: dashed;
+}
+.sp-ring--fail {
+  outline-style: dotted;
+  opacity: 0.55;
+}

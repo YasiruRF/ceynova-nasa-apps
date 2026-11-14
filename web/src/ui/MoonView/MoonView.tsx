@@ -13,6 +13,7 @@ import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
 import { useDockReserve } from '../useDockReserve';
+import type { Outcome } from '../../mock';
 import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import {
   TIER_LABEL,
@@ -49,6 +50,8 @@ export interface MoonViewProps {
   active?: boolean;
   /** Switch to first-person Site Sky view (T4.2) after descent. */
   onOpenSiteSky?: () => void;
+  /** Outcome per site id for the active profile (T4.7). Pins show it by ring style and text. */
+  outcomes?: Record<string, Outcome> | null;
   /** Workspace panels (sites, metrics, clearance, compare, method) opened from the header. */
   workspace?: WorkspaceBinding;
   /** Extra interface drawn over the scene (time controls and later panels). */
@@ -89,6 +92,7 @@ export function MoonView({
   active = true,
   onOpenSiteSky,
   workspace,
+  outcomes,
   children,
 }: MoonViewProps) {
   const rootRef = useRef<HTMLElement>(null);
@@ -337,9 +341,10 @@ export function MoonView({
             tabIndex={entered ? 0 : -1}
             data-tier={s.tier === 'geometric' ? 'geometric' : 'terrain'}
             data-selected={s.id === selectedId}
+            data-outcome={outcomes?.[s.id]}
             data-hidden="true"
             aria-pressed={s.id === selectedId}
-            aria-label={`${s.name}. ${TIER_LABEL[s.tier]}`}
+            aria-label={`${s.name}. ${TIER_LABEL[s.tier]}.${outcomes?.[s.id] ? ` ${outcomes[s.id]} for the example profile.` : ''}`}
             ref={(el) => {
               if (el) pinEls.current.set(s.id, el);
               else pinEls.current.delete(s.id);
@@ -350,6 +355,7 @@ export function MoonView({
             <span className="mv-pin__label" aria-hidden="true">
               <span className="mv-pin__name">{shortName(s.name)}</span>
               <span className="mv-pin__tier">{TIER_LABEL[s.tier]}</span>
+              {outcomes?.[s.id] && <span className="mv-pin__outcome">{outcomes[s.id]}</span>}
             </span>
           </button>
         ))}

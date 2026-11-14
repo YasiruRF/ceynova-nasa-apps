@@ -187,6 +187,25 @@
   color: var(--text-hud);
 }
 
+/* Outcome for the active profile (T4.7, Part 8): ring style and text, never colour alone.
+   Confirmed is a solid outer ring, Possible a dashed one, Fail a dotted one on a dimmed pin. */
+.mv-pin[data-outcome] .mv-pin__ring {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+.mv-pin[data-outcome='Possible'] .mv-pin__ring {
+  outline-style: dashed;
+}
+.mv-pin[data-outcome='Fail'] .mv-pin__ring {
+  outline-style: dotted;
+  opacity: 0.55;
+}
+.mv-pin__outcome {
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  color: var(--text-primary);
+}
+
 /* ---- chrome ---- */
 .mv-chrome {
   position: absolute;

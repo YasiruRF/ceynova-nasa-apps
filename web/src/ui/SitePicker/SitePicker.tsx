@@ -1,9 +1,12 @@
 import { useId, useMemo, useState, type ClipboardEvent, type FormEvent } from 'react';
 import type { Site } from '../../core/types';
-import { Chip, SourceTag } from '../components';
+import type { Outcome } from '../../mock';
+import { EXAMPLE_PROFILES } from '../../mock';
+import { Chip, MockBadge, SourceTag } from '../components';
 import { TIER_LABEL } from '../MoonView/labels';
 import { POLE_MESSAGE, parseCoords, splitPaste } from './customCoords';
 import { CUSTOM_ID, type CustomSiteResult } from './customSite';
+import { outcomeSummary } from './outcomes';
 import '../workspace.css';
 import './SitePicker.css';
 
@@ -15,13 +18,17 @@ export interface SitePickerProps {
   /** Called with valid coordinates; the caller resolves the tier and reports back through `custom`. */
   onCustom: (coords: { latDeg: number; lonDegEast: number }) => void;
   custom: { status: 'idle' | 'loading' | 'done'; result: CustomSiteResult | null };
+  /** Id of the example profile whose outcome is shown on the pins, or null for none (T4.7). */
+  outcomeProfileId: string | null;
+  onOutcomeProfile: (id: string | null) => void;
+  outcomes: Record<string, Outcome> | null;
 }
 
 /**
  * Site list with tier badges and custom coordinates (T3.9). The badge on the custom point is the tier
  * that was actually computed, with a plain label for how it was reached.
  */
-export function SitePicker({ sites, selectedId, onSelect, onCustom, custom }: SitePickerProps) {
+export function SitePicker({ sites, selectedId, onSelect, onCustom, custom, outcomeProfileId, onOutcomeProfile, outcomes }: SitePickerProps) {
   const uid = useId();
   const [query, setQuery] = useState('');
   const [lat, setLat] = useState('');
@@ -84,12 +91,58 @@ export function SitePicker({ sites, selectedId, onSelect, onCustom, custom }: Si
                 onClick={() => onSelect(s.id)}
               >
                 <span className="sp-item__name">{s.name}</span>
-                <span className="sp-item__tier">{TIER_LABEL[s.tier]}</span>
+                <span className="sp-item__tier">
+                  {TIER_LABEL[s.tier]}
+                  {outcomes?.[s.id] ? ` · ${outcomes[s.id]}` : ''}
+                </span>
               </button>
             </li>
           ))}
         </ul>
       )}
+
+      <div className="sp-outcome">
+        <div className="ws-field">
+          <label className="ws-label" htmlFor={`${uid}-profile`}>
+            Show outcomes on the Moon
+          </label>
+          <select
+            id={`${uid}-profile`}
+            className="ws-input sp-select"
+            value={outcomeProfileId ?? ''}
+            onChange={(e) => onOutcomeProfile(e.target.value || null)}
+          >
+            <option value="">Off</option>
+            {EXAMPLE_PROFILES.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} (example profile)
+              </option>
+            ))}
+          </select>
+        </div>
+        {outcomes && (
+          <>
+            <div className="ws-row">
+              <MockBadge />
+              <SourceTag source="assumption" />
+            </div>
+            <ul className="sp-legend">
+              <li>
+                <span className="sp-ring sp-ring--confirmed" /> Confirmed: passes at the cautious end
+              </li>
+              <li>
+                <span className="sp-ring sp-ring--possible" /> Possible: passes only at the optimistic end
+              </li>
+              <li>
+                <span className="sp-ring sp-ring--fail" /> Fail: passes at neither
+              </li>
+            </ul>
+            <p className="ws-summary" role="status">
+              {outcomeSummary(outcomes)}. Example profile with arbitrary values, not a mission requirement.
+            </p>
+          </>
+        )}
+      </div>
 
       <form className="sp-custom" onSubmit={submit} noValidate>
         <h3 className="ws-h">Custom point</h3>
