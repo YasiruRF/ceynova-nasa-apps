@@ -602,9 +602,9 @@ These are not decided or not confirmed. Resolve them in the task named, and writ
 | Item | Detail | Task |
 |---|---|---|
 | Event timetable and rules | Start of hacking, pitch slot, submission deadline and the rule about building early are not confirmed from the official guides. | T0.3 |
-| Chang'e-4 coordinates and date | From memory only. Must be sourced and verified. | T1.4 |
+| Chang'e-4 coordinates and date | **Sourced in T1.4** from LROC (45.457 S, 177.589 E, 3 January 2019). P1 still has to check them before `verified` becomes true. | T1.4 |
 | Apollo landing dates | From memory only. Check mission records. | T5.5 |
-| Blue Ghost touchdown point | Only the LROC target was found. | T1.4 |
+| Blue Ghost touchdown point | Only the LROC target was found. T1.4 searched the LROC pages and found no touchdown coordinates, so the site stays a target. | T1.4 |
 | Kernel coverage and de440s substitution | Coverage not read yet. Substitution for the full de440.bsp not confirmed. | T1.1 |
 | LT+S correction in a rotating frame | **Settled in T1.2:** spkezr straight into MOON_ME with LT+S matches Horizons to 0.000021 degrees; see pipeline/reports/first_result.md. CONTRACTS section 2 still carries the old unverified note (owner to update). | T1.2 |
 | Horizons query syntax for a lunar site | **Confirmed in T1.2** (coord@301, GEODETIC, SITE_COORD east lon, lat, alt km, QUANTITIES 4,13,20). | T1.2 |

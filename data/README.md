@@ -22,8 +22,10 @@ Retrieved: 2026-11-14 (UTC dates), by P3, task T0.2. Every size below was checke
 | `LDEM_80S_80MPP_ADJ.TIF` | 189,158,392 | yes |
 | `LDEM_80S_20MPP_ADJ.TIF` | 2,696,082,051 | yes |
 | `Site04_final_adj_5mpp_surf.tif` (PGDA product 78, `https://pgda.gsfc.nasa.gov/data/LOLA_5mpp/Site04/`, added in T1.2) | 40,980,806 | yes |
+| `Site07_final_adj_5mpp_surf.tif` (PGDA product 78, `.../LOLA_5mpp/Site07/`, added in T1.4) | 40,980,808 | yes |
+| `Site23_final_adj_5mpp_surf.tif` (PGDA product 78, `.../LOLA_5mpp/Site23/`, added in T1.4) | 70,586,804 | yes |
 
-Checked by opening them with `rasterio`: the 20 m DEM is 30400 x 30400 pixels at 20 m with overviews (factors 2, 4, 8, 16 present); the Site04 tile is 3200 x 3200 pixels at 5 m. The tile name is `Site04` with a capital S; `SITE04` returns an HTML error page of 3,789 bytes with HTTP 200.
+Checked by opening them with `rasterio`: the 20 m DEM is 30400 x 30400 pixels at 20 m with overviews (factors 2, 4, 8, 16 present); the Site04 and Site07 tiles are 3200 x 3200 pixels at 5 m and the Site23 tile is 4200 x 4200 (all read in full, no missing values). The first Site23 download stopped at 62,198,712 bytes and was resumed to the full size; the server answered 503 a few times meanwhile. The tile name is `Site04` with a capital S; `SITE04` returns an HTML error page of 3,789 bytes with HTTP 200.
 
 ## validation/ (PGDA product 69, `https://pgda.gsfc.nasa.gov/data/MoonIllumination`)
 
@@ -46,4 +48,4 @@ mklink /J data\dem C:\CeyNovaData\dem
 
 ## Not downloaded in this task
 
-Optional `LDEM_80S_40MPP_ADJ.TIF` (716,299,920 bytes), only if the 80 m result looks too coarse near a site. The 5 m site tiles (PGDA product 78) and the 75 degree south 30 m DEM are later tasks.
+Optional `LDEM_80S_40MPP_ADJ.TIF` (716,299,920 bytes), only if the 80 m result looks too coarse near a site. The other 5 m site tiles (PGDA product 78) and the 75 degree south 30 m DEM are later tasks.

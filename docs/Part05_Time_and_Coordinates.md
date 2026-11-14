@@ -15,7 +15,7 @@ Status: decided by the team lead. Items marked **Unverified** have not been conf
 Quick-jump to each Apollo landing date and view the landing site then: Apollo 11 (1969-07-20), Apollo 15 (1971-07-30), Apollo 17 (1972-12-11). **Unverified:** these dates are from memory; check them against mission records. Apollo mode also serves as a historical check on the engine.
 
 ### Other mission dates in range
-IM-2 landed in March 2025. Chang'e-4 landed in January 2019 (**unverified**, from memory). These can be offered as quick-jumps once verified.
+IM-2 landed in March 2025. Chang'e-4 landed on 3 January 2019 (LROC, https://www.lroc.asu.edu/posts/1087; no time of day was read). These can be offered as quick-jumps once verified.
 
 ## Time display
 
