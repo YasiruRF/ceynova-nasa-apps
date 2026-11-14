@@ -346,14 +346,6 @@ export function MoonView({
               <button type="button" className="mv-nav" disabled title="Planned (T4.4)">
                 System
               </button>
-              <button
-                type="button"
-                className="mv-nav"
-                disabled={!onOpenSiteSky || !sites?.length || descending}
-                onClick={() => startDescent()}
-              >
-                Site Sky
-              </button>
             </div>
             <span className="mv-header__sep" aria-hidden="true" />
             <div className="mv-header__group" role="group" aria-label="Workspace panels">

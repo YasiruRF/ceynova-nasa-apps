@@ -215,9 +215,6 @@ export function SiteView({
             <button type="button" className="mv-nav" disabled title="Planned (T4.4)">
               System
             </button>
-            <button type="button" className="mv-nav" aria-current="page">
-              Site Sky
-            </button>
           </div>
           <span className="mv-header__sep" aria-hidden="true" />
           <div className="mv-header__group" role="group" aria-label="Sky view controls">
