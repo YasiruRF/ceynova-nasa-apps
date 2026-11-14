@@ -9,6 +9,7 @@ import { EXAMPLE_PROFILES } from '../../core/scoring';
 import { useScience } from '../../data/scienceClient';
 import { Chip, MockBadge, SourceTag } from '../components';
 import { DataTable } from '../DataTable';
+import { Help } from '../Learn/Learn';
 import { DelayExplorer } from '../DelayExplorer/DelayExplorer';
 import { TIER_LABEL, formatUtc } from '../MoonView/labels';
 import { smoothly } from '../smooth';
@@ -74,6 +75,7 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
     <div className="ws-stack cmp">
       <div className="ws-row">
         <SourceTag source="derived" />
+        <Help id="small-shifts" />
         {mock && <MockBadge />}
       </div>
 

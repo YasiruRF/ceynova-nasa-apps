@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { Metrics } from '../../core/types';
 import { MetricCard, MockBadge, SourceTag } from '../components';
+import { Help } from '../Learn/Learn';
 import { smoothly } from '../smooth';
 import { metricGroups, metricsSummary } from './format';
 import '../workspace.css';
@@ -26,6 +27,7 @@ export function MetricCards({ metrics, mock }: MetricCardsProps) {
     <div className="ws-stack">
       <div className="ws-row">
         <SourceTag source="derived" />
+        <Help id="states" />
         {mock && <MockBadge />}
         <button
           type="button"
