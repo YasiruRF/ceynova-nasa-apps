@@ -41,7 +41,7 @@ el     = asin( x_u / |v| )
 angrad = asin( bodyRadiusKm / |v| )       // angular radius
 ```
 
-- **Sun:** `r_body = sunDistKm · sunUnit`. Radius 696000 km (confirm against `pck00011.tpc`).
+- **Sun:** `r_body = sunDistKm · sunUnit`. Radius 695700 km (from `pck00011.tpc`, confirmed in T1.1; see `pipeline/reports/kernel_check.md`).
 - **Earth:** `r_body` is the Earth vector from file. Radius for the disk: 6371 km (mean radius, an assumption — label it).
 - **Parallax matters for Earth:** up to about 0.26°. Always subtract `r_site`.
 
