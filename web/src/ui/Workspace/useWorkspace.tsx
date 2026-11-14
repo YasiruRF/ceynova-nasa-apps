@@ -8,6 +8,7 @@ import { MetricCards } from '../MetricCards/MetricCards';
 import { Readouts } from '../Readouts/Readouts';
 import { TimeRemaining } from '../TimeRemaining/TimeRemaining';
 import type { TimelineData } from '../Timeline/timeline';
+import { Companion2D } from '../Companion2D/Companion2D';
 import { Compare } from '../Compare/Compare';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
 import type { PanelItem } from '../PanelManager';
@@ -59,6 +60,8 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           ) : (
             <p className="ws-empty">The site list is still loading.</p>
           );
+        case 'companion':
+          return <Companion2D clock={clock} sites={sites ?? []} selected={selectedSite} ephemerisReady={ephemerisReady} />;
         case 'readouts':
           return (
             <div className="ws-stack">

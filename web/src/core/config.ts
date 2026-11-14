@@ -24,3 +24,9 @@ export const POLE_WARNING_DEG = 0.05;
  * this range cannot be computed, so the compare view disables it with a message (Part 8, warnings).
  */
 export const EPHEMERIS_COVERAGE_YEARS = { first: 2024, last: 2034 } as const;
+
+/**
+ * The 2D companion shows a south polar inset only for a site at or south of this latitude
+ * (T4.6, Part 7): the rest of the Moon is shown by the main disc.
+ */
+export const POLAR_INSET_MAX_LAT_DEG = -80;
