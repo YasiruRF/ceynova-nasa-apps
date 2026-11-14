@@ -3,6 +3,55 @@ import { createRoot } from 'react-dom/client';
 import '../tokens.css';
 import '../components/components.css';
 import { Alert, Chip, Hud, HelpChip, MetricCard, Panel, SourceTag, TimeRemainingChip } from '../components';
+import { PanelManager, usePanelManager, type PanelConfig } from '../PanelManager';
+
+const DEMO_PANELS: PanelConfig[] = [
+  { id: 'site', title: 'Site', defaultPosition: { x: 24, y: 80 } },
+  { id: 'metrics', title: 'Metrics', defaultPosition: { x: 368, y: 80 } },
+  { id: 'method', title: 'Method', defaultPosition: { x: 24, y: 260 }, defaultCollapsed: true },
+];
+
+function PanelManagerPreview() {
+  const controller = usePanelManager({ panels: DEMO_PANELS, reservedBottom: 72 });
+  return (
+    <>
+      <PanelManager
+        controller={controller}
+        items={[
+          {
+            id: 'site',
+            content: <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Drag by header, tap to bring to front.</p>,
+          },
+          {
+            id: 'metrics',
+            content: <MetricCard label="Sun above terrain horizon" value="12.4" unit="days" source="derived" />,
+          },
+          {
+            id: 'method',
+            content: <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Mock method panel. Resize below 640 px for bottom sheet.</p>,
+          },
+        ]}
+      />
+      <div
+        style={{
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 72,
+          background: 'var(--surface-elevated)',
+          borderTop: '1px solid var(--border)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 10,
+        }}
+      >
+        <span className="cn-hud">Mock scrubber zone (72 px) — never trapped</span>
+      </div>
+    </>
+  );
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -15,8 +64,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Gallery() {
   const [collapsed, setCollapsed] = useState(false);
+  const [showManager, setShowManager] = useState(false);
   return (
-    <main style={{ padding: 24, maxWidth: 960 }}>
+    <main style={{ padding: '24px 24px 96px', maxWidth: 960 }}>
       <h1 style={{ fontWeight: 200, fontSize: 'var(--text-wordmark)', letterSpacing: 'var(--tracking-wordmark)', margin: '0 0 8px' }}>
         CEYNOVA
       </h1>
@@ -63,6 +113,13 @@ function Gallery() {
         <Alert>Mock alert text</Alert>
         <TimeRemainingChip>2 d 4 h left</TimeRemainingChip>
       </Section>
+
+      <Section title="Panel manager (T3.2)">
+        <Chip onClick={() => setShowManager((v) => !v)}>
+          {showManager ? 'Hide floating panels' : 'Show floating panels'}
+        </Chip>
+      </Section>
+      {showManager && <PanelManagerPreview />}
     </main>
   );
 }

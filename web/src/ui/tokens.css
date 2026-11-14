@@ -50,9 +50,9 @@
 
   /* Visible white levels (Design_Language.md §2: >= 62% for readable text, >= 78% for data) */
   --text-primary: #ffffff;
-  --text-secondary: #b8b8bd;
-  --text-data: rgba(255, 255, 255, 0.84);
-  --text-hud: rgba(255, 255, 255, 0.66);
+  --text-secondary: #d4d4d8;
+  --text-data: rgba(255, 255, 255, 0.92);
+  --text-hud: rgba(255, 255, 255, 0.80);
   --text-decorative: rgba(255, 255, 255, 0.30);
 
   /* Data palette (Part07_Visualisations.md; separate from --accent-red) */
