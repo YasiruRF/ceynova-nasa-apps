@@ -54,6 +54,20 @@ export interface Interval {
   state: VisState;
   startsBeforeWindow: boolean;
   endsAfterWindow: boolean;
+  /** Production output always supplies these; optional for existing mock consumers. */
+  startBoundary?: 'window' | 'transition' | 'data_gap';
+  endBoundary?: 'window' | 'transition' | 'data_gap';
+}
+
+/** Half-open UTC millisecond range; start sampleable, end exclusive. */
+export interface CoverageRange { startMs: number; endMs: number; }
+export interface DataGap extends CoverageRange { reason: 'terrain_gap' | 'ephemeris_gap'; }
+export interface IntervalsResult { intervals: Interval[]; gaps: DataGap[]; }
+export interface VisibilityContext {
+  site: Pick<Site, 'id' | 'latDeg' | 'lonDegEast'>;
+  sampleAt(tMs: number): EphemerisSample | null;
+  coverageRanges: CoverageRange[];
+  observerHeightM: number;
 }
 
 export interface Scenario {
