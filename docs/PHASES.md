@@ -188,6 +188,7 @@ First real result (Gate G1), ephemeris files, site catalogue, horizon engine, ba
 - **Do:** Create backend/ with FastAPI: GET /horizon and GET /health per CONTRACTS section 5, using the 80 m DEM, LRU cache, CORS from ALLOWED_ORIGINS, error codes. Add a Dockerfile. Deploy to Render. Check free-tier RAM and disk before choosing how the DEM is stored.
 - **Deliverable:** Deployed service URL, backend/README.md.
 - **Done when:** A remote /horizon call for a south-pole point returns a valid profile. A point north of -80 degrees returns outside_dem. /health works.
+- **Status note:** Part 1 (the `/health` stub with CORS, PR #3) is merged. Part 2 (`/horizon`, Dockerfile, Render deploy) is deferred to the very end by the team lead (cut order 7); the tracker shows Blocked. The frontend falls back to the geometric horizon without it.
 
 ### T1.8 — Lander class presets
 
@@ -625,15 +626,15 @@ These are not decided or not confirmed. Resolve them in the task named, and writ
 
 | Item | Detail | Task |
 |---|---|---|
-| Event timetable and rules | Start of hacking, pitch slot, submission deadline and the rule about building early are not confirmed from the official guides. | T0.3 |
+| Event timetable and rules | Start of hacking and the submission deadline (2026-11-15 23:59) are confirmed by the team lead (T0.3, `README.md`). The pitch slot and the rule about building early are still `unverified`. | T0.3 |
 | Chang'e-4 coordinates and date | **Sourced in T1.4** from LROC (45.457 S, 177.589 E, 3 January 2019). P1 still has to check them before `verified` becomes true. | T1.4 |
 | Apollo landing dates | From memory only. Check mission records. | T5.5 |
 | Blue Ghost touchdown point | Only the LROC target was found. T1.4 searched the LROC pages and found no touchdown coordinates, so the site stays a target. | T1.4 |
-| Kernel coverage and de440s substitution | Coverage not read yet. Substitution for the full de440.bsp not confirmed. | T1.1 |
-| LT+S correction in a rotating frame | **Settled in T1.2:** spkezr straight into MOON_ME with LT+S matches Horizons to 0.000021 degrees; see pipeline/reports/first_result.md. CONTRACTS section 2 still carries the old unverified note (owner to update). | T1.2 |
+| Kernel coverage and de440s substitution | **Resolved in T1.1:** `de440s.bsp` covers 1849-12-25 to 2150-01-21 UTC for the Sun, Earth and Moon, enough for every planned year; see Part04 and `pipeline/reports/kernel_check.md`. | T1.1 |
+| LT+S correction in a rotating frame | **Settled in T1.2:** spkezr straight into MOON_ME with LT+S matches Horizons to 0.000021 degrees; see pipeline/reports/first_result.md. CONTRACTS section 2 has been updated with this result. | T1.2 |
 | Horizons query syntax for a lunar site | **Confirmed in T1.2** (coord@301, GEODETIC, SITE_COORD east lon, lat, alt km, QUANTITIES 4,13,20). | T1.2 |
 | DEM height reference | **Supported in T1.5**: PGDA products 69 and 95, the Barker et al. 2021 paper and the files' own CRS all give a 1737.4 km sphere; the product 78 and 90 pages do not say it in words. See Part03. CONTRACTS section 1 still carries the old unverified note (owner to update). | T1.5 |
-| Moon texture source | NASA CGI Moon Kit selected as offline texture source (see T5.10); size and licence to be noted on integration. | T4.3; T5.10 |
+| Moon texture source | **Resolved in T4.1 for the shader textures:** NASA CGI Moon Kit (SVS 4720) colour and elevation maps, built into 4k textures by `tools/build_textures.py`; sources and credits in `web/public/textures/CREDITS.md`. Feature labels and further Moon Kit use remain T5.10. | T4.3; T5.10 |
 | Moon Trek tile or download service | Page content could not be retrieved. | T4.3 |
 | 75 degree south 30 m DEM for IM-1 | Suitability and size unknown. | T5.8 |
 | Lander class values | Heights and areas must be sourced or labelled example. | T1.8 |
