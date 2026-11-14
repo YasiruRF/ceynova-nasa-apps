@@ -19,7 +19,8 @@ The Sun's and Earth's positions relative to the Moon's centre, in the `MOON_ME` 
 
 - With the DE440 set, `MOON_ME` is `MOON_ME_DE440_ME421`, which NAIF describes as closely aligned with the DE421 mean-Earth frame the LOLA DEMs use. The rotation angles differ by about 0.1–0.2 arcsec, which is about a metre or two on the lunar surface and negligible against a 20 m DEM.
 - **Unverified:** that `de440s.bsp` can replace the full `de440.bsp` (114 MB). Compare the two once.
-- **Unverified:** the exact time coverage of `de440s.bsp` (documented as about 1849–2150 from memory) and of `moon_pa_de440_200625.bpc`. Read both with SPICE and use the intersection.
+- **Verified (T1.1, `pipeline/reports/kernel_check.md`):** `de440s.bsp` covers 1849-12-25T23:59:19 to 2150-01-21T23:58:51 UTC for the Sun, Earth and Moon; `moon_pa_de440_200625.bpc` covers 1549-12-30 to 2650-01-24 UTC. The usable range is the intersection, which is the `de440s.bsp` range. `MOON_ME` resolves to frame id 31001 and is the Moon's body-fixed frame.
+- **Noted (T1.1):** `pck00011.tpc` gives the Sun's radius as 695,700 km; `CONTRACTS.md` section 1 says 696,000 km. The difference is about 0.0001° of angular radius. Decided by the section 1 owner (P3): use the kernel value, 695,700 km; the contract text is changed in a separate `contract:` pull request.
 
 ## Global ephemeris
 
@@ -47,7 +48,7 @@ See `Part03_Fidelity_and_Horizon.md` for the method. Curated terrain-aware sites
 
 ## Validation
 
-- Compare SPICE output with JPL Horizons at two timestamps per site. The exact Horizons query for a lunar surface site is **unverified** (`CENTER` of the form `coord@301`, `SITE_COORD`, `COORD_TYPE`, and `QUANTITIES=4` for azimuth/elevation are believed correct and must be checked against the Horizons API documentation).
+- Compare SPICE output with JPL Horizons at two timestamps per site. The Horizons query for a lunar surface site is **confirmed (T1.2, `pipeline/reports/first_result.md`)**: `CENTER='coord@301'`, `COORD_TYPE='GEODETIC'`, `SITE_COORD='<east lon>,<lat>,<alt km>'`, `QUANTITIES='4,13,20'` (azimuth and elevation, angular diameter, range). Horizons reports its Moon frame as `MEAN_ME`, a 1737.4 km sphere, and a Sun radius of 695,700 km. **Settled (T1.2):** `spkezr(body, et, 'MOON_ME', 'LT+S', 'MOON')` applies the `MOON_ME` orientation at the observer's time and agrees with Horizons to 0.000021 degrees at one Site04 rim point at two times; rotating at the light-time-corrected epoch is wrong by up to 0.075 degrees for the Sun.
 - Run an 18.6-year hourly calculation and compare with PGDA product 69 (average Sun and Earth visibility at 60 m for 85°S–90°S). Differences are explained, not forced to match.
 - Apollo sites: check Sun elevation at landing against mission records (**unverified** that these are easy to obtain).
 - **Date-specific visual cross-checks** (not averages, in line with `Mistakes.md`): NASA SVS 5038 "The Sun's Path at Different Lunar Latitudes" (https://svs.gsfc.nasa.gov/5038/) for the shape of the Sun's path at the south pole; SVS 5027 (sunlight and shadow within 80°S, 2025–2028) and SVS 4930 (illumination at the South Pole, 2023–2030) for dated illumination. These are videos, not data, so they are spot checks only. Their contents were not fetched (**unverified**).
