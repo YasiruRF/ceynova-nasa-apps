@@ -90,7 +90,7 @@ Header JSON keys: `format` (1), `year`, `frame` ("MOON_ME"), `step_s` (1800), `s
 
 **Sampling:** sample `i` is at `start_utc + i·1800 s`. For time `t`, use `i0 = floor((t − start)/1800 s)`, `u = fraction`, and Catmull-Rom (uniform) through samples `i0−1, i0, i0+1, i0+2` for each channel. Re-normalise the Sun unit vector after interpolation.
 
-**SPICE settings:** observer = Moon centre (301), frame `MOON_ME`, aberration correction `LT+S`. **Unverified:** how SPICE treats the rotating output frame under light-time correction. Verify against Horizons (task T1.2) before generating all years.
+**SPICE settings:** observer = Moon centre (301), frame `MOON_ME`, aberration correction `LT+S`. Call `spkezr(body, et, 'MOON_ME', 'LT+S', 'MOON')` directly. **Verified (T1.2):** SPICE then applies the `MOON_ME` orientation at the observer's time `et`, and the result matches Horizons to 0.000021 degrees at one Site04 rim point at two times (`pipeline/reports/first_result.md`). Rotating a J2000 vector with the orientation at the light-time-corrected epoch instead is wrong by up to 0.075 degrees for the Sun.
 
 **Quality gate:** interpolation error against direct SPICE must be below about 0.01° in elevation for every curated site over the full range. If not, use 600 s steps (`step_s` = 600) and update `count`.
 
