@@ -43,7 +43,9 @@ export interface MoonViewProps {
   onToggleTimeline?: () => void;
   /** Extra bottom clearance (px) when the timeline table is expanded. */
   timelineTableOpen?: boolean;
-  /** Switch to first-person Site Sky view (T4.2). */
+  /** Whether MoonView is the active visible scale (false while Site Sky is open). */
+  active?: boolean;
+  /** Switch to first-person Site Sky view (T4.2) after descent. */
   onOpenSiteSky?: () => void;
   /** Extra interface drawn over the scene (time controls and later panels). */
   children?: ReactNode;
@@ -75,6 +77,7 @@ export function MoonView({
   showTimeline = false,
   onToggleTimeline,
   timelineTableOpen = false,
+  active = true,
   onOpenSiteSky,
   children,
 }: MoonViewProps) {
@@ -89,6 +92,8 @@ export function MoonView({
   const [glError, setGlError] = useState<string | null>(null);
   const [texturesReady, setTexturesReady] = useState(false);
   const [chrome, setChrome] = useState(true);
+  const [descending, setDescending] = useState(false);
+  const prevActiveRef = useRef(active);
 
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
@@ -162,13 +167,35 @@ export function MoonView({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!active) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'h' || e.key === 'H') setChrome((c) => !c);
       if (e.key === 'Escape') onSelectRef.current(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [active]);
+
+  useEffect(() => {
+    const wasActive = prevActiveRef.current;
+    prevActiveRef.current = active;
+    if (!wasActive && active) {
+      setDescending(false);
+      const target = sitesRef.current.find((s) => s.id === selectedRef.current) ?? sitesRef.current[0];
+      if (target) sceneRef.current?.ascendFrom(target.latDeg, target.lonDegEast);
+    }
+  }, [active]);
+
+  const startDescent = (targetSite?: Site | null) => {
+    const target = targetSite ?? selected ?? sites?.[0] ?? null;
+    if (!target || !onOpenSiteSky || descending) return;
+    if (!selectedId) onSelect(target.id);
+    setDescending(true);
+    sceneRef.current?.descendTo(target.latDeg, target.lonDegEast, () => {
+      onOpenSiteSky();
+      setDescending(false);
+    });
+  };
 
   const select = (site: Site) => {
     onSelect(site.id);
@@ -220,7 +247,11 @@ export function MoonView({
               </details>
             )}
             <div className="mv-card__actions">
-              {onOpenSiteSky && <Chip onClick={onOpenSiteSky}>Site sky</Chip>}
+              {onOpenSiteSky && (
+                <Chip onClick={() => startDescent(panelSite)}>
+                  {descending ? 'Descending…' : 'Enter Site Sky'}
+                </Chip>
+              )}
               <Chip onClick={() => sceneRef.current?.flyTo(panelSite.latDeg, panelSite.lonDegEast)}>Centre on site</Chip>
               <Chip
                 onClick={() => {
@@ -249,7 +280,14 @@ export function MoonView({
   }
 
   return (
-    <main className="mv" data-ready={ready} data-chrome={chrome} data-entered={entered}>
+    <main
+      className="mv"
+      data-ready={ready}
+      data-chrome={chrome && !descending}
+      data-entered={entered}
+      aria-hidden={!active}
+      style={active ? undefined : { visibility: 'hidden', pointerEvents: 'none' }}
+    >
       <canvas ref={canvasRef} className="mv-canvas" aria-label="The Moon with landing-site pins. Drag to orbit." />
 
       <div className="mv-pins" aria-hidden={!entered}>
@@ -311,8 +349,8 @@ export function MoonView({
               <button
                 type="button"
                 className="mv-nav"
-                disabled={!onOpenSiteSky || !sites?.length}
-                onClick={onOpenSiteSky}
+                disabled={!onOpenSiteSky || !sites?.length || descending}
+                onClick={() => startDescent()}
               >
                 Site Sky
               </button>

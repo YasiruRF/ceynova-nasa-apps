@@ -125,26 +125,8 @@ export function App() {
     setScale('site');
   };
 
-  if (scale === 'site' && activeSite) {
-    return (
-      <SiteView
-        clock={clock}
-        site={activeSite}
-        horizon={horizon}
-        horizonLoading={horizonLoading}
-        ephemerisReady={ephemerisReady}
-        dataError={dataError}
-        onBackToMoon={() => setScale('moon')}
-        showTimeline={showTimeline}
-        onToggleTimeline={() => setShowTimeline((v) => !v)}
-      >
-        <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
-        <TimeControls clock={clock} eventsAreMock />
-      </SiteView>
-    );
-  }
-
   return (
+    <>
       <MoonView
         clock={clock}
         sites={sites}
@@ -157,10 +139,28 @@ export function App() {
         showTimeline={showTimeline}
         onToggleTimeline={() => setShowTimeline((v) => !v)}
         timelineTableOpen={timelineTableOpen}
+        active={scale === 'moon'}
         onOpenSiteSky={openSiteSky}
       >
         <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
         <TimeControls clock={clock} eventsAreMock />
       </MoonView>
+      {scale === 'site' && activeSite && (
+        <SiteView
+          clock={clock}
+          site={activeSite}
+          horizon={horizon}
+          horizonLoading={horizonLoading}
+          ephemerisReady={ephemerisReady}
+          dataError={dataError}
+          onBackToMoon={() => setScale('moon')}
+          showTimeline={showTimeline}
+          onToggleTimeline={() => setShowTimeline((v) => !v)}
+        >
+          <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
+          <TimeControls clock={clock} eventsAreMock />
+        </SiteView>
+      )}
+    </>
   );
 }

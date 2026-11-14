@@ -41,6 +41,9 @@ export function SiteView({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<SiteScene | null>(null);
   const compassEls = useRef(new Map<string, HTMLSpanElement>());
+  const dialEl = useRef<SVGSVGElement>(null);
+  const headingEl = useRef<HTMLParagraphElement>(null);
+  const poleEl = useRef<HTMLParagraphElement>(null);
   const timeEl = useRef<HTMLSpanElement>(null);
   const sunSkyEl = useRef<HTMLSpanElement>(null);
   const earthSkyEl = useRef<HTMLSpanElement>(null);
@@ -70,6 +73,27 @@ export function SiteView({
           if (!el) continue;
           el.style.transform = `translate3d(${(l.x * w).toFixed(1)}px, ${(l.y * h).toFixed(1)}px, 0)`;
           el.dataset.hidden = String(!l.visible);
+        }
+        const yawDeg = sceneRef.current?.getView().yawDeg ?? 180;
+        if (dialEl.current) {
+          dialEl.current.style.transform = `rotate(${(-yawDeg).toFixed(1)}deg)`;
+        }
+        if (headingEl.current) {
+          const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+          const cardinal = dirs[Math.round(yawDeg / 45) % 8];
+          headingEl.current.textContent = `${Math.round(yawDeg)}° ${cardinal}`;
+        }
+        if (poleEl.current) {
+          const southSite = siteRef.current.latDeg < 0;
+          const distToN = Math.min(yawDeg, 360 - yawDeg);
+          const distToS = Math.abs(yawDeg - 180);
+          if (distToS <= 55) {
+            poleEl.current.textContent = southSite ? 'Facing S Pole' : 'Facing South';
+          } else if (distToN <= 55) {
+            poleEl.current.textContent = southSite ? 'Facing N / Equator' : 'Facing N Pole';
+          } else {
+            poleEl.current.textContent = yawDeg < 180 ? 'Facing East' : 'Facing West';
+          }
         }
       },
     });
@@ -232,6 +256,52 @@ export function SiteView({
             <Chip>{formatLat(site.latDeg)}</Chip>
             <Chip>{formatLonEast(site.lonDegEast)}</Chip>
           </div>
+          <div className="sv-badge__actions">
+            <Chip onClick={onBackToMoon}>← Return to Moon</Chip>
+          </div>
+        </aside>
+
+        <aside className="sv-side-compass" aria-label="Compass and lunar pole direction">
+          <div className="sv-side-compass__dial">
+            <span className="sv-side-compass__lubber" aria-hidden="true" />
+            <svg
+              ref={dialEl}
+              className="sv-side-compass__ring"
+              viewBox="0 0 100 100"
+              aria-hidden="true"
+            >
+              <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" />
+              {/* North Pole (0 deg) */}
+              <polygon
+                points="50,10 45,22 55,22"
+                fill={site.latDeg >= 0 ? '#c1121f' : 'rgba(255,255,255,0.85)'}
+              />
+              <text x="50" y="34" textAnchor="middle" fill="#ffffff" fontSize="10" fontFamily="JetBrains Mono, monospace">
+                N
+              </text>
+              {/* South Pole (180 deg) */}
+              <polygon
+                points="50,90 45,78 55,78"
+                fill={site.latDeg < 0 ? '#c1121f' : 'rgba(255,255,255,0.55)'}
+              />
+              <text x="50" y="73" textAnchor="middle" fill="#ffffff" fontSize="10" fontFamily="JetBrains Mono, monospace">
+                S
+              </text>
+              {/* East / West */}
+              <text x="86" y="53" textAnchor="middle" fill="rgba(255,255,255,0.65)" fontSize="9" fontFamily="JetBrains Mono, monospace">
+                E
+              </text>
+              <text x="14" y="53" textAnchor="middle" fill="rgba(255,255,255,0.65)" fontSize="9" fontFamily="JetBrains Mono, monospace">
+                W
+              </text>
+            </svg>
+          </div>
+          <p ref={headingEl} className="sv-side-compass__heading">
+            180° S
+          </p>
+          <p ref={poleEl} className="sv-side-compass__pole">
+            {site.latDeg < 0 ? 'Facing S Pole' : 'Facing South'}
+          </p>
         </aside>
 
         <dl className="mv-meta">

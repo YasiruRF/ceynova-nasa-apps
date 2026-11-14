@@ -1,10 +1,12 @@
 import type { EphemerisSample, Site } from '../../core/types';
+import { siteFrame } from '../../core/geometry';
 import { BodyRenderer, lookAt, type Camera, type FrameInputs, type QualityTier } from '../bodies';
 import { createGlContext } from '../context';
 import { RenderLoop } from '../loop';
-import { dot, sub, type Vec3 } from '../math';
+import { cross, dot, normalize, sub, type Vec3 } from '../math';
 import { PostChain, pickHdrFormat } from '../post/chain';
 import { QualityController } from '../quality';
+import { DEFAULT_SITE_VIEW, siteCamera } from './site';
 
 /**
  * Moon-scale scene (T4.3): the Moon sphere at 1 world unit = 1 Moon radius, lit from
@@ -69,6 +71,53 @@ export function mixOrbit(a: OrbitState, b: OrbitState, k: number): OrbitState {
 /** Fast start, long soft settle: close to the design language's cubic-bezier(.16, 1, .3, 1). */
 export function easeOut(t: number): number {
   return t >= 1 ? 1 : t <= 0 ? 0 : 1 - Math.pow(2, -10 * t);
+}
+
+function mixVec3(a: Vec3, b: Vec3, k: number): Vec3 {
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Continuous descent camera from `orbit` down to the lunar surface at (latDeg, lonDegEast),
+ * pitching up from looking down at the Moon to looking out over the local horizon.
+ */
+export function descentCamera(
+  orbit: OrbitState,
+  latDeg: number,
+  lonDegEast: number,
+  k: number,
+  yawDeg = DEFAULT_SITE_VIEW.yawDeg,
+  pitchDeg = DEFAULT_SITE_VIEW.pitchDeg,
+): Camera {
+  const moveK = easeOut(Math.min(1, k * 1.15));
+  const cur = mixOrbit(orbit, { latDeg, lonDeg: lonDegEast, distance: 1.003 }, moveK);
+  const posDir = unitFromLatLon(cur.latDeg, cur.lonDeg);
+  const pos: Vec3 = [posDir[0] * cur.distance, posDir[1] * cur.distance, posDir[2] * cur.distance];
+
+  const downCam = orbitCamera(cur);
+  const targetCam = siteCamera(pos, siteFrame(latDeg, lonDegEast), {
+    yawDeg,
+    pitchDeg,
+    fovDeg: DEFAULT_SITE_VIEW.fovDeg,
+  });
+
+  const pitchBlend = smoothstep(0.4, 1.0, k);
+  const forward = normalize(mixVec3(downCam.forward, targetCam.forward, pitchBlend));
+  const upHint = normalize(mixVec3(downCam.up, targetCam.up, pitchBlend));
+  const right = normalize(cross(forward, upHint));
+  const up = cross(right, forward);
+  return {
+    pos,
+    right,
+    up,
+    forward,
+    tanHalfFov: downCam.tanHalfFov + (targetCam.tanHalfFov - downCam.tanHalfFov) * pitchBlend,
+  };
 }
 
 /**
@@ -166,6 +215,15 @@ export class MoonScene {
   private readonly loop: RenderLoop;
   private orbit: OrbitState = { ...DEFAULT_ORBIT, distance: 7.5 };
   private anim: { from: OrbitState; to: OrbitState; startMs: number; durMs: number } | null = null;
+  private descent: {
+    fromOrbit: OrbitState;
+    latDeg: number;
+    lonDegEast: number;
+    startMs: number;
+    durMs: number;
+    reverse: boolean;
+    onDone?: () => void;
+  } | null = null;
   private frame: FrameInputs | null = null;
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private readonly cleanup: Array<() => void> = [];
@@ -197,13 +255,50 @@ export class MoonScene {
 
   /** Glide the camera over a point on the Moon. */
   flyTo(latDeg: number, lonDegEast: number): void {
+    this.descent = null;
     this.animateTo(
       clampOrbit({ latDeg: Math.max(-78, Math.min(78, latDeg)), lonDeg: lonDegEast, distance: Math.min(this.orbit.distance, 2.5) }),
       FLY_MS,
     );
   }
 
+  /** Zoom down to the site and pitch up toward the horizon before entering Site Sky view. */
+  descendTo(latDeg: number, lonDegEast: number, onDone: () => void, durMs = 1350): void {
+    this.stopAnim();
+    this.descent = {
+      fromOrbit: { ...this.orbit },
+      latDeg,
+      lonDegEast,
+      startMs: performance.now(),
+      durMs,
+      reverse: false,
+      onDone,
+    };
+    this.loop.setContinuous(true);
+  }
+
+  /** Pull back up from the site surface into Moon-scale orbit. */
+  ascendFrom(latDeg: number, lonDegEast: number, durMs = 1100): void {
+    this.stopAnim();
+    const toOrbit = clampOrbit({
+      latDeg: Math.max(-78, Math.min(78, latDeg)),
+      lonDeg: lonDegEast,
+      distance: 2.5,
+    });
+    this.orbit = toOrbit;
+    this.descent = {
+      fromOrbit: toOrbit,
+      latDeg,
+      lonDegEast,
+      startMs: performance.now(),
+      durMs,
+      reverse: true,
+    };
+    this.loop.setContinuous(true);
+  }
+
   resetView(): void {
+    this.descent = null;
     this.animateTo(DEFAULT_ORBIT, FLY_MS);
   }
 
@@ -232,13 +327,27 @@ export class MoonScene {
   private render(): void {
     const { canvas } = this;
     const t0 = performance.now();
-    if (this.anim) {
-      const k = (t0 - this.anim.startMs) / this.anim.durMs;
-      this.orbit = mixOrbit(this.anim.from, this.anim.to, easeOut(k));
-      if (k >= 1) {
-        this.orbit = this.anim.to;
-        this.stopAnim();
+    let cam: Camera;
+    if (this.descent) {
+      const rawK = Math.min(1, Math.max(0, (t0 - this.descent.startMs) / this.descent.durMs));
+      const k = this.descent.reverse ? 1 - rawK : rawK;
+      cam = descentCamera(this.descent.fromOrbit, this.descent.latDeg, this.descent.lonDegEast, k);
+      if (rawK >= 1) {
+        const done = this.descent.onDone;
+        this.descent = null;
+        this.loop.setContinuous(false);
+        done?.();
       }
+    } else {
+      if (this.anim) {
+        const k = (t0 - this.anim.startMs) / this.anim.durMs;
+        this.orbit = mixOrbit(this.anim.from, this.anim.to, easeOut(k));
+        if (k >= 1) {
+          this.orbit = this.anim.to;
+          this.stopAnim();
+        }
+      }
+      cam = orbitCamera(this.orbit);
     }
     const dpr = this.quality.effectiveDpr(window.devicePixelRatio || 1);
     const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
@@ -248,7 +357,6 @@ export class MoonScene {
       canvas.height = h;
     }
     this.post.resize(w, h);
-    const cam = orbitCamera(this.orbit);
     this.post.beginScene();
     if (this.frame) this.bodies.draw(cam, this.frame, w, h, ['moon', 'sun']);
     this.post.render({

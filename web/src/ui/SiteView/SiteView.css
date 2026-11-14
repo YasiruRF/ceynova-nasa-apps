@@ -67,10 +67,93 @@
   gap: 6px;
 }
 
+.sv-badge__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* Side compass showing heading and which lunar pole we are facing */
+.sv-side-compass {
+  position: fixed;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px;
+  width: 112px;
+  background: rgba(10, 10, 12, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.sv-side-compass__dial {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+
+.sv-side-compass__ring {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.sv-side-compass__lubber {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  background: var(--text-primary);
+  border-radius: 1px;
+}
+
+.sv-side-compass__heading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-data);
+  letter-spacing: 0.1em;
+}
+
+.sv-side-compass__pole {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--text-hud);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 @media (max-width: 640px) {
   .sv-badge {
     top: 64px;
     left: 12px;
     right: 12px;
+  }
+
+  .sv-side-compass {
+    right: 12px;
+    top: auto;
+    bottom: 112px;
+    transform: none;
+    width: 96px;
+    padding: 8px;
+  }
+
+  .sv-side-compass__dial {
+    width: 56px;
+    height: 56px;
   }
 }
