@@ -20,7 +20,7 @@ The Sun's and Earth's positions relative to the Moon's centre, in the `MOON_ME` 
 - With the DE440 set, `MOON_ME` is `MOON_ME_DE440_ME421`, which NAIF describes as closely aligned with the DE421 mean-Earth frame the LOLA DEMs use. The rotation angles differ by about 0.1–0.2 arcsec, which is about a metre or two on the lunar surface and negligible against a 20 m DEM.
 - **Unverified:** that `de440s.bsp` can replace the full `de440.bsp` (114 MB). Compare the two once.
 - **Verified (T1.1, `pipeline/reports/kernel_check.md`):** `de440s.bsp` covers 1849-12-25T23:59:19 to 2150-01-21T23:58:51 UTC for the Sun, Earth and Moon; `moon_pa_de440_200625.bpc` covers 1549-12-30 to 2650-01-24 UTC. The usable range is the intersection, which is the `de440s.bsp` range. `MOON_ME` resolves to frame id 31001 and is the Moon's body-fixed frame.
-- **Noted (T1.1):** `pck00011.tpc` gives the Sun's radius as 695,700 km; `CONTRACTS.md` section 1 says 696,000 km. The difference is about 0.0001° of angular radius. Left for the section 1 owner to decide.
+- **Noted (T1.1):** `pck00011.tpc` gives the Sun's radius as 695,700 km; `CONTRACTS.md` section 1 says 696,000 km. The difference is about 0.0001° of angular radius. Decided by the section 1 owner (P3): use the kernel value, 695,700 km; the contract text is changed in a separate `contract:` pull request.
 
 ## Global ephemeris
 
