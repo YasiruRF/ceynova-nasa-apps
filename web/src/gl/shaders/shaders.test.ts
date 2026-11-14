@@ -10,6 +10,7 @@ import {
 import { QUAD_VERT } from './chunks';
 import { EARTH_FRAG } from './earth.frag';
 import { MOON_FRAG } from './moon.frag';
+import { SITE_FRAG } from './site.frag';
 import { SUN_FRAG } from './sun.frag';
 
 const SHADERS: Record<string, string> = {
@@ -17,6 +18,7 @@ const SHADERS: Record<string, string> = {
   MOON_FRAG,
   EARTH_FRAG,
   SUN_FRAG,
+  SITE_FRAG,
   FULLSCREEN_VERT,
   BLOOM_PREFILTER_FRAG,
   BLOOM_DOWN_FRAG,
