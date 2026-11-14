@@ -273,7 +273,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 ### T3.2 — Floating panel manager
 
-**Owner:** P2 · **Depends on:** T0.6; T3.1 · Core · **Specs:** Part01; Part07
+**Owner:** P4 · **Depends on:** T0.6; T3.1 · Core · **Specs:** Part01; Part07
 
 - **Do:** Implement draggable, collapsible, z-ordered panels, and at 640 px width and below turn them into a bottom sheet or tabbed drawer.
 - **Deliverable:** ui/PanelManager and hook.
@@ -281,7 +281,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 ### T3.3 — Timeline strips and scrubber
 
-**Owner:** P2 · **Depends on:** T2.5; T2.4; T3.1 · Core · **Specs:** Part07
+**Owner:** P4 · **Depends on:** T2.5; T2.4; T3.1 · Core · **Specs:** Part07
 
 - **Do:** Canvas 2D rows for Sun, Earth and both, coloured clear, hatched marginal, dark blocked. A cached chart layer under a cursor layer so scrubbing redraws only the cursor. Event markers. Scrubber drives the clock.
 - **Deliverable:** ui/Timeline.
