@@ -120,6 +120,14 @@ Repository, accounts, downloads, scaffolds. Nothing here depends on the science.
 - **Deliverable:** web/public/progress.html, the staleness test, and the CONTRIBUTING.md line.
 - **Done when:** npm run build creates web/dist/progress.html. The Vercel preview of the pull request serves /progress.html (checked by hand). The staleness test warns on an out-of-date page and skips itself if the page is absent.
 
+### T0.9 — Documentation and tracker audit
+
+**Owner:** P4 · **Depends on:** T0.8 · Core · **Specs:** README; PHASES; CONTRACTS
+
+- **Do:** Audit the repository against the docs. Bring the tracker statuses in line with merged pull requests, correct stale statements in the README files, Part09 and the open-items tables, record the T1.7 deferral, and fix the backend test requirements. Contracts are reported, not edited.
+- **Deliverable:** the corrected documents, the updated tracker and progress page, and an audit report in the pull request.
+- **Done when:** python tools/check_plan.py passes, no document says the project is unbuilt or not a git repository, every merged task shows Done in the tracker, and the web, pipeline, tools and backend tests pass.
+
 
 ## Phase 1 — Data foundation
 
