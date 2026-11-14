@@ -71,4 +71,4 @@ These satisfy the challenge's request to make lunar and terrestrial differences 
 
 - Eleven elements is a lot for one event. Items 3, 4, 6 and 10 are the minimum for a working story.
 - The marginal band on the skyline adds visual cost and may clutter. Check it visually.
-- The real horizon profile from the 20 m DEM may be jagged at 0.5° steps. Not yet seen.
+- The real horizon profile from the 20 m DEM may be jagged at 0.5° steps. **Seen in T1.6** (`pipeline/reports/horizon_files.md`, `horizon_profiles.svg`): for the four terrain-aware sites the largest step between neighbouring 0.5° azimuths is 0.12° to 0.20° and the 99th percentile is 0.10° to 0.18°, so the skyline is smooth at this step. One site sits on a steep rim, where the horizon moves by up to 0.75° if a cell is read nearest-cell instead of interpolated; that is a margin question for T6.1, not jaggedness.
