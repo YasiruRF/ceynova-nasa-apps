@@ -183,7 +183,7 @@ export function MoonView({
 
   const panelManager = usePanelManager({
     panels: PANEL_CONFIGS,
-    reservedBottom: showTimeline ? (timelineTableOpen ? 450 : 285) : 148,
+    reservedBottom: showTimeline ? (timelineTableOpen ? 450 : 265) : 100,
   });
 
   const panelItems = useMemo<PanelItem[]>(() => {

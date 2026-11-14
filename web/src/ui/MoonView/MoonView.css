@@ -435,6 +435,7 @@
 .mv-card__body {
   display: flex;
   flex-direction: column;
+  min-height: 280px;
 }
 .mv-card__name {
   margin: 0 0 10px;
@@ -442,11 +443,17 @@
   font-weight: 500;
   color: var(--text-primary);
 }
-.mv-card__chips,
+.mv-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .mv-card__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
 }
 .mv-card__grid {
   display: grid;
