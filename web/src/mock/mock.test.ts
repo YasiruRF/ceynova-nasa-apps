@@ -7,6 +7,8 @@ import {
   mockClearanceDeg,
   mockConstraintChecks,
   mockDelayExplorer,
+  bothIntervals,
+  mockAllEvents,
   mockEvaluate,
   mockEventFinder,
   mockIntervals,
@@ -168,6 +170,33 @@ describe('mock events', () => {
       rise: null,
       set: null,
     });
+  });
+});
+
+describe('both row and event list', () => {
+  const sun = [iv(0, 10, 'clear'), iv(10, 12, 'marginal'), iv(12, 20, 'blocked'), iv(20, 22, 'marginal'), iv(22, 40, 'clear')];
+  const earth = [iv(0, 16, 'blocked'), iv(16, 18, 'marginal'), iv(18, 40, 'clear')];
+
+  it('is clear only where both are clear and blocked where either is blocked', () => {
+    expect(bothIntervals(sun, earth).map((b) => [b.startMs / HOUR, b.endMs / HOUR, b.state])).toEqual([
+      [0, 20, 'blocked'],
+      [20, 22, 'marginal'],
+      [22, 40, 'clear'],
+    ]);
+  });
+
+  it('agrees with the both-visible metric', () => {
+    const both = bothIntervals(sun, earth);
+    const clear = both.filter((b) => b.state === 'clear').reduce((a, b) => a + b.endMs - b.startMs, 0);
+    expect(clear / (40 * HOUR)).toBeCloseTo(mockMetrics(sun, earth, 40 * HOUR).bothFraction.cautious);
+  });
+
+  it('lists every rise and set in order', () => {
+    expect(mockAllEvents(sun).map((e) => [e.kind, e.earliestMs / HOUR])).toEqual([
+      ['set', 10],
+      ['rise', 20],
+    ]);
+    expect(mockAllEvents(earth)).toEqual([{ kind: 'rise', earliestMs: 16 * HOUR, latestMs: 18 * HOUR }]);
   });
 });
 

@@ -85,3 +85,33 @@ export function clipIntervals(intervals: Interval[], startMs: number, endMs: num
   }
   return out;
 }
+
+/**
+ * The "both" row (Part 6): clear only where Sun and Earth are both clear, blocked
+ * where either is blocked, marginal otherwise. Both lists must cover the same window.
+ */
+export function bothIntervals(sun: Interval[], earth: Interval[]): Interval[] {
+  const out: Interval[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < sun.length && j < earth.length) {
+    const a = sun[i];
+    const b = earth[j];
+    const startMs = Math.max(a.startMs, b.startMs);
+    const endMs = Math.min(a.endMs, b.endMs);
+    const state: VisState =
+      a.state === 'blocked' || b.state === 'blocked' ? 'blocked' : a.state === 'clear' && b.state === 'clear' ? 'clear' : 'marginal';
+    const last = out[out.length - 1];
+    if (endMs > startMs) {
+      if (last && last.state === state && last.endMs === startMs) last.endMs = endMs;
+      else out.push({ startMs, endMs, state, startsBeforeWindow: false, endsAfterWindow: false });
+    }
+    if (a.endMs <= b.endMs) i++;
+    if (b.endMs <= a.endMs) j++;
+  }
+  if (out.length) {
+    out[0].startsBeforeWindow = sun[0].startsBeforeWindow && earth[0].startsBeforeWindow;
+    out[out.length - 1].endsAfterWindow = sun[sun.length - 1].endsAfterWindow && earth[earth.length - 1].endsAfterWindow;
+  }
+  return out;
+}
