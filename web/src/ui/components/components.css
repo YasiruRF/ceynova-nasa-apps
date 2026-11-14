@@ -1,0 +1,207 @@
+/* CeyNova design system components (T3.1).
+   Only tokens from ../tokens.css. Text colours use the --text-* levels only
+   (docs/Design_Language.md section 2). Red (--accent-red) is a background,
+   used only by .cn-alert and .cn-time-chip (Part07). */
+
+.cn-hud {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-hud);
+  color: var(--text-hud);
+}
+
+/* Floating panel chrome. Behaviour (drag, collapse state) belongs to T3.2. */
+.cn-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  pointer-events: auto;
+}
+.cn-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.cn-panel__title {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-hud);
+  color: var(--text-hud);
+  margin: 0;
+  font-weight: 400;
+}
+.cn-panel__toggle {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+.cn-panel__toggle:focus-visible,
+.cn-chip:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+.cn-panel__body {
+  padding: 16px;
+  transition: opacity 0.4s var(--ease-praxis);
+}
+.cn-panel[data-collapsed='true'] .cn-panel__body {
+  display: none;
+}
+
+/* Chips. The "?" help chip is a chip with the --help modifier. */
+.cn-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-data);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+}
+button.cn-chip {
+  cursor: pointer;
+}
+.cn-chip--help {
+  min-width: 28px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* Source tags: every number and chart carries one (web/CLAUDE.md rule 5).
+   The text label differs, so the tag never relies on colour. */
+.cn-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-data);
+}
+.cn-tag--nasa {
+  border-style: solid;
+  border-color: var(--text-data);
+}
+.cn-tag--derived {
+  border-style: dashed;
+}
+.cn-tag--assumption {
+  border-style: dotted;
+  border-width: 2px;
+}
+
+/* Metric card. Cautious value leads; the range is shown on demand. */
+.cn-metric {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 16px;
+  min-width: 140px;
+}
+.cn-metric__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-hud);
+  margin: 0 0 6px;
+}
+.cn-metric__value {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  font-size: var(--text-xl);
+  color: var(--text-primary);
+  margin: 0;
+}
+.cn-metric__unit {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin-left: 4px;
+}
+.cn-metric__range {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-data);
+  margin: 6px 0 0;
+}
+.cn-metric__tag {
+  margin-top: 8px;
+}
+
+/* Hatch for marginal: diagonal stripes, so marginal differs from clear
+   (solid) and blocked (dark, flat) without colour. Set --hatch-color. */
+.cn-hatch {
+  --hatch-color: var(--data-both);
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--hatch-color) 0 2px,
+    transparent 2px 6px
+  );
+}
+.cn-swatch {
+  display: inline-block;
+  width: 36px;
+  height: 14px;
+  border: 1px solid var(--border);
+  vertical-align: middle;
+}
+.cn-swatch--clear {
+  background: var(--data-both);
+}
+.cn-swatch--blocked {
+  background: var(--data-blocked);
+}
+.cn-swatch--sun {
+  --hatch-color: var(--data-sun);
+}
+.cn-swatch--earth {
+  --hatch-color: var(--data-earth);
+}
+
+/* Red alert and time-remaining chip: the only uses of the brand red. */
+.cn-alert,
+.cn-time-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent-red);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+}
+.cn-alert {
+  padding: 10px 14px;
+  border-radius: 4px;
+}
+.cn-time-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+@media (max-width: 640px) {
+  .cn-panel__body {
+    padding: 12px;
+  }
+}
