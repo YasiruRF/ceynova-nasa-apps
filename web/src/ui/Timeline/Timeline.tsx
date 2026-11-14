@@ -38,13 +38,15 @@ export interface TimelineProps {
   mock: boolean;
   /** Controls enter/exit visibility animation (defaults to true). */
   open?: boolean;
+  /** Called when the "Show as table" toggle changes. */
+  onTableChange?: (open: boolean) => void;
 }
 
 /**
  * Timeline strips (T3.3). The chart canvas is redrawn only when the data or the width
  * changes; the clock moves a cursor on a second canvas. Dragging scrubs the clock.
  */
-export function Timeline({ clock, data, mock, open = true }: TimelineProps) {
+export function Timeline({ clock, data, mock, open = true, onTableChange }: TimelineProps) {
   const stackEl = useRef<HTMLDivElement>(null);
   const chartEl = useRef<HTMLCanvasElement>(null);
   const cursorEl = useRef<HTMLCanvasElement>(null);
@@ -100,7 +102,18 @@ export function Timeline({ clock, data, mock, open = true }: TimelineProps) {
         {data && <SourceTag source="derived" />}
         {data && mock && <MockBadge />}
         {data && (
-          <button type="button" className="tl-toggle" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}>
+          <button
+            type="button"
+            className="tl-toggle"
+            aria-pressed={showTable}
+            onClick={() =>
+              setShowTable((v) => {
+                const next = !v;
+                onTableChange?.(next);
+                return next;
+              })
+            }
+          >
             {showTable ? 'Hide table' : 'Show as table'}
           </button>
         )}

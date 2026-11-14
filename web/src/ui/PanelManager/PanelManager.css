@@ -38,6 +38,11 @@
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   animation: cn-panel-in 0.5s var(--ease-praxis) both;
 }
+.cn-floating-panel:not([data-dragging='true']) {
+  transition:
+    transform 0.45s var(--ease-praxis),
+    max-height 0.45s var(--ease-praxis);
+}
 @keyframes cn-panel-in {
   from {
     opacity: 0;
@@ -104,6 +109,7 @@
   display: flex;
   flex-direction: column;
   transition:
+    bottom 0.45s var(--ease-praxis),
     transform 0.45s var(--ease-praxis),
     opacity 0.45s var(--ease-praxis),
     visibility 0.45s;

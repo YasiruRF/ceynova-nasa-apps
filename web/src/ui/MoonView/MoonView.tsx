@@ -41,6 +41,8 @@ export interface MoonViewProps {
   showTimeline?: boolean;
   /** Toggle the timeline strip in the bottom dock. */
   onToggleTimeline?: () => void;
+  /** Extra bottom clearance (px) when the timeline table is expanded. */
+  timelineTableOpen?: boolean;
   /** Extra interface drawn over the scene (time controls and later panels). */
   children?: ReactNode;
 }
@@ -70,6 +72,7 @@ export function MoonView({
   onEnter,
   showTimeline = false,
   onToggleTimeline,
+  timelineTableOpen = false,
   children,
 }: MoonViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -180,7 +183,7 @@ export function MoonView({
 
   const panelManager = usePanelManager({
     panels: PANEL_CONFIGS,
-    reservedBottom: 148,
+    reservedBottom: showTimeline && timelineTableOpen ? 360 : 148,
   });
 
   const panelItems = useMemo<PanelItem[]>(() => {
