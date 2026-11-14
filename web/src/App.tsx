@@ -207,8 +207,8 @@ export function App() {
         workspace={workspace}
         outcomes={outcomes}
       >
-        <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
-        <TimeControls clock={clock} eventsAreMock />
+        <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
+        <TimeControls clock={clock} eventsAreMock bar={Boolean(selected)} />
       </MoonView>
       {scale === 'site' && activeSite && (
         <SiteView
@@ -222,8 +222,8 @@ export function App() {
           showTimeline={showTimeline}
           onToggleTimeline={() => setShowTimeline((v) => !v)}
         >
-          <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
-          <TimeControls clock={clock} eventsAreMock />
+          <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} bar />
+          <TimeControls clock={clock} eventsAreMock bar />
         </SiteView>
       )}
     </>

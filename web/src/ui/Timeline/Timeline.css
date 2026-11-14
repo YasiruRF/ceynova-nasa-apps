@@ -221,3 +221,10 @@
     grid-template-columns: 40px 1fr;
   }
 }
+
+/* Above the full-width time bar. */
+@media (min-width: 641px) {
+  .tl[data-bar='true'] {
+    bottom: 76px;
+  }
+}

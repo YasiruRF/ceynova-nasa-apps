@@ -643,3 +643,11 @@
     transition-duration: 0.01s !important;
   }
 }
+
+/* With a site picked the credit line stays (the imagery licence asks for it) but lifts clear of the bar. */
+@media (min-width: 641px) {
+  .mv[data-bar='true'] .mv-credit {
+    bottom: 76px;
+    transition: bottom 0.5s var(--ease-praxis);
+  }
+}

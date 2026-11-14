@@ -297,3 +297,64 @@
     letter-spacing: 0.04em;
   }
 }
+
+/* A site is picked: one full-width bar along the bottom. Play, speed, loop and next event on the left, the
+   scrubber across the middle, elapsed time on the right. The dates and the message are not needed here. */
+@media (min-width: 641px) {
+  .tc[data-bar='true'] {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 8px 24px;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    transition:
+      padding 0.5s var(--ease-praxis),
+      border-radius 0.5s var(--ease-praxis);
+  }
+  .tc[data-bar='true'] .tc-row {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .tc[data-bar='true'] .tc-state {
+    flex: none;
+  }
+  .tc[data-bar='true'] .tc-scrub {
+    flex: 1 1 auto;
+    min-width: 140px;
+    margin: 0;
+  }
+  .tc[data-bar='true'] .tc-foot {
+    flex: none;
+    display: block;
+  }
+  .tc[data-bar='true'] .tc-foot span:not(.tc-foot__now) {
+    display: none;
+  }
+  .tc[data-bar='true'] .tc-message {
+    position: absolute;
+    right: 24px;
+    bottom: calc(100% + 6px);
+    margin: 0;
+    padding: 4px 10px;
+    background: rgba(10, 10, 12, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .tc[data-bar='true'] .tc-message:empty {
+    display: none;
+  }
+}
+@media (min-width: 641px) and (max-width: 1100px) {
+  .tc[data-bar='true'] .tc-state {
+    display: none; /* the pressed speed button still shows the speed */
+  }
+  .tc[data-bar='true'] {
+    gap: 12px;
+    padding: 8px 14px;
+  }
+}

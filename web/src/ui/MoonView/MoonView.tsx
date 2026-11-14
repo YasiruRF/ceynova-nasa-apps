@@ -233,7 +233,8 @@ export function MoonView({
   const tag = panelSite ? coordSourceTag(panelSite) : null;
 
   // Desktop panels float, so a fixed margin is enough; on phones the sheet sits above the measured dock.
-  const dockReserve = useDockReserve(rootRef, showTimeline ? (timelineTableOpen ? 450 : 265) : 100, `${showTimeline}${entered}`);
+  const barFallback = selected ? (showTimeline ? (timelineTableOpen ? 450 : 230) : 124) : showTimeline ? (timelineTableOpen ? 450 : 265) : 100;
+  const dockReserve = useDockReserve(rootRef, barFallback, `${showTimeline}${entered}${Boolean(selected)}`);
   const panelManager = usePanelManager({
     panels: PANEL_CONFIGS,
     reservedBottom: dockReserve,
@@ -248,6 +249,9 @@ export function MoonView({
       if (prevOpen.current.has(id)) continue;
       panelManager.focus(id);
       panelManager.selectTab(id); // on a phone the new panel becomes the visible tab
+      // On a desktop it opens at the right edge, in the empty space beside the Moon, never in the middle.
+      const w = Math.min(WORKSPACE_PANELS.find((p) => p.id === id)?.width ?? 340, window.innerWidth - 16);
+      panelManager.move(id, { x: window.innerWidth - w - 16, y: 132 }, { width: w, height: 480 });
     }
     prevOpen.current = openIds;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -325,6 +329,7 @@ export function MoonView({
       ref={rootRef}
       className="mv"
       data-ready={ready}
+      data-bar={Boolean(selected)}
       data-chrome={chrome && !descending}
       data-entered={entered}
       aria-hidden={!active}
@@ -448,7 +453,7 @@ export function MoonView({
           </dl>
         )}
 
-        {entered && (
+        {entered && !selected && (
           <p className="mv-hint">Drag to orbit · Scroll or pinch to zoom · Select a pin · Space plays or pauses · H hides the interface</p>
         )}
 

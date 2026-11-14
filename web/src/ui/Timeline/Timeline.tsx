@@ -40,13 +40,15 @@ export interface TimelineProps {
   open?: boolean;
   /** Called when the "Show as table" toggle changes. */
   onTableChange?: (open: boolean) => void;
+  /** The time controls are a full-width bar: sit above it. */
+  bar?: boolean;
 }
 
 /**
  * Timeline strips (T3.3). The chart canvas is redrawn only when the data or the width
  * changes; the clock moves a cursor on a second canvas. Dragging scrubs the clock.
  */
-export function Timeline({ clock, data, mock, open = true, onTableChange }: TimelineProps) {
+export function Timeline({ clock, data, mock, open = true, onTableChange, bar = false }: TimelineProps) {
   const stackEl = useRef<HTMLDivElement>(null);
   const chartEl = useRef<HTMLCanvasElement>(null);
   const cursorEl = useRef<HTMLCanvasElement>(null);
@@ -96,7 +98,7 @@ export function Timeline({ clock, data, mock, open = true, onTableChange }: Time
   };
 
   return (
-    <div className="tl" data-empty={!data} data-open={open} aria-hidden={!open}>
+    <div className="tl" data-empty={!data} data-open={open} data-bar={bar} aria-hidden={!open}>
       <div className="tl-head">
         <span className="tl-head__title">Timeline</span>
         {data && <SourceTag source="derived" />}
