@@ -7,11 +7,14 @@ import { fetchHorizon } from './data/horizon';
 import { fetchSites } from './data/sites';
 import { profileOutcomes } from './ui/SitePicker/outcomes';
 import { CUSTOM_ID, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
-import { mockClearanceData } from './ui/ClearanceChart/mockData';
 import { useWorkspace } from './ui/Workspace/useWorkspace';
 import { smoothly } from './ui/smooth';
 import './ui/smooth.css';
-import { EXAMPLE_PROFILES, bothIntervals, mockAllEvents, mockEventFinder, mockIntervals, mockMetrics } from './mock';
+import { allEvents, eventFinder } from './core/events';
+import { sampleAt } from './core/ephemeris';
+import { EXAMPLE_PROFILES } from './core/scoring';
+import { clearanceSeries, tierOf } from './data/science';
+import { useScience } from './data/scienceClient';
 import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
@@ -49,15 +52,26 @@ export function App() {
   const [showTimeline, setShowTimeline] = useState(false);
   const [timelineTableOpen, setTimelineTableOpen] = useState(false);
 
-  // "Step to next event" needs a site. Until T2.3 and T2.4 land it runs on the mock
-  // science layer (T3.0) and the controls show the Mock data badge.
   // The custom point (T3.9) joins the catalogue so it gets a pin, a tier badge and a timeline like any site.
-  const sites = useMemo(
-    () => (catalogue ? (customState.result ? [...catalogue, customState.result.site] : catalogue) : null),
-    [catalogue, customState.result],
-  );
+  const science = useScience();
+  const scienceVersion = science.version();
+  const sites = useMemo(() => {
+    if (!catalogue) return null;
+    const all = customState.result ? [...catalogue, customState.result.site] : catalogue;
+    science.setSites(all);
+    // The tier badge is the tier actually computed: a terrain site with no usable horizon file says geometric.
+    return all.map((s) => {
+      const h = science.horizon(s.id, 'medium');
+      return h && tierOf(h) !== s.tier ? { ...s, tier: tierOf(h) } : s;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scienceVersion changes when a horizon arrives
+  }, [catalogue, customState.result, science, scienceVersion]);
   const selected = sites?.find((s) => s.id === selectedId) ?? null;
   const activeSite = selected ?? sites?.[0] ?? null;
+  // Real intervals and metrics for the selected site over the clock window; null while the worker computes.
+  const result = selectedId
+    ? science.scenario({ siteId: selectedId, landerClass: 'medium', startMs: WINDOW_START_MS, durationMs: WINDOW_END_MS - WINDOW_START_MS })
+    : null;
 
   useEffect(() => {
     if (scale !== 'site' || !activeSite) return;
@@ -90,16 +104,8 @@ export function App() {
     };
   }, [scale, activeSite, customState.result]);
   useEffect(() => {
-    clock.setEventFinder(
-      selected
-        ? mockEventFinder(
-            { siteId: selected.id, landerClass: 'medium', marginDeg: MARGIN_DEG[selected.tier] },
-            WINDOW_START_MS,
-            WINDOW_END_MS,
-          )
-        : null,
-    );
-  }, [selected]);
+    clock.setEventFinder(result ? eventFinder({ sun: result.sun, earth: result.earth }) : null);
+  }, [result]);
 
   useEffect(() => {
     let alive = true;
@@ -120,54 +126,46 @@ export function App() {
     };
   }, []);
 
-  // MOCK intervals for the selected site (T3.0), until core/visibility.ts (T2.3) exists.
+  // Timeline rows and events from the real intervals (core/visibility.ts, computed in the worker).
   const timeline = useMemo<TimelineData | null>(() => {
-    if (!selected) return null;
-    const scenario = {
-      siteId: selected.id,
-      landerClass: 'medium' as const,
-      startMs: WINDOW_START_MS,
-      durationMs: WINDOW_END_MS - WINDOW_START_MS,
-    };
-    const sun = mockIntervals('sun', scenario, MARGIN_DEG[selected.tier]);
-    const earth = mockIntervals('earth', scenario, MARGIN_DEG[selected.tier]);
+    if (!result) return null;
     return {
       startMs: WINDOW_START_MS,
       endMs: WINDOW_END_MS,
-      rows: { sun, earth, both: bothIntervals(sun, earth) },
+      rows: { sun: result.sun, earth: result.earth, both: result.both },
       events: [
-        ...mockAllEvents(sun).map((e) => ({ ...e, row: 'sun' as const })),
-        ...mockAllEvents(earth).map((e) => ({ ...e, row: 'earth' as const })),
+        ...allEvents(result.sun).map((e) => ({ ...e, row: 'sun' as const })),
+        ...allEvents(result.earth).map((e) => ({ ...e, row: 'earth' as const })),
       ],
     };
-  }, [selected]);
-
-  // MOCK metrics (T3.0) over the whole window, from the same mock intervals the timeline draws.
-  const metrics = useMemo(
-    () => (timeline ? mockMetrics(timeline.rows.sun, timeline.rows.earth, WINDOW_END_MS - WINDOW_START_MS) : null),
-    [timeline],
-  );
-  // MOCK clearance series (T3.0) for the Clearance panel.
-  const clearance = useMemo(
-    () => (selected ? mockClearanceData(selected, WINDOW_START_MS, WINDOW_END_MS) : null),
-    [selected],
-  );
+  }, [result]);
+  const metrics = result?.metrics ?? null;
+  // Clearance series for the chart, from the same horizon and ephemeris the intervals use.
+  const scienceHorizon = selectedId && ephemerisReady ? science.horizon(selectedId, 'medium') : null;
+  const clearance = useMemo(() => {
+    if (!scienceHorizon) return null;
+    const series = (body: 'sun' | 'earth') => clearanceSeries(body, scienceHorizon, WINDOW_START_MS, WINDOW_END_MS, 30 * 60_000, sampleAt);
+    return { startMs: WINDOW_START_MS, endMs: WINDOW_END_MS, marginDeg: MARGIN_DEG[tierOf(scienceHorizon)], sun: series('sun'), earth: series('earth') };
+  }, [scienceHorizon]);
 
   // Picking or clearing a site changes the layout (side card, full bar, hint): do it as a smooth morph.
   const selectSite = useCallback((id: string | null) => smoothly(() => setSelectedId(id)), []);
   const onCustom = useCallback((coords: { latDeg: number; lonDegEast: number }) => {
     setCustomState((s) => ({ ...s, status: 'loading' }));
     resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL).then((result) => {
+      science.setSites([result.site]);
+      science.setProfile(CUSTOM_ID, result.profile ?? null);
       setCustomState({ status: 'done', result });
       smoothly(() => setSelectedId(CUSTOM_ID));
     });
-  }, []);
-  // Outcome of an example profile at every site, shown on the Moon pins (T4.7). MOCK until T2.6.
+  }, [science]);
+  // Outcome of an example profile at every site, shown on the Moon pins (T4.7).
   const [outcomeProfileId, setOutcomeProfileId] = useState<string | null>(null);
   const outcomes = useMemo(() => {
     const profile = EXAMPLE_PROFILES.find((p) => p.id === outcomeProfileId);
-    return profile && sites ? profileOutcomes(sites, profile, WINDOW_START_MS) : null;
-  }, [outcomeProfileId, sites]);
+    return profile && sites ? profileOutcomes(sites, profile, WINDOW_START_MS, science) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scienceVersion changes when a result arrives
+  }, [outcomeProfileId, sites, science, scienceVersion]);
   const sitePicker = useMemo(
     () => ({ onCustom, custom: customState, outcomeProfileId, onOutcomeProfile: setOutcomeProfileId, outcomes }),
     [onCustom, customState, outcomeProfileId, outcomes],
@@ -185,7 +183,7 @@ export function App() {
     sitePicker,
     activeSite,
     horizon,
-    mock: true,
+    mock: false,
   });
 
   const openSiteSky = () => {
@@ -214,8 +212,8 @@ export function App() {
         onSystemScale={(on) => smoothly(() => setSystemScale(on))}
         outcomes={outcomes}
       >
-        <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
-        <TimeControls clock={clock} eventsAreMock bar={Boolean(selected)} />
+        <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
+        <TimeControls clock={clock} eventsAreMock={false} bar={Boolean(selected)} />
       </MoonView>
       {scale === 'site' && activeSite && (
         <SiteView
@@ -229,8 +227,8 @@ export function App() {
           showTimeline={showTimeline}
           onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
         >
-          <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} bar />
-          <TimeControls clock={clock} eventsAreMock bar />
+          <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
+          <TimeControls clock={clock} eventsAreMock={false} bar />
         </SiteView>
       )}
     </>

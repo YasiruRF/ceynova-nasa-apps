@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ClockStore } from '../../core/clock';
 import type { Interval, VisState } from '../../core/types';
-import { mockNextEvents } from '../../mock';
+import { nextEvents } from '../../core/events';
 import { Chip, TimeRemainingChip } from '../components';
 import { nextChange } from '../MetricCards/format';
 import { useClock } from '../useClock';
@@ -29,8 +29,8 @@ export function TimeRemaining({ clock, sun, earth }: TimeRemainingProps) {
   const { tMs, windowEndMs } = useClock(clock);
   const events = useMemo(
     () => ({
-      sun: (from: number) => mockNextEvents(sun, from, windowEndMs - from),
-      earth: (from: number) => mockNextEvents(earth, from, windowEndMs - from),
+      sun: (from: number) => nextEvents(sun, from, windowEndMs - from),
+      earth: (from: number) => nextEvents(earth, from, windowEndMs - from),
     }),
     [sun, earth, windowEndMs],
   );

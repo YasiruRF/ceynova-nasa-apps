@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mockDelayExplorer } from '../../mock';
+import { mockDelayExplorer } from '../../test/synthetic';
 import {
   CHART_H, DAY_MS, axisDuration, DelayRenderer, dayAt, extentOf, layoutFor, summaryLine, tableRows, xOfDay, type Ctx,
 } from './delay';

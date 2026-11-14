@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Site } from '../../core/types';
-import { EXAMPLE_PROFILES, mockEvaluate } from '../../mock';
-import { mockScenarioResult } from '../Compare/mockScenario';
+import { EXAMPLE_PROFILES, mockEvaluate, mockScenarioResult, mockScience } from '../../test/synthetic';
 import { outcomeSummary, profileOutcomes } from './outcomes';
 
 const site = (id: string, tier: Site['tier'] = 'terrain_20m'): Site => ({
@@ -12,7 +11,7 @@ const sites = ['a', 'b', 'c', 'd', 'e'].map((id) => site(id));
 
 describe('profileOutcomes', () => {
   const profile = EXAMPLE_PROFILES[0];
-  const out = profileOutcomes(sites, profile, START);
+  const out = profileOutcomes(sites, profile, START, mockScience);
   it('gives every site one of the three outcomes', () => {
     expect(Object.keys(out).sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
     for (const v of Object.values(out)) expect(['Confirmed', 'Possible', 'Fail']).toContain(v);

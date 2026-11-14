@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mockIntervals, mockMetrics, mockNextEvents } from '../../mock';
+import { mockIntervals, mockMetrics, mockNextEvents } from '../../test/synthetic';
 import { FORBIDDEN_WORDS } from '../MethodPanel/methodContent';
 import { formatDuration, formatPercent, formatRange, metricGroups, metricsSummary, nextChange } from './format';
 

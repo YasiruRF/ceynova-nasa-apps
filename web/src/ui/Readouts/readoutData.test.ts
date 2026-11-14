@@ -17,7 +17,8 @@ describe('computeReadout', () => {
   it('reads a Sun straight overhead as clear with clearance equal to elevation on a flat horizon', () => {
     const r = computeReadout(sample([1, 0, 0], [4e5, 0, 0]), site, 0, flat, 0.25);
     expect(r.sun.elDeg).toBeGreaterThan(89);
-    expect(r.sun.clearanceDeg).toBeCloseTo(r.sun.elDeg, 6);
+    // Upper limb (CONTRACTS section 1): clearance is elevation plus the Sun's angular radius, about 0.266 degrees.
+    expect(r.sun.clearanceDeg! - r.sun.elDeg).toBeCloseTo(0.2657, 3);
     expect(r.sun.state).toBe('clear');
     expect(r.earth.state).toBe('clear');
   });
@@ -34,7 +35,7 @@ describe('computeReadout', () => {
     const hill = { ...flat, elevationDeg: new Float32Array([3, 0, 0, 0]) };
     const r = computeReadout(sample([up, 0, north], [4e5, 0, 0]), { latDeg: 0, lonDegEast: 0 }, 0, hill, 0.25);
     expect(r.sun.azDeg).toBeCloseTo(0, 3);
-    expect(r.sun.clearanceDeg).toBeCloseTo(r.sun.elDeg - 3, 2);
+    expect(r.sun.clearanceDeg! - (r.sun.elDeg - 3)).toBeCloseTo(0.2657, 2);
     expect(R).toBeGreaterThan(0);
   });
   it('is unknown, not clear, where the horizon has no sample', () => {

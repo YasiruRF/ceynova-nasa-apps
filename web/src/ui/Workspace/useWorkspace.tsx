@@ -4,7 +4,7 @@ import { smoothly } from '../smooth';
 import type { ClockStore } from '../../core/clock';
 import { ClearanceChart } from '../ClearanceChart/ClearanceChart';
 import type { ClearanceData } from '../ClearanceChart/clearance';
-import type { Metrics } from '../../mock';
+import type { Metrics } from '../../core/types';
 import { MetricCards } from '../MetricCards/MetricCards';
 import { Readouts } from '../Readouts/Readouts';
 import { TimeRemaining } from '../TimeRemaining/TimeRemaining';

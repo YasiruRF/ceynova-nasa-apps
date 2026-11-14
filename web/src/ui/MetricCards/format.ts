@@ -1,6 +1,6 @@
 import type { VisState } from '../../core/types';
 import { EVENT_LABEL } from '../TimeControls/timeControlsLogic';
-import type { EventRange, MetricRange, Metrics } from '../../mock';
+import type { EventRange, MetricRange, Metrics } from '../../core/types';
 
 /**
  * Wording and arithmetic-free formatting for the metric cards, readouts and time-remaining chip

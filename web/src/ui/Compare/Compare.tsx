@@ -5,7 +5,8 @@ import {
   coverageMessage, differenceChips, fidelityWarning, shiftStart, withSite, type ScenarioChange,
 } from '../../core/scenario';
 import type { Scenario, Site } from '../../core/types';
-import { EXAMPLE_PROFILES } from '../../mock';
+import { EXAMPLE_PROFILES } from '../../core/scoring';
+import { useScience } from '../../data/scienceClient';
 import { Chip, MockBadge, SourceTag } from '../components';
 import { DataTable } from '../DataTable';
 import { DelayExplorer } from '../DelayExplorer/DelayExplorer';
@@ -13,7 +14,6 @@ import { TIER_LABEL, formatUtc } from '../MoonView/labels';
 import { smoothly } from '../smooth';
 import { constraintRows } from './constraintRows';
 import { ElapsedStrip } from './ElapsedStrip';
-import { mockScenarioResult } from './mockScenario';
 import '../workspace.css';
 import './Compare.css';
 
@@ -46,23 +46,29 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
   const profile = EXAMPLE_PROFILES.find((p) => p.id === profileId) ?? EXAMPLE_PROFILES[0];
   const siteB = sites.find((s) => s.id === siteBId) ?? sites.find((s) => s.id !== siteA?.id) ?? null;
 
+  const science = useScience();
+  const version = science.version();
   const view = useMemo(() => {
     if (!siteA) return null;
     const a: Scenario = { siteId: siteA.id, landerClass: 'medium', startMs, durationMs: profile.durationMs };
     const b = mode === 'site' ? (siteB ? withSite(a, siteB.id) : a) : shiftStart(a, shift);
-    const tierB = mode === 'site' && siteB ? siteB.tier : siteA.tier;
+    let tierB = mode === 'site' && siteB ? siteB.tier : siteA.tier;
     const coverage = coverageMessage(a) ?? coverageMessage(b);
     if (coverage) return { coverage, a, b, tierB };
-    const ra = mockScenarioResult(a, siteA.tier);
-    const rb = mockScenarioResult(b, tierB);
+    const ra = science.scenario(a);
+    const rb = science.scenario(b);
+    if (!ra || !rb) return { coverage: null, a, b, tierB, computing: true as const };
+    tierB = rb.tier;
     const change: ScenarioChange =
       mode === 'site' ? { kind: 'site', fromName: siteA.name, toName: siteB?.name ?? siteA.name } : { kind: 'start', shiftDays: shift };
     return { coverage: null, a, b, tierB, ra, rb, chips: differenceChips(change, ra.metrics, rb.metrics), rows: constraintRows(profile, ra, rb) };
-  }, [siteA, siteB, mode, shift, startMs, profile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` changes when a result arrives
+  }, [siteA, siteB, mode, shift, startMs, profile, science, version]);
 
   if (!siteA) return <p className="ws-empty">Select a site on the Moon to make it scenario A, then compare it.</p>;
 
-  const warn = view ? fidelityWarning(siteA.tier, view.tierB) : null;
+  const tierA = view && 'ra' in view && view.ra ? view.ra.tier : siteA.tier;
+  const warn = view ? fidelityWarning(tierA, view.tierB) : null;
 
   return (
     <div className="ws-stack cmp">
@@ -75,7 +81,7 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
         <h3 className="ws-h">Scenario A</h3>
         <div className="ws-row">
           <strong className="cmp-name">{siteA.name}</strong>
-          <Chip>{TIER_LABEL[siteA.tier]}</Chip>
+          <Chip>{TIER_LABEL[tierA]}</Chip>
         </div>
         <p className="ws-summary">Starts {formatUtc(startMs)}. Window length follows the profile below.</p>
       </section>
@@ -167,7 +173,8 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
         </p>
       )}
 
-      {view && view.coverage === null && 'ra' in view && (
+      {view && 'computing' in view && <p className="ws-summary" role="status">Computing intervals for both scenarios…</p>}
+      {view && view.coverage === null && 'ra' in view && view.ra && (
         <>
           <section className="cmp-sec" aria-label="Aligned timelines">
             <h3 className="ws-h">Aligned by elapsed time</h3>

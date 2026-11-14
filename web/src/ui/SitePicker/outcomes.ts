@@ -1,21 +1,22 @@
-import type { Site } from '../../core/types';
-import { mockEvaluate, type MissionProfile, type Outcome } from '../../mock';
-import { mockScenarioResult } from '../Compare/mockScenario';
+import { evaluate } from '../../core/scoring';
+import type { MissionProfile, Outcome, Site } from '../../core/types';
+import type { ScienceStore } from '../../data/science';
 
 /**
  * Outcome of the active example profile at every site (T4.7, Part 8). Confirmed passes at the cautious end of
  * every constraint, Possible passes only at the optimistic end, Fail passes at neither: the same rule as game
- * scoring. MOCK until core/scoring.ts (T2.6) and the real intervals land; the call shape is the same.
+ * scoring. A site whose intervals are still being computed is left out until they arrive.
  */
 export function profileOutcomes(
   sites: readonly Site[],
   profile: Pick<MissionProfile, 'constraints' | 'durationMs'>,
   startMs: number,
+  science: Pick<ScienceStore, 'scenario'>,
 ): Record<string, Outcome> {
   const out: Record<string, Outcome> = {};
   for (const s of sites) {
-    const r = mockScenarioResult({ siteId: s.id, landerClass: 'medium', startMs, durationMs: profile.durationMs }, s.tier);
-    out[s.id] = mockEvaluate(profile, r.metrics);
+    const r = science.scenario({ siteId: s.id, landerClass: 'medium', startMs, durationMs: profile.durationMs });
+    if (r) out[s.id] = evaluate(profile, r.metrics);
   }
   return out;
 }

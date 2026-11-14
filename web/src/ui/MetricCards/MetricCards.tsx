@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { Metrics } from '../../mock';
+import type { Metrics } from '../../core/types';
 import { MetricCard, MockBadge, SourceTag } from '../components';
 import { smoothly } from '../smooth';
 import { metricGroups, metricsSummary } from './format';

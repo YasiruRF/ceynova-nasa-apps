@@ -13,7 +13,7 @@ import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
 import { useDockReserve } from '../useDockReserve';
-import type { Outcome } from '../../mock';
+import type { Outcome } from '../../core/types';
 import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import {
   TIER_LABEL,
