@@ -260,6 +260,7 @@ Speed presets (simulated seconds per real second): 60, 600, 3600, 21600, 86400. 
 | `uResolution` | `vec2` | drawing buffer size in pixels |
 | `uTimeS` | `float` | seconds for ambient animation only (not data) |
 
+- **Renderer-internal uniforms:** camera, body placement, texture samplers and post-processing settings are not clock data and are not part of the table above. They are listed in `web/src/gl/uniforms.ts` (`INTERNAL_UNIFORMS`), and a test fails if a shader declares a uniform that is in neither list. Body positions reach the shaders relative to the camera, subtracted in double precision on the CPU.
 - **Horizon texture:** `RG16F`, 720×1, `LINEAR` filtering, `REPEAT` wrap in S. **R** = horizon elevation in degrees, **G** = valid (1 or 0). Texel `i` is centred at azimuth `i·0.5°`, so `u = (az_deg / 0.5 + 0.5) / 720`. Where `G` is 0, draw a hatched "no data" band, never a flat horizon.
 - **Site camera:** first person at the site, up = `uSiteUp`, azimuth 0 = north, 90 = east (consistent with §1).
 - **Extension fallbacks:** if render-to-float is unavailable, bloom falls back to `RGBA8` at half resolution. If WebGL2 is unavailable, show a notice and use the 2D views only.
