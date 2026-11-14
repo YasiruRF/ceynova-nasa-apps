@@ -1,0 +1,34 @@
+import type { Interval } from '../core/types';
+import type { EventRange } from './types';
+
+/**
+ * MOCK stand-in for core/events.ts (T2.4). CONTRACTS section 6 gives
+ * `nextEvents(body, fromMs, searchLimitMs)`; the mock takes the body's
+ * intervals instead of the body name because it has no other state.
+ *
+ * A rise is a marginal interval with blocked before it and clear after it; a
+ * set is the reverse. Its range is that marginal interval. When no such
+ * transition is found within the limit the answer is null: never invent one.
+ */
+export function mockNextEvents(
+  intervals: Interval[],
+  fromMs: number,
+  searchLimitMs: number,
+): { rise: EventRange | null; set: EventRange | null } {
+  let rise: EventRange | null = null;
+  let set: EventRange | null = null;
+  const limit = fromMs + searchLimitMs;
+  for (let i = 1; i < intervals.length - 1 && !(rise && set); i++) {
+    const iv = intervals[i];
+    if (iv.state !== 'marginal' || iv.endMs <= fromMs) continue;
+    if (iv.startMs > limit) break;
+    const before = intervals[i - 1].state;
+    const after = intervals[i + 1].state;
+    if (!rise && before === 'blocked' && after === 'clear') {
+      rise = { kind: 'rise', earliestMs: iv.startMs, latestMs: iv.endMs };
+    } else if (!set && before === 'clear' && after === 'blocked') {
+      set = { kind: 'set', earliestMs: iv.startMs, latestMs: iv.endMs };
+    }
+  }
+  return { rise, set };
+}
