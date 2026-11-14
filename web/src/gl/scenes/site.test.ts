@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { siteFrame, sitePositionKm } from '../../core/geometry';
 import type { HorizonProfile } from '../../core/types';
+import { createGeometricHorizon, resolveObserverAltitudeM } from '../../core/observer';
 import { dot, length, sub } from '../math';
 import {
   DEFAULT_SITE_VIEW,
@@ -15,7 +16,27 @@ import {
   floatToHalf,
   placeCompassLabels,
   siteCamera,
+  SiteScene,
 } from './site';
+
+describe('site renderer observer altitude', () => {
+  it.each([1500, -1500])('preserves resolved altitude when loading a horizon at ground %f m', (groundElevationM) => {
+    // Exercise the actual setters in the UI call order; no WebGL context is needed.
+    const state = { sitePosKm: [0, 0, 0], loop: { invalidate: () => {} }, uploadHorizon: (_: HorizonProfile | null) => {} };
+    Object.setPrototypeOf(state, SiteScene.prototype);
+    const scene = state as unknown as SiteScene;
+    const site = { id: 'height_regression', latDeg: -85, lonDegEast: 30, tier: 'terrain_20m' as const };
+    const horizon = { ...createGeometricHorizon(site, 'medium', 2), groundElevationM, resolutionM: 20 };
+    const altitude = resolveObserverAltitudeM(site, horizon, 2);
+    scene.setSite(site, altitude);
+    scene.setHorizon(horizon);
+    expect(state.sitePosKm).toEqual(sitePositionKm(site.latDeg, site.lonDegEast, altitude));
+    expect(state.sitePosKm).not.toEqual(sitePositionKm(site.latDeg, site.lonDegEast, 2));
+    scene.setSite({ ...site, tier: 'geometric' }, 2);
+    scene.setHorizon(null);
+    expect(state.sitePosKm).toEqual(sitePositionKm(site.latDeg, site.lonDegEast, 2));
+  });
+});
 
 describe('siteCamera', () => {
   it('aligns forward with north at yaw 0, east at yaw 90, and up with uSiteUp', () => {

@@ -267,9 +267,9 @@ export class SiteScene {
     lonDegEast: -162.84,
     tier: 'geometric',
   };
-  private observerHeightM = 2;
+  private observerAltitudeM = 2;
   private frameSpec = siteFrame(this.site.latDeg, this.site.lonDegEast);
-  private sitePosKm = sitePositionKm(this.site.latDeg, this.site.lonDegEast, this.observerHeightM);
+  private sitePosKm = sitePositionKm(this.site.latDeg, this.site.lonDegEast, this.observerAltitudeM);
   private profile: HorizonProfile | null = null;
   private frame: FrameInputs | null = null;
   private exag = 1;
@@ -295,20 +295,18 @@ export class SiteScene {
     return this.bodies.loadTextures(baseUrl, () => this.loop.invalidate());
   }
 
-  setSite(site: Pick<Site, 'latDeg' | 'lonDegEast' | 'tier'>, observerHeightM = 2): void {
+  /** The caller resolves TOTAL altitude above the reference sphere in core/observer. */
+  setSite(site: Pick<Site, 'latDeg' | 'lonDegEast' | 'tier'>, observerAltitudeM = 2): void {
     this.site = site;
-    this.observerHeightM = observerHeightM;
+    this.observerAltitudeM = observerAltitudeM;
     this.frameSpec = siteFrame(site.latDeg, site.lonDegEast);
-    this.sitePosKm = sitePositionKm(site.latDeg, site.lonDegEast, observerHeightM);
+    this.sitePosKm = sitePositionKm(site.latDeg, site.lonDegEast, observerAltitudeM);
     this.loop.invalidate();
   }
 
   setHorizon(profile: HorizonProfile | null): void {
     this.profile = profile;
-    if (profile) {
-      this.observerHeightM = profile.observerHeightM;
-      this.sitePosKm = sitePositionKm(this.site.latDeg, this.site.lonDegEast, this.observerHeightM);
-    }
+    // Skyline metadata is ground-relative. Preserve the total altitude supplied by setSite().
     this.uploadHorizon(profile);
     this.loop.invalidate();
   }
