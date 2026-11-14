@@ -6,9 +6,8 @@ import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
 import { fetchSites } from './data/sites';
 import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
-import { TimeControls } from './ui/TimeControls/TimeControls';
-import { Timeline } from './ui/Timeline/Timeline';
-import type { TimelineData } from './ui/Timeline/timeline';
+import { TimeControls } from './ui/TimeControls';
+import { Timeline, type TimelineData } from './ui/Timeline';
 
 const DAY_MS = 86_400_000;
 const WINDOW_START_MS = Date.now();
