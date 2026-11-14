@@ -2,7 +2,7 @@ import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../tokens.css';
 import '../components/components.css';
-import { Alert, Chip, Hud, HelpChip, MetricCard, Panel, SourceTag, TimeRemainingChip } from '../components';
+import { Alert, Chip, Hud, HelpChip, MetricCard, MockBadge, Panel, SourceTag, TimeRemainingChip } from '../components';
 import { PanelManager, usePanelManager, type PanelConfig } from '../PanelManager';
 
 const DEMO_PANELS: PanelConfig[] = [
@@ -90,6 +90,7 @@ function Gallery() {
         <SourceTag source="nasa" />
         <SourceTag source="derived" />
         <SourceTag source="assumption" />
+        <MockBadge />
       </Section>
 
       <Section title="Metric cards (mock)">

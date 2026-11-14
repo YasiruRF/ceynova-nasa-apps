@@ -32,7 +32,7 @@ data/       generated data (kernels and DEMs are downloaded, see Prerequisites.m
 docs/       these documents
 ```
 
-The project folder is **not** a git repository yet. Initialising one is a step that needs the team lead's approval.
+The project is one git repository (created in T0.1). `main` is protected; changes land only through pull requests.
 
 ## Hosting
 

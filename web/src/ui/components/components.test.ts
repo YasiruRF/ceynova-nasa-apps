@@ -95,4 +95,11 @@ describe('marginal is distinguishable without colour', () => {
     expect(style('derived')).toBe('dashed');
     expect(style('assumption')).toBe('dotted');
   });
+
+  it('the mock badge has its own border style and a striped ground', () => {
+    const m = css.match(/\.cn-tag--mock\s*\{([^}]*)\}/);
+    expect(m).not.toBeNull();
+    expect(m![1]).toMatch(/border-style:\s*double/);
+    expect(m![1]).toContain('repeating-linear-gradient');
+  });
 });

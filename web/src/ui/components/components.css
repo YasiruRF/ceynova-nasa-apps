@@ -109,6 +109,18 @@ button.cn-chip {
   border-style: dotted;
   border-width: 2px;
 }
+/* Mock data badge (T3.0): double border and a striped ground, so it reads as
+   "not real" without relying on colour. */
+.cn-tag--mock {
+  border-style: double;
+  border-width: 3px;
+  border-color: var(--text-data);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--border) 0 2px,
+    transparent 2px 6px
+  );
+}
 
 /* Metric card. Cautious value leads; the range is shown on demand. */
 .cn-metric {
