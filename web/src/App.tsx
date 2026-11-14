@@ -41,6 +41,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [entered, setEntered] = useState(false);
   const [scale, setScale] = useState<'moon' | 'site'>('moon');
+  const [systemScale, setSystemScale] = useState(false);
   const [horizon, setHorizon] = useState<HorizonProfile | null>(null);
   const [horizonLoading, setHorizonLoading] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -205,6 +206,8 @@ export function App() {
         active={scale === 'moon'}
         onOpenSiteSky={openSiteSky}
         workspace={workspace}
+        systemScale={systemScale}
+        onSystemScale={setSystemScale}
         outcomes={outcomes}
       >
         <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />

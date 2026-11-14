@@ -1,6 +1,14 @@
 import { createProgram, type Program } from './program';
 import { cross, dot, length, scale, sub, type Vec3 } from './math';
-import { EARTH_RADIUS, MOON_RADIUS, SUN_RADIUS, kmToWorld } from './scales';
+import {
+  EARTH_RADIUS,
+  MOON_RADIUS,
+  SUN_RADIUS,
+  SYSTEM_EARTH_DISTANCE,
+  SYSTEM_SUN_DISTANCE,
+  SYSTEM_SUN_RADIUS,
+  kmToWorld,
+} from './scales';
 import { QUAD_VERT } from './shaders/chunks';
 import { EARTH_FRAG } from './shaders/earth.frag';
 import { MOON_FRAG } from './shaders/moon.frag';
@@ -42,8 +50,39 @@ export interface Body {
   boundRadius: number;
 }
 
-/** World positions and sizes of the three bodies. The Moon is the origin of MOON_ME. */
-export function placeBodies(inputs: FrameInputs): Body[] {
+/**
+ * World positions and sizes of the three bodies. The Moon is the origin of MOON_ME.
+ * `systemMix` blends from true scale (0) to the not-to-scale system layout (1): distances and radii are
+ * blended on a log scale and every direction is left exactly as the ephemeris gives it, so the Sun's
+ * direction cannot jump during the camera path (gl/CLAUDE.md rule 12).
+ */
+export function placeBodies(inputs: FrameInputs, systemMix = 0): Body[] {
+  const truth = placeTrueBodies(inputs);
+  const k = Math.min(1, Math.max(0, systemMix));
+  if (k === 0) return truth;
+  const unit = (v: Vec3): Vec3 => {
+    const l = length(v);
+    return l > 0 ? scale(v, 1 / l) : [1, 0, 0];
+  };
+  const blend = (a: number, b: number): number => Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * k);
+  const [moon, earth, sun] = truth;
+  const earthDir = unit(earth.pos);
+  const sunDir = unit(inputs.sunDir);
+  const earthRadius = blend(earth.radius, EARTH_RADIUS);
+  const sunRadius = blend(sun.radius, SYSTEM_SUN_RADIUS);
+  return [
+    moon,
+    {
+      ...earth,
+      pos: scale(earthDir, blend(length(earth.pos), SYSTEM_EARTH_DISTANCE)),
+      radius: earthRadius,
+      boundRadius: earthRadius * 1.0165,
+    },
+    { ...sun, pos: scale(sunDir, blend(length(sun.pos), SYSTEM_SUN_DISTANCE)), radius: sunRadius, boundRadius: sunRadius * 6 },
+  ];
+}
+
+function placeTrueBodies(inputs: FrameInputs): Body[] {
   return [
     { kind: 'moon', pos: [0, 0, 0], radius: MOON_RADIUS, boundRadius: MOON_RADIUS },
     {
@@ -161,14 +200,14 @@ export class BodyRenderer {
   }
 
   /** Draws every body that is on screen. `only` limits drawing to some bodies. */
-  draw(cam: Camera, inputs: FrameInputs, width: number, height: number, only?: BodyKind[]): void {
+  draw(cam: Camera, inputs: FrameInputs, width: number, height: number, only?: BodyKind[], systemMix = 0): void {
     const gl = this.gl;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // premultiplied colour
     gl.disable(gl.DEPTH_TEST);
 
     const basis = [...cam.right, ...cam.up, ...cam.forward];
-    for (const body of drawOrder(placeBodies(inputs), cam.pos)) {
+    for (const body of drawOrder(placeBodies(inputs, systemMix), cam.pos)) {
       if (only && !only.includes(body.kind)) continue;
       const rel = sub(body.pos, cam.pos); // double precision here, float32 only after this
       const rect = bodyRect(rel, body.boundRadius, cam, width / height, 4 / Math.min(width, height));

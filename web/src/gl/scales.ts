@@ -20,3 +20,14 @@ export const EARTH_RADIUS = EARTH_RADIUS_KM / MOON_RADIUS_KM;
 export const SUN_RADIUS = SUN_RADIUS_KM / MOON_RADIUS_KM;
 
 export const kmToWorld = (km: number): number => km / MOON_RADIUS_KM;
+
+/**
+ * System scale is NOT TO SCALE (web/src/gl/CLAUDE.md rule 6, T4.4). These distances and the Sun's
+ * size are chosen only so the Moon, Earth and Sun fit on one screen; the scene shows a "not to scale"
+ * label. Directions are never changed: the Sun and Earth stay exactly where the ephemeris puts them
+ * as seen from the Moon, so the lighting does not jump between scales (rule 12). Earth keeps its true
+ * size relative to the Moon.
+ */
+export const SYSTEM_EARTH_DISTANCE = 18; // Moon radii from the Moon (true value is about 221)
+export const SYSTEM_SUN_DISTANCE = 34; // Moon radii from the Moon (true value is about 85 000)
+export const SYSTEM_SUN_RADIUS = 5; // Moon radii (true value is about 400)

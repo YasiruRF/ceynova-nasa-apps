@@ -10,6 +10,7 @@ import {
   latLonFromUnit,
   mixOrbit,
   orbitCamera,
+  systemViewpoint,
   placePins,
   unitFromLatLon,
   visibleLabels,
@@ -143,5 +144,21 @@ describe('label culling', () => {
     const hidden = { ...pin('h', 0.9, 0.9, 1), visible: false };
     const shown = visibleLabels([pin('a', 0.1, 0.1, 3), pin('b', 0.8, 0.8, 2), hidden], 1000, 600, null);
     expect([...shown].sort()).toEqual(['a', 'b']);
+  });
+});
+
+describe('systemViewpoint', () => {
+  it('looks along the normal of the Moon, Earth and Sun plane, with north up', () => {
+    // Earth along +x, Sun along +y: the plane's normal is +z (the north pole).
+    const v = systemViewpoint([1, 0, 0], [0, 1, 0]);
+    expect(v.latDeg).toBeCloseTo(70, 6); // capped so the camera is not exactly over the pole
+    const w = systemViewpoint([1, 0, 0], [0, 0.6, 0.8]);
+    expect(w.latDeg).toBeLessThanOrEqual(70);
+    const flipped = systemViewpoint([0, 1, 0], [1, 0, 0]); // normal points south: flipped to the north
+    expect(flipped.latDeg).toBeGreaterThan(0);
+  });
+  it('falls back to a fixed high view when Earth and the Sun are in line', () => {
+    expect(systemViewpoint([1, 0, 0], [1, 0, 0]).latDeg).toBe(60);
+    expect(systemViewpoint([1, 0, 0], [-1, 0, 0]).latDeg).toBe(60);
   });
 });

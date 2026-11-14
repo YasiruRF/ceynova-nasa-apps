@@ -48,6 +48,9 @@ export interface MoonViewProps {
   timelineTableOpen?: boolean;
   /** Whether MoonView is the active visible scale (false while Site Sky is open). */
   active?: boolean;
+  /** True at the not-to-scale system scale (T4.4). The camera travels there and back in one continuous path. */
+  systemScale?: boolean;
+  onSystemScale?: (on: boolean) => void;
   /** Switch to first-person Site Sky view (T4.2) after descent. */
   onOpenSiteSky?: () => void;
   /** Outcome per site id for the active profile (T4.7). Pins show it by ring style and text. */
@@ -91,6 +94,8 @@ export function MoonView({
   timelineTableOpen = false,
   active = true,
   onOpenSiteSky,
+  systemScale = false,
+  onSystemScale,
   workspace,
   outcomes,
   children,
@@ -215,8 +220,14 @@ export function MoonView({
   // A selection made outside the Moon view (the site list) also moves the camera to the pin.
   useEffect(() => {
     const s = sitesRef.current.find((x) => x.id === selectedId);
-    if (s) sceneRef.current?.flyTo(s.latDeg, s.lonDegEast);
+    if (s && !systemScale) sceneRef.current?.flyTo(s.latDeg, s.lonDegEast);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
+
+  // Moon scale and system scale are one camera path (T4.4): the scene dollies and blends between them.
+  useEffect(() => {
+    sceneRef.current?.setScale(systemScale ? 'system' : 'moon');
+  }, [systemScale, texturesReady]);
 
   const select = (site: Site) => {
     onSelect(site.id);
@@ -291,7 +302,7 @@ export function MoonView({
               </details>
             )}
             <div className="mv-card__actions">
-              {onOpenSiteSky && (
+              {onOpenSiteSky && !systemScale && (
                 <Chip onClick={() => startDescent(panelSite)}>
                   {descending ? 'Descending…' : 'Enter Site Sky'}
                 </Chip>
@@ -330,6 +341,7 @@ export function MoonView({
       className="mv"
       data-ready={ready}
       data-bar={Boolean(selected)}
+      data-system={systemScale}
       data-chrome={chrome && !descending}
       data-entered={entered}
       aria-hidden={!active}
@@ -389,10 +401,22 @@ export function MoonView({
               <span className="mv-header__name">CeyNova</span>
             </span>
             <div className="mv-header__group" role="group" aria-label="3D scales">
-              <button type="button" className="mv-nav" aria-current="page">
+              <button
+                type="button"
+                className="mv-nav"
+                aria-current={systemScale ? undefined : 'page'}
+                disabled={!onSystemScale}
+                onClick={() => onSystemScale?.(false)}
+              >
                 Moon
               </button>
-              <button type="button" className="mv-nav" disabled title="Planned (T4.4)">
+              <button
+                type="button"
+                className="mv-nav"
+                aria-current={systemScale ? 'page' : undefined}
+                disabled={!onSystemScale}
+                onClick={() => onSystemScale?.(true)}
+              >
                 System
               </button>
             </div>
@@ -448,12 +472,18 @@ export function MoonView({
             </div>
             <div>
               <dt>Scale</dt>
-              <dd>Moon scale</dd>
+              <dd>{systemScale ? 'System scale' : 'Moon scale'}</dd>
             </div>
           </dl>
         )}
 
-        {entered && !selected && (
+        {entered && systemScale && (
+          <p className="mv-ntsl" role="note">
+            Not to scale: distances and the Sun&apos;s size are shrunk to fit. Directions and lighting are real.
+          </p>
+        )}
+
+        {entered && !selected && !systemScale && (
           <p className="mv-hint">Drag to orbit · Scroll or pinch to zoom · Select a pin · Space plays or pauses · H hides the interface</p>
         )}
 

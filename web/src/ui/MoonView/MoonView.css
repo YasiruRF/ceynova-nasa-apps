@@ -651,3 +651,35 @@
     transition: bottom 0.5s var(--ease-praxis);
   }
 }
+
+/* System scale (T4.4): the pins belong to the Moon, so they fade out as the camera leaves it. */
+.mv[data-ready][data-entered][data-system='true'] .mv-pins,
+.mv[data-system='true'] .mv-pins {
+  transition: opacity 0.8s ease 0s;
+  opacity: 0;
+  pointer-events: none;
+}
+.mv[data-system='true'] .mv-pin {
+  pointer-events: none;
+}
+/* The label the renderer rules ask for: system scale is not to scale. */
+.mv-ntsl {
+  position: absolute;
+  left: 50%;
+  top: 76px;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: min(520px, calc(100vw - 48px));
+  padding: 6px 14px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: rgba(10, 10, 12, 0.8);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  animation: mv-reveal-soft 0.9s var(--ease-praxis) both;
+}
