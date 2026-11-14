@@ -118,7 +118,11 @@ def main():
     if a.field:
         note = f"[{a.field} changed] {note or ''}".strip()
     log = append_log(a.task_id, a.status, note)
-    print(f"Logged to {log.relative_to(ROOT)}")
+    try:
+        shown = log.relative_to(ROOT)
+    except ValueError:
+        shown = log
+    print(f"Logged to {shown}")
 
 
 if __name__ == "__main__":
