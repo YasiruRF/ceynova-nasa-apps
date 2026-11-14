@@ -5,6 +5,7 @@ import type { Site } from './core/types';
 import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
 import { fetchSites } from './data/sites';
 import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals } from './mock';
+import { ClearanceChart } from './ui/ClearanceChart';
 import { MoonView } from './ui/MoonView/MoonView';
 import { TimeControls } from './ui/TimeControls';
 import { Timeline, type TimelineData } from './ui/Timeline';
@@ -31,6 +32,7 @@ export function App() {
   const [entered, setEntered] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
   const [timelineTableOpen, setTimelineTableOpen] = useState(false);
+  const [showClearance, setShowClearance] = useState(false);
 
   // "Step to next event" needs a site. Until T2.3 and T2.4 land it runs on the mock
   // science layer (T3.0) and the controls show the Mock data badge.
@@ -88,6 +90,16 @@ export function App() {
     };
   }, [selected]);
 
+  // Scenario for the clearance chart (T3.4). Same window as the timeline.
+  const clearanceScenario = selected
+    ? {
+        siteId: selected.id,
+        landerClass: 'medium' as const,
+        startMs: WINDOW_START_MS,
+        durationMs: WINDOW_END_MS - WINDOW_START_MS,
+      }
+    : null;
+
   return (
       <MoonView
         clock={clock}
@@ -101,8 +113,17 @@ export function App() {
         showTimeline={showTimeline}
         onToggleTimeline={() => setShowTimeline((v) => !v)}
         timelineTableOpen={timelineTableOpen}
+        showClearance={showClearance}
+        onToggleClearance={() => setShowClearance((v) => !v)}
       >
         <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
+        <ClearanceChart
+          clock={clock}
+          scenario={clearanceScenario}
+          marginDeg={selected ? MARGIN_DEG[selected.tier] : 0.5}
+          mock
+          open={showClearance}
+        />
         <TimeControls clock={clock} eventsAreMock />
       </MoonView>
   );

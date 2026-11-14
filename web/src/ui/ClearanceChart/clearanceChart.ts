@@ -1,4 +1,3 @@
-import type { BodyName } from '../../core/types';
 import type { ClearanceSeries } from '../../mock';
 
 /**

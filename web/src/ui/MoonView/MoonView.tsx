@@ -41,6 +41,10 @@ export interface MoonViewProps {
   showTimeline?: boolean;
   /** Toggle the timeline strip in the bottom dock. */
   onToggleTimeline?: () => void;
+  /** Whether the clearance chart in the bottom-right dock is expanded. */
+  showClearance?: boolean;
+  /** Toggle the clearance chart in the bottom-right dock. */
+  onToggleClearance?: () => void;
   /** Extra bottom clearance (px) when the timeline table is expanded. */
   timelineTableOpen?: boolean;
   /** Extra interface drawn over the scene (time controls and later panels). */
@@ -72,6 +76,8 @@ export function MoonView({
   onEnter,
   showTimeline = false,
   onToggleTimeline,
+  showClearance = false,
+  onToggleClearance,
   timelineTableOpen = false,
   children,
 }: MoonViewProps) {
@@ -318,6 +324,16 @@ export function MoonView({
                   onClick={onToggleTimeline}
                 >
                   Timeline
+                </button>
+              )}
+              {onToggleClearance && (
+                <button
+                  type="button"
+                  className="mv-nav"
+                  aria-pressed={showClearance}
+                  onClick={onToggleClearance}
+                >
+                  Clearance
                 </button>
               )}
               <button type="button" className="mv-nav" disabled title="Planned (T3.7)">
