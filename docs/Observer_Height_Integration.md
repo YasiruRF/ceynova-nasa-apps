@@ -107,22 +107,34 @@ cross-check (the engine's rim sample, 1737.35 m, matches T1.5's 1737.3 m), not o
 sentence about product 90. Do not use another DEM with an incompatible/unknown
 vertical datum merely because its CRS is spherical.
 
-## Production-altitude validation (for P1, T1.9)
+## Production-altitude validation (P1, supplementary T1.9)
 
-T1.9's existing zero-altitude baseline, its report, golden inputs and cached replies
-stay as they are. An additional, separately labelled comparison should place the
-observer at the migrated total altitudes in **both** SPICE and Horizons:
+Run `python -m pipeline.validation.production_height_compare` from the repository
+root. The separate `pipeline/validation/production_height_table.md` records all
+80 comparisons at the original two UTC timestamps, with ten separately named
+`t19_production_medium_*` raw replies. Add `--offline` to replay without requests.
+T1.9's zero-altitude code, historical report, golden inputs and old replies stay
+unchanged; its default still means zero total altitude above the sphere.
 
-- Inputs: the four rows of the table above (latitude and longitude from each
-  profile's `lat_deg` / `lon_deg_east`, total altitude = `ground_elevation_m + observer_height_m`).
-  The profile files keep full float precision; quote the same digits in both tools
-  and record how many digits Horizons accepts for altitude.
-- Apollo 11 has no terrain profile, so its altitude is a **declared geometric
-  assumption** (for example 0 m above the sphere, as in the baseline). Say so in the report.
-- Expected size of the change from the baseline: up to about 0.0009° for Earth and
-  far less for the Sun (see above), so agreement should stay well inside 0.05°.
+The additional comparison requires the four validated format-2 profiles, matches
+their site/class/coordinates, and adds ground plus observer height without rounding
+the stored profile. Apollo 11 explicitly assumes zero ground plus the medium 2 m
+observer, for a total of 2 m; this is not a measured ground or mast height.
 
-This is P1's to run; T1.9's default is not changed here.
+The existing client serializes longitude/latitude to eight decimal degrees and
+altitude to six decimal kilometres. SPICE uses the exact serialized coordinates
+and altitude; the report records the full-precision totals, effective inputs,
+rounding differences and the effect of rounding on SPICE geometry. The maximum
+altitude rounding in this run is below 0.0005 m. Application geometry still uses
+full-precision profile values and is separately compared with direct SPICE in
+`web/src/core/observer.production.test.ts` at both timestamps.
+
+All 80 quantities completed; the largest elevation difference is approximately
+0.00002094 degrees, below the established 0.05-degree investigation threshold.
+The largest range residual is about 0.173087 km and remains unexplained, with no
+invented acceptance threshold or tuning. COMPLETE denotes comparison coverage and
+the angular check, not validation of DEM truth or closure of every residual.
+See `pipeline/validation/production_height_checks.md` for final checks and limits.
 
 
 ## Browser data boundary and the P1 calling pattern
@@ -165,9 +177,13 @@ const sky = skyOf(body, sample, site, altitudeM);
 ```
 
 The fallback assumes ground elevation zero and a flat geometric horizon; it does
-not recover terrain data. The worker scaffold transports `HorizonProfile`, but
-its interval function is still disconnected until T2.3; its geometric test
-fixture now uses the explicit constructor. There is no production visibility
-implementation calling geometry yet, so these are tested integration primitives,
-not a completed T2.3 UI or visibility engine. The backend remains `/health` only; shared serialization
-and the future response contract are ready, but live API verification awaits T1.7.
+not recover terrain data. SiteView supplies the resolved total altitude to both
+its geometry readouts and `SiteScene.setSite()`. Loading a skyline must preserve
+that total: `setHorizon()` uploads horizon data without replacing the camera's
+altitude with the ground-relative mast height. A setter regression test covers
+positive/negative ground and a switch back to geometric mode.
+
+The worker scaffold transports `HorizonProfile`, but its interval function is
+still disconnected until T2.3. Visibility/interval implementation and its remaining
+interface decisions are separate work. The backend remains `/health` only; live
+API verification awaits T1.7.
