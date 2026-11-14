@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { sampleAt } from '../../core/ephemeris';
 import type { Site } from '../../core/types';
@@ -30,6 +30,10 @@ export interface MoonViewProps {
   ephemerisReady: boolean;
   /** plain-language problem with the data, or null */
   dataError: string | null;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  /** Extra interface drawn over the scene (time controls and later panels). */
+  children?: ReactNode;
 }
 
 /**
@@ -37,7 +41,7 @@ export interface MoonViewProps {
  * badge, and a card for the selected site. Per-frame work (pin positions, clock text)
  * is written straight to the DOM; React state holds only the selection.
  */
-export function MoonView({ clock, sites, ephemerisReady, dataError }: MoonViewProps) {
+export function MoonView({ clock, sites, ephemerisReady, dataError, selectedId, onSelect, children }: MoonViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<MoonScene | null>(null);
   const pinEls = useRef(new Map<string, HTMLButtonElement>());
@@ -46,11 +50,12 @@ export function MoonView({ clock, sites, ephemerisReady, dataError }: MoonViewPr
   const sitesRef = useRef<Site[]>([]);
   const selectedRef = useRef<string | null>(null);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [glError, setGlError] = useState<string | null>(null);
   const [texturesReady, setTexturesReady] = useState(false);
   const [chrome, setChrome] = useState(true);
 
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
   sitesRef.current = sites ?? [];
   selectedRef.current = selectedId;
   const selected = sites?.find((s) => s.id === selectedId) ?? null;
@@ -123,14 +128,14 @@ export function MoonView({ clock, sites, ephemerisReady, dataError }: MoonViewPr
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'h' || e.key === 'H') setChrome((c) => !c);
-      if (e.key === 'Escape') setSelectedId(null);
+      if (e.key === 'Escape') onSelectRef.current(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const select = (site: Site) => {
-    setSelectedId(site.id);
+    onSelect(site.id);
     sceneRef.current?.flyTo(site.latDeg, site.lonDegEast);
   };
 
@@ -210,7 +215,7 @@ export function MoonView({ clock, sites, ephemerisReady, dataError }: MoonViewPr
           </div>
         </dl>
 
-        <p className="mv-hint">Drag to orbit · Scroll or pinch to zoom · Select a pin · H hides the interface</p>
+        <p className="mv-hint">Drag to orbit · Scroll or pinch to zoom · Select a pin · Space plays or pauses · H hides the interface</p>
 
         <p className="mv-credit">
           Moon imagery: NASA Scientific Visualization Studio, CGI Moon Kit (LROC, LOLA). Lighting is illustrative.
@@ -245,7 +250,7 @@ export function MoonView({ clock, sites, ephemerisReady, dataError }: MoonViewPr
                 <Chip onClick={() => sceneRef.current?.flyTo(selected.latDeg, selected.lonDegEast)}>Centre on site</Chip>
                 <Chip
                   onClick={() => {
-                    setSelectedId(null);
+                    onSelect(null);
                     sceneRef.current?.resetView();
                   }}
                 >
@@ -255,6 +260,8 @@ export function MoonView({ clock, sites, ephemerisReady, dataError }: MoonViewPr
             </Panel>
           </aside>
         )}
+
+        {children}
       </div>
     </main>
   );

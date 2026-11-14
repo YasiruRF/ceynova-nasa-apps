@@ -282,9 +282,8 @@
   animation: mv-reveal-soft 1.6s var(--ease-praxis) 2.2s both;
 }
 .mv-hint {
-  left: 50%;
+  left: 5.2%;
   bottom: 22px;
-  transform: translateX(-50%);
   letter-spacing: var(--tracking-hud);
   white-space: nowrap;
 }
@@ -309,7 +308,7 @@
   top: 190px;
   right: 28px;
   width: min(340px, calc(100vw - 32px));
-  max-height: calc(100vh - 300px);
+  max-height: calc(100vh - 190px - 250px); /* stops above the time controls */
   overflow: auto;
   pointer-events: auto;
   animation: mv-card-in 0.9s var(--ease-praxis) both;
@@ -412,9 +411,10 @@
     display: none;
   }
   .mv-credit {
-    left: 16px;
+    left: 20px;
     right: 16px;
-    bottom: 10px;
+    top: 56px;
+    bottom: auto;
     max-width: none;
     text-align: left;
   }
@@ -422,9 +422,9 @@
     top: auto;
     right: 0;
     left: 0;
-    bottom: 0;
+    bottom: 206px; /* above the time controls */
     width: 100%;
-    max-height: 52vh;
+    max-height: calc(100vh - 206px - 110px);
     animation-name: mv-sheet-in;
   }
   @keyframes mv-sheet-in {
