@@ -1,7 +1,8 @@
 {
-  "format": 1,
+  "format": 2,
   "site_id": "shackleton_rim",
   "lander_class": "medium",
+  "ground_elevation_m": 1737.3455529669652,
   "observer_height_m": 2.0,
   "lat_deg": -89.77978,
   "lon_deg_east": -156.36202,
@@ -15,5 +16,5 @@
   "partial": false,
   "dem": {"product": "LDEM_80S_20MPP_ADJ", "resolution_m": 20.0, "frame": "MOON_ME", "retrieved_utc": "2026-11-14"},
   "method": "great-circle ray march, curvature included",
-  "generated_utc": "2026-11-14T09:38:23Z"
+  "generated_utc": "2026-11-14T17:39:08Z"
 }
