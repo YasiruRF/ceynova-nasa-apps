@@ -9,3 +9,11 @@ export const MARGIN_DEG: Record<Tier, number> = {
   terrain_80m: 0.5,
   geometric: 0.05,
 };
+
+/** Numerical resolution, not scientific margins. See docs/T2.3_Visibility_Intervals.md. */
+export const INTERVAL_LIMITS = {
+  bracketMs: 600_000,
+  probeMs: 30_000,
+  toleranceMs: 100,
+  endpointInsetMs: 1,
+};
