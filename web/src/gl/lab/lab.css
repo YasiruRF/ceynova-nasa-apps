@@ -1,0 +1,23 @@
+/* Shader lab page (task T4.1). Uses the design tokens; HUD text is DOM, not canvas. */
+html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+body { color: var(--text-primary); font-family: var(--font-mono); font-size: var(--text-xs); }
+#lab-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#lab-notice { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; color: var(--text-data); text-align: center; }
+#lab-notice[hidden] { display: none; }
+.lab-title { position: fixed; left: 5.2%; bottom: 9%; pointer-events: none; }
+.lab-tick { display: block; width: 66px; height: 5px; background: var(--accent-red); margin-bottom: 18px; }
+.lab-title h1 { margin: 0 0 10px; font-family: var(--font-sans); font-weight: 200; font-size: clamp(22px, 3.2vw, 52px); letter-spacing: 0.4em; text-transform: uppercase; }
+.lab-title p { margin: 4px 0 0; letter-spacing: var(--tracking-hud); text-transform: uppercase; color: var(--text-hud); }
+.lab-title .lab-mock { color: var(--text-data); }
+.lab-meta { position: fixed; top: 16px; right: 16px; text-align: right; color: var(--text-hud); letter-spacing: 0.12em; text-transform: uppercase; pointer-events: none; line-height: 1.7; }
+.lab-controls { position: fixed; top: 16px; left: 16px; display: grid; gap: 8px; padding: 12px 14px; background: rgba(10, 10, 12, 0.72); border: 1px solid var(--border); border-radius: 6px; color: var(--text-data); letter-spacing: 0.08em; text-transform: uppercase; max-width: min(360px, calc(100vw - 32px)); }
+.lab-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lab-row input[type='range'] { flex: 1; min-width: 120px; accent-color: #ffffff; }
+.lab-controls button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--text-data); background: transparent; border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; min-height: 36px; cursor: pointer; }
+.lab-controls button[aria-pressed='true'] { color: var(--text-primary); border-color: var(--text-primary); }
+.lab-credits { position: fixed; right: 16px; bottom: 14px; max-width: 46ch; text-align: right; color: var(--text-hud); line-height: 1.6; pointer-events: none; }
+@media (max-width: 640px) {
+  .lab-credits { display: none; }
+  .lab-meta { top: auto; bottom: 14px; }
+  .lab-title { bottom: 16%; }
+}
