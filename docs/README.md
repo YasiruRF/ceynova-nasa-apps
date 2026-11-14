@@ -59,7 +59,7 @@ If documents disagree: `CONTRACTS.md` wins for formats and interfaces, then the 
 
 | Fact | Value | Confirmed by |
 |---|---|---|
-| Start of hacking | | |
-| Pitch slot (15 November) | | |
-| Submission deadline | | |
-| Building before the start allowed? | | |
+| Start of hacking | Started (2026-11-14) | Team lead |
+| Pitch slot (15 November) | `unverified` | |
+| Submission deadline | 2026-11-15 23:59 (local time) | Team lead |
+| Building before the start allowed? | `unverified` | |
