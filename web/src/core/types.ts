@@ -19,6 +19,12 @@ export interface Site {
 export interface HorizonProfile {
   siteId: string;
   landerClass: LanderClass;
+  /** Coordinates used by the horizon calculation, also used by geometry. */
+  latDeg: number;
+  lonDegEast: number;
+  /** Metres relative to the 1737.4 km reference sphere; may be negative. */
+  groundElevationM: number;
+  /** Nonnegative metres above local ground, not total reference-sphere altitude. */
   observerHeightM: number;
   azStepDeg: number;
   n: number;
