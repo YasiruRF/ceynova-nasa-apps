@@ -443,7 +443,7 @@ export function MoonView({
                 </button>
               )}
               {workspace &&
-                WORKSPACE_PANELS.map((p) => (
+                workspace.panels.map((p) => (
                   <button
                     key={p.id}
                     type="button"
@@ -454,12 +454,6 @@ export function MoonView({
                     {p.nav}
                   </button>
                 ))}
-              <button type="button" className="mv-nav" disabled title="Planned (T5.1)">
-                Find Sites
-              </button>
-              <button type="button" className="mv-nav" disabled title="Planned (T5.4)">
-                Power
-              </button>
             </div>
           </nav>
         )}

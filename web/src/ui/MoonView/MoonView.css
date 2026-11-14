@@ -301,6 +301,9 @@
   max-width: calc(100vw - 290px);
   display: flex;
   flex-wrap: nowrap;
+  /* Eleven panels do not fit on one row on a narrow desktop: the row scrolls sideways, as on phones. */
+  overflow-x: auto;
+  scrollbar-width: thin;
   align-items: center;
   gap: 8px 10px;
   padding: 6px 12px;
@@ -342,6 +345,7 @@
 }
 .mv-header__group {
   display: flex;
+  flex: none;
   flex-wrap: nowrap;
   align-items: center;
   gap: 4px;

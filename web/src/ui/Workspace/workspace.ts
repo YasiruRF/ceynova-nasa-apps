@@ -10,7 +10,12 @@ export const WORKSPACE_PANELS = [
   { id: 'readouts', title: 'Metrics', nav: 'Metrics', width: 360 },
   { id: 'chart', title: 'Clearance', nav: 'Clearance', width: 380 },
   { id: 'compare', title: 'Compare', nav: 'Compare', width: 400 },
+  { id: 'skypath', title: 'Sky path', nav: 'Sky path', width: 400 },
+  { id: 'find', title: 'Find sites', nav: 'Find sites', width: 360 },
+  { id: 'date', title: 'Date and window', nav: 'Date', width: 340 },
+  { id: 'power', title: 'Illustrative solar input', nav: 'Power', width: 360 },
   { id: 'method', title: 'Method and sources', nav: 'Method', width: 380 },
+  { id: 'learn', title: 'Learn', nav: 'Learn', width: 360 },
 ] as const;
 
 export type WorkspacePanelId = (typeof WORKSPACE_PANELS)[number]['id'];
@@ -21,4 +26,6 @@ export interface WorkspaceBinding {
   toggle: (id: string) => void;
   /** Contents of the open panels, in WORKSPACE_PANELS order. */
   items: PanelItem[];
+  /** The panels offered in the header for the current mode. */
+  panels: ReadonlyArray<(typeof WORKSPACE_PANELS)[number]>;
 }

@@ -1,19 +1,28 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import type { HorizonProfile, Site } from '../../core/types';
-import { smoothly } from '../smooth';
+import type { ExplainerId } from '../../content/explainers';
 import type { ClockStore } from '../../core/clock';
+import type { Mode } from '../../core/permalink';
+import type { HorizonProfile, Metrics, Site, Sky } from '../../core/types';
+import type { ScenarioResult, ScienceStore } from '../../data/science';
 import { ClearanceChart } from '../ClearanceChart/ClearanceChart';
 import type { ClearanceData } from '../ClearanceChart/clearance';
-import type { Metrics } from '../../core/types';
-import { MetricCards } from '../MetricCards/MetricCards';
-import { Readouts } from '../Readouts/Readouts';
-import { TimeRemaining } from '../TimeRemaining/TimeRemaining';
-import type { TimelineData } from '../Timeline/timelineLayout';
 import { Companion2D } from '../Companion2D/Companion2D';
 import { Compare } from '../Compare/Compare';
+import { FindSites } from '../FindSites/FindSites';
+import { Learn, LearnContext } from '../Learn/Learn';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
+import { MetricCards } from '../MetricCards/MetricCards';
+import { TIER_LABEL } from '../MoonView/labels';
 import type { PanelItem } from '../PanelManager';
+import { PowerPanel } from '../PowerPanel/PowerPanel';
+import { QuickJumps, type QuickJumpsProps } from '../QuickJumps/QuickJumps';
+import { Readouts } from '../Readouts/Readouts';
 import { SitePicker, type SitePickerProps } from '../SitePicker/SitePicker';
+import { SkyPath } from '../SkyPath/SkyPath';
+import type { SkyPathData } from '../SkyPath/plot';
+import { smoothly } from '../smooth';
+import { TimeRemaining } from '../TimeRemaining/TimeRemaining';
+import type { TimelineData } from '../Timeline/timelineLayout';
 import { WORKSPACE_PANELS, type WorkspaceBinding, type WorkspacePanelId } from './workspace';
 
 /** Everything the workspace panels read. Grows with each panel; App owns the state. */
@@ -24,6 +33,13 @@ export interface WorkspaceContext {
   /** Intervals and metrics for the selected site, or null. */
   timeline: TimelineData | null;
   metrics: Metrics | null;
+  /** The selected site's full result over the clock window, or null while it is computed. */
+  result: ScenarioResult | null;
+  skyPath: SkyPathData | null;
+  /** Sun and Earth sky position at a time for the selected site, or null. */
+  sunSkyAt: ((tMs: number) => Sky | null) | null;
+  earthSkyAt: ((tMs: number) => Sky | null) | null;
+  science: ScienceStore;
   ephemerisReady: boolean;
   /** Start of the clock window: scenario A starts here. */
   windowStartMs: number;
@@ -34,20 +50,35 @@ export interface WorkspaceContext {
   /** Site and horizon the numbers on screen use. */
   activeSite: Site | null;
   horizon: HorizonProfile | null;
-  /** True while charts come from the mock science layer. */
-  mock: boolean;
+  mode: Mode;
+  onMode: (m: Mode) => void;
+  dateWindow: Omit<QuickJumpsProps, 'sites'>;
 }
 
 export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [learnId, setLearnId] = useState<ExplainerId | null>(null);
   const toggle = useCallback(
     // One panel at a time keeps the screen clear: opening another replaces it, opening it again closes it.
     (id: string) => smoothly(() => setOpen((prev) => (prev.has(id) ? new Set<string>() : new Set([id])))),
     [],
   );
+  // A "?" chip opens the Learn panel at its explainer.
+  const openLearn = useCallback((id: ExplainerId) => {
+    smoothly(() => {
+      setLearnId(id);
+      setOpen(new Set(['learn']));
+    });
+  }, []);
 
-  const { clock, clearance, timeline, metrics, ephemerisReady, windowStartMs, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock } = ctx;
+  const {
+    clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
+    sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow,
+  } = ctx;
   const selectedSite = sites?.find((s) => s.id === selectedId) ?? null;
+  // The illustrative solar input lives in Planner mode only (Part 10) and never enters game scoring.
+  const panels = useMemo(() => WORKSPACE_PANELS.filter((p) => mode === 'planner' || p.id !== 'power'), [mode]);
+
   const items = useMemo<PanelItem[]>(() => {
     const content = (id: WorkspacePanelId): ReactNode => {
       switch (id) {
@@ -64,19 +95,57 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
             <div className="ws-stack">
               {timeline && <TimeRemaining clock={clock} sun={timeline.rows.sun} earth={timeline.rows.earth} />}
               {activeSite && <Readouts clock={clock} site={activeSite} horizon={horizon} ephemerisReady={ephemerisReady} />}
-              <MetricCards metrics={metrics} mock={mock} />
+              {selectedSite && !metrics && <p className="ws-summary" role="status">Computing intervals for this site…</p>}
+              <MetricCards metrics={metrics} mock={false} />
             </div>
           );
         case 'chart':
-          return <ClearanceChart clock={clock} data={clearance} mock={mock} />;
+          return <ClearanceChart clock={clock} data={clearance} mock={false} />;
+        case 'skypath':
+          return <SkyPath clock={clock} data={skyPath} />;
         case 'compare':
-          return <Compare clock={clock} sites={sites ?? []} siteA={selectedSite} startMs={windowStartMs} mock={mock} />;
+          return <Compare clock={clock} sites={sites ?? []} siteA={selectedSite} startMs={windowStartMs} mock={false} />;
+        case 'find':
+          return (
+            <FindSites
+              sites={sites ?? []}
+              selectedId={selectedId}
+              onSelect={onSelect}
+              mode={mode}
+              onMode={onMode}
+              profileId={sitePicker.outcomeProfileId}
+              onProfile={sitePicker.onOutcomeProfile}
+              outcomes={sitePicker.outcomes}
+              windowStartMs={windowStartMs}
+              challenges={{ startMs: windowStartMs, science }}
+            />
+          );
+        case 'date':
+          return <QuickJumps sites={sites ?? []} {...dateWindow} />;
+        case 'power':
+          return <PowerPanel result={result} sunSkyAt={sunSkyAt} />;
         case 'method':
-          return <MethodPanel site={activeSite} horizon={horizon} mock={mock} />;
+          return <MethodPanel site={activeSite} horizon={horizon} mock={false} />;
+        case 'learn':
+          return (
+            <Learn
+              clock={clock}
+              openId={learnId}
+              sunSkyAt={sunSkyAt}
+              earthSkyAt={earthSkyAt}
+              marginDeg={result?.marginDeg}
+              tierLabel={result ? TIER_LABEL[result.tier] : undefined}
+            />
+          );
       }
     };
-    return WORKSPACE_PANELS.filter((p) => open.has(p.id)).map((p) => ({ id: p.id, width: p.width, content: content(p.id) }));
-  }, [open, clock, clearance, timeline, metrics, ephemerisReady, windowStartMs, selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock]);
+    return panels
+      .filter((p) => open.has(p.id))
+      .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
+  }, [
+    open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn,
+  ]);
 
-  return { open, toggle, items };
+  return { open, toggle, items, panels };
 }
