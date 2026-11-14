@@ -22,6 +22,14 @@ Copy `.env.example` to `.env` at the repository root before running `npm run dev
 - `npm test` — run Vitest (`vitest run`)
 - `npm run preview` — preview the production build locally
 
+## Data files
+
+`vite.config.ts` serves the yearly ephemeris files from `../data/ephemeris/` at `ephemeris/<year>.bin` during `npm run dev`, and copies them into `dist/ephemeris/` on `npm run build`. There is only one copy in git (T2.5).
+
+## Test pages
+
+- `clock-lab.html` (dev only, not part of the build): the clock store, the panel hook and the worker. It shows frames per second and panel re-renders per second. Open `http://localhost:5173/clock-lab.html`.
+
 ## Folder layout
 
 - `src/core/` — pure TypeScript science, geometry, visibility, metrics, clock store, config, shared types

@@ -1,9 +1,45 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+
+/**
+ * Serves the yearly ephemeris files from ../data/ephemeris at <base>ephemeris/<year>.bin
+ * (CONTRACTS section 2) in dev, and copies them into the build. Keeps one copy in git (T2.5).
+ */
+function ephemerisFiles(): Plugin {
+  const dir = resolve(__dirname, '../data/ephemeris');
+  const files = () => (existsSync(dir) ? readdirSync(dir).filter((f) => /^\d{4}\.bin$/.test(f)) : []);
+  let base = '/';
+  return {
+    name: 'ceynova-ephemeris-files',
+    configResolved(config) {
+      base = config.base;
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = req.url?.split('?')[0].match(/^(.*)ephemeris\/(\d{4})\.bin$/);
+        if (!m || m[1] !== base) return next();
+        const file = resolve(dir, `${m[2]}.bin`);
+        if (!existsSync(file)) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        res.setHeader('Content-Type', 'application/octet-stream');
+        res.end(readFileSync(file));
+      });
+    },
+    generateBundle() {
+      for (const f of files()) {
+        this.emitFile({ type: 'asset', fileName: `ephemeris/${f}`, source: readFileSync(resolve(dir, f)) });
+      }
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), ephemerisFiles()],
   // Shared .env.example / .env live at the repository root (docs/PHASES.md T0.6).
   envDir: '..',
   build: {
