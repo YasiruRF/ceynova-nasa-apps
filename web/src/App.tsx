@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
+import { MARGIN_DEG } from './core/config';
 import { createClock } from './core/clock';
 import type { Site } from './core/types';
 import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
 import { fetchSites } from './data/sites';
+import { mockEventFinder } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
+import { TimeControls } from './ui/TimeControls/TimeControls';
 
 const DAY_MS = 86_400_000;
 const WINDOW_START_MS = Date.now();
@@ -11,7 +14,7 @@ const WINDOW_END_MS = WINDOW_START_MS + 28 * DAY_MS;
 
 // One clock for the app (CONTRACTS section 7), created outside React so StrictMode's
 // double effects cannot dispose it. It starts at the current time and runs at 1 hour
-// per second until the time controls (T3.6) take over.
+// per second until the user changes it with the time controls.
 const clock = createClock({
   windowStartMs: WINDOW_START_MS,
   windowEndMs: WINDOW_END_MS,
@@ -23,6 +26,22 @@ export function App() {
   const [sites, setSites] = useState<Site[] | null>(null);
   const [ephemerisReady, setEphemerisReady] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // "Step to next event" needs a site. Until T2.3 and T2.4 land it runs on the mock
+  // science layer (T3.0) and the controls show the Mock data badge.
+  const selected = sites?.find((s) => s.id === selectedId) ?? null;
+  useEffect(() => {
+    clock.setEventFinder(
+      selected
+        ? mockEventFinder(
+            { siteId: selected.id, landerClass: 'medium', marginDeg: MARGIN_DEG[selected.tier] },
+            WINDOW_START_MS,
+            WINDOW_END_MS,
+          )
+        : null,
+    );
+  }, [selected]);
 
   useEffect(() => {
     let alive = true;
@@ -43,5 +62,16 @@ export function App() {
     };
   }, []);
 
-  return <MoonView clock={clock} sites={sites} ephemerisReady={ephemerisReady} dataError={dataError} />;
+  return (
+    <MoonView
+      clock={clock}
+      sites={sites}
+      ephemerisReady={ephemerisReady}
+      dataError={dataError}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+    >
+      <TimeControls clock={clock} eventsAreMock />
+    </MoonView>
+  );
 }

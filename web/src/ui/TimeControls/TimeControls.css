@@ -1,0 +1,290 @@
+/* Time controls dock (T3.6). No red: the accent is reserved for alerts (Design_Language). */
+
+.tc {
+  position: absolute;
+  right: 28px;
+  bottom: 74px;
+  width: min(660px, 52vw);
+  padding: 12px 14px 8px;
+  background: rgba(10, 10, 12, 0.78);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: auto;
+  font-family: var(--font-mono);
+  animation: tc-in 1.4s var(--ease-praxis) 1.9s both;
+}
+@keyframes tc-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(14px);
+  }
+}
+
+.tc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.tc-play {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--text-primary);
+  background: var(--text-primary);
+  cursor: pointer;
+  transition: transform 0.4s var(--ease-praxis);
+}
+.tc-play svg {
+  fill: var(--bg);
+}
+.tc-play:hover {
+  transform: scale(1.08);
+}
+.tc-play:focus-visible,
+.tc-seg:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.tc-state {
+  flex: 1 1 150px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-data);
+  white-space: nowrap;
+}
+/* Playing is a filled, pulsing dot; paused is a hollow one. Shape, not colour. */
+.tc-state__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--text-primary);
+}
+.tc-state[data-playing='true'] .tc-state__dot {
+  background: var(--text-primary);
+  animation: tc-beat 1.6s ease-in-out infinite;
+}
+@keyframes tc-beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.tc-speeds {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.tc-seg {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+}
+.tc-seg:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+.tc-seg[aria-pressed='true'] {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 -2px 0 var(--text-primary); /* underline, so pressed is not colour alone */
+}
+.tc-loop,
+.tc-step > summary {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.tc-step {
+  position: relative;
+}
+.tc-step > summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+}
+.tc-step > summary::-webkit-details-marker {
+  display: none;
+}
+.tc-step__menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  min-width: 150px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  z-index: 3;
+}
+.tc-step__menu .tc-seg {
+  text-align: left;
+}
+.tc-step__menu .cn-tag {
+  margin: 4px;
+  justify-self: start;
+}
+
+/* Scrubber: a thin track with a large, easy thumb (web/CLAUDE.md rule 9). */
+.tc-scrub {
+  position: relative;
+  height: 36px;
+  margin-top: 6px;
+}
+.tc-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--border);
+}
+.tc-track__fill {
+  height: 100%;
+  background: var(--text-primary);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.tc-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.tc-range::-webkit-slider-runnable-track {
+  height: 36px;
+  background: transparent;
+}
+.tc-range::-moz-range-track {
+  height: 36px;
+  background: transparent;
+}
+.tc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 4px;
+  height: 22px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: var(--text-primary);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.14);
+}
+.tc-range::-moz-range-thumb {
+  width: 4px;
+  height: 22px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--text-primary);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.14);
+}
+.tc-range:focus-visible {
+  outline: none;
+}
+.tc-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.4);
+}
+
+.tc-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+  font-variant-numeric: tabular-nums;
+}
+.tc-foot__now {
+  color: var(--text-data);
+}
+.tc-message {
+  min-height: 14px;
+  margin: 4px 0 0;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-data);
+}
+
+@media (max-width: 900px) {
+  .tc {
+    width: min(660px, calc(100vw - 56px));
+  }
+}
+
+/* Phones: full-width at the bottom, large scrub area. */
+@media (max-width: 640px) {
+  .tc {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    border-radius: 10px 10px 0 0;
+    border-width: 1px 0 0;
+    padding: 10px 12px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tc-state {
+    flex-basis: calc(100% - 60px);
+  }
+  .tc-speeds {
+    flex: 1 1 100%;
+  }
+  .tc-speeds .tc-seg {
+    flex: 1;
+    padding: 0 4px;
+    min-height: 40px;
+    letter-spacing: 0.04em;
+  }
+  .tc-loop,
+  .tc-step > summary {
+    min-height: 40px;
+  }
+  .tc-scrub {
+    height: 44px;
+  }
+  .tc-range::-webkit-slider-runnable-track {
+    height: 44px;
+  }
+  .tc-range::-webkit-slider-thumb {
+    margin-top: 9px;
+    height: 26px;
+    width: 6px;
+  }
+  .tc-foot span:first-child,
+  .tc-foot span:last-child {
+    font-size: 0.5625rem;
+  }
+}
