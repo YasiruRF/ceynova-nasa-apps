@@ -3,7 +3,7 @@
  * Every request carries an id; the worker answers each one exactly once with the same id.
  */
 
-import type { BodyName, HorizonProfile, Interval, Scenario } from '../core/types';
+import type { BodyName, HorizonProfile, IntervalsResult, Scenario, VisibilityContext } from '../core/types';
 import type { YearLoadErrorCode } from '../data/ephemerisYears';
 
 export interface LoadYearsRequest {
@@ -20,18 +20,18 @@ export interface IntervalsRequest {
   horizon: HorizonProfile;
   marginDeg: number;
   bodies: BodyName[];
+  site: VisibilityContext['site'];
+  observerHeightM: number;
 }
 
 export type WorkerRequest = LoadYearsRequest | IntervalsRequest;
 
 export type WorkerErrorCode =
   | YearLoadErrorCode
-  /** The interval maths (core/visibility.ts, T2.3) is not connected yet. */
-  | 'not_available'
   | 'bad_request'
   | 'internal';
 
 export type WorkerResponse =
   | { type: 'loadYears'; id: number; ok: true; years: number[] }
-  | { type: 'intervals'; id: number; ok: true; intervals: Partial<Record<BodyName, Interval[]>> }
+  | { type: 'intervals'; id: number; ok: true; results: Partial<Record<BodyName, IntervalsResult>> }
   | { type: WorkerRequest['type']; id: number; ok: false; code: WorkerErrorCode; message: string; year?: number };

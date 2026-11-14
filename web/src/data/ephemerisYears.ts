@@ -6,7 +6,9 @@
  * works for them afterwards. A failed fetch is not cached, so it can be retried.
  */
 
-import { hasEphemerisForYear, loadEphemeris } from '../core/ephemeris';
+import { cachedEphemerisCoverage, hasEphemerisForYear, parseEphemeris, setEphemerisForYear } from '../core/ephemeris';
+import { normalizeCoverage } from '../core/visibility';
+import type { CoverageRange } from '../core/types';
 
 /**
  * Time range with ephemeris coverage (Part05, verified in T1.1): 1969-07-01 UTC to 2150-01-21 UTC.
@@ -33,11 +35,14 @@ export interface YearLoader {
   ensureYear(year: number): Promise<void>;
   /** Loads every year that the window [startMs, endMs] touches. */
   ensureWindow(startMs: number, endMs: number): Promise<number[]>;
+  /** Missing/out-of-range years become holes; network/corrupt files still reject. */
+  availableWindow(startMs: number, endMs: number): Promise<CoverageRange[]>;
 }
 
 /** Calendar years (UTC) touched by [startMs, endMs]. Each yearly file covers its whole year (CONTRACTS section 2). */
 export function yearsForWindow(startMs: number, endMs: number): number[] {
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs
+    || !Number.isFinite(new Date(startMs).getTime()) || !Number.isFinite(new Date(endMs).getTime())) {
     throw new RangeError(`Bad window ${startMs} .. ${endMs}`);
   }
   const first = new Date(startMs).getUTCFullYear();
@@ -67,10 +72,16 @@ export function createYearLoader(fetchYear: FetchYear): YearLoader {
       throw new YearLoadError(year, 'missing', `Ephemeris for ${year} has not been generated yet.`);
     }
     try {
-      const parsed = loadEphemeris(buf);
+      const parsed = parseEphemeris(buf);
       if (parsed.header.year !== year) {
         throw new Error(`file for ${year} says year ${parsed.header.year}`);
       }
+      if (parsed.header.format !== 1 || parsed.header.frame !== 'MOON_ME' || parsed.header.aberration !== 'LT+S'
+        || !Number.isInteger(parsed.header.count) || parsed.header.count < 4
+        || !Number.isFinite(parsed.stepMs) || parsed.stepMs <= 0
+        || !Number.isFinite(parsed.maxSampleableMs)) throw new Error('invalid interpolation metadata');
+      // Register only after validation; a bad file must not contaminate the shared sampler cache.
+      setEphemerisForYear(year, parsed);
     } catch (err) {
       throw new YearLoadError(year, 'bad_file', `Ephemeris file for ${year} is not valid: ${(err as Error).message}`);
     }
@@ -96,6 +107,22 @@ export function createYearLoader(fetchYear: FetchYear): YearLoader {
       const years = yearsForWindow(startMs, endMs);
       await Promise.all(years.map(ensureYear));
       return years;
+    },
+    async availableWindow(startMs, endMs) {
+      // Interval coverage is half-open, unlike the legacy loadYears request.
+      yearsForWindow(startMs, endMs); // Validate before adjusting the exclusive endpoint.
+      if (endMs === startMs) return [];
+      const years = yearsForWindow(startMs, endMs - Math.min(1, (endMs - startMs) / 2));
+      // Do not let a missing file discard successful siblings. Unexpected failures remain errors.
+      await Promise.all(years.map(async (year) => {
+        try { await ensureYear(year); }
+        catch (err) {
+          if (!(err instanceof YearLoadError) || (err.code !== 'missing' && err.code !== 'out_of_range')) throw err;
+        }
+      }));
+      const start = Math.max(startMs, COVERAGE_START_MS), end = Math.min(endMs, COVERAGE_END_MS);
+      if (end <= start) return [];
+      return normalizeCoverage(cachedEphemerisCoverage(), start, end);
     },
   };
 }
