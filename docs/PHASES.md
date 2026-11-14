@@ -104,6 +104,14 @@ Repository, accounts, downloads, scaffolds. Nothing here depends on the science.
 - **Deliverable:** Running app shell with test runner and the shared types.
 - **Done when:** npm run build and npm test both pass on a fresh clone. With a .env copied from .env.example, import.meta.env.VITE_BACKEND_URL has the expected value in the running app (check once in the browser console, then remove the check).
 
+### T0.7 — Team progress page
+
+**Owner:** P4 · **Depends on:** T0.1 · Optional · **Specs:** Design_Language; CONTRACTS section 5
+
+- **Do:** Write tools/build_progress.py. It reads docs/CeyNova_Tasks.xlsx and data/sites.json and writes one self-contained page, dist/progress.html (inline CSS and SVG, no libraries, no network requests, no fonts or images fetched). The page shows the path from data to the finished app, one stage per phase, each lit by its share of tasks Done; the catalogue sites on a south-pole map with their tier label; and a count of Done tasks per person (P1 to P4). Every number is read from the two files, never typed in.
+- **Deliverable:** tools/build_progress.py, tools/test_build_progress.py, and the generated dist/progress.html (generated, not committed).
+- **Done when:** Running python tools/build_progress.py creates the page and it opens from a file with no console errors. A test checks that the counts on the page equal the tracker's and that the site count equals sites.json. A test checks that the page contains none of the banned words in CLAUDE.md section 4 and that every plotted site shows its tier. The tests skip themselves if the tracker or sites.json is absent.
+
 
 ## Phase 1 — Data foundation
 
