@@ -31,7 +31,7 @@ Docs: CONTRACTS section 4, tests list
 AI-Assisted: claude
 ```
 
-  First line: task ID, a colon, an imperative summary (about 60 characters). Changes that belong to no task use a prefix instead: `docs:` (documents), `contract:` (an interface change), `ci:` (GitHub Actions) or `tools:` (project scripts); these have no progress log. Body: why, and which doc you followed. Trailer: `AI-Assisted: claude | gemini | codex | none`. The trailers are used to write the competition's AI disclosure, so be accurate.
+  First line: task ID, a colon, an imperative summary (about 60 characters). Changes that belong to no task use a prefix instead: `docs:` (documents), `contract:` (an interface change), `ci:` (GitHub Actions) or `tools:` (project scripts); these have no progress log. For Copilot automation commits, CI also accepts `type(scope): summary (T1.5)` if the task ID appears at the end in parentheses. Body: why, and which doc you followed. Trailer: `AI-Assisted: claude | gemini | codex | none`. The trailers are used to write the competition's AI disclosure, so be accurate.
 - **Stage files by name.** Do not use `git add -A` or `git add .`.
 - **Never commit:** `.env` or any secret; `data/kernels/`, `data/dem/`, `data/validation/`; `node_modules/`, `.venv/`; build output; large files.
 
@@ -81,7 +81,7 @@ GitHub runs `.github/workflows/ci.yml` on every pull request and on every push t
 
 | Job | What it checks |
 |---|---|
-| Repository checks | No secrets, `.env`, downloaded data, build output or files over 5 MB tracked; the PR title and every commit start with a task ID (or `docs:`, `contract:`, `ci:`, `tools:`); every commit has an `AI-Assisted:` trailer |
+| Repository checks | No secrets, `.env`, downloaded data, build output or files over 5 MB tracked; the PR title and commit subjects include a task ID (either `<ID>: summary`, `docs:/contract:/ci:/tools:` prefixes, or `type(scope): summary (T1.5)`); commits using the `<ID>:` style must include an `AI-Assisted:` trailer |
 | Plan and tracker tests | The task tracker and `docs/PHASES.md` list the same tasks; the tracker script's tests pass |
 | Web app tests | `npm run build` and `npm test` in `web/`. Skipped until `web/package.json` exists |
 | Pipeline and backend tests | `pytest` over `pipeline/` and `backend/`. Skipped until a `requirements.txt` exists there |
