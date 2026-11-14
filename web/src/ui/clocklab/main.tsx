@@ -10,7 +10,13 @@
 import { Profiler, StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../tokens.css';
-import { createClock, SPEED_PRESETS, type ClockStore } from '../../core/clock';
+import { createClock, type ClockStore, type NextEventFinder } from '../../core/clock';
+import { MARGIN_DEG } from '../../core/config';
+import type { Scenario } from '../../core/types';
+import { mockIntervals, mockNextEvents } from '../../mock';
+import { MockBadge } from '../components/MockBadge';
+import '../components/components.css';
+import { TimeControls } from '../TimeControls';
 import { startIntervalsWorker } from '../../worker/client';
 import { useClock, useClockFrame } from '../useClock';
 
@@ -20,6 +26,22 @@ const DURATION = 14 * 86_400_000;
 // One clock for the page, created outside React so StrictMode's double effects cannot dispose it.
 const clock = createClock({ windowStartMs: START, windowEndMs: START + DURATION, speedSimSecPerRealSec: 3600 });
 
+/**
+ * MOCK event finder for the lab only: next rise or set from the T3.0 mock layer's fake curve for one
+ * site. Jumps to the start of the event's margin band. Shown with the Mock data badge.
+ */
+const mockScenario: Scenario = { siteId: 'shackleton_rim', startMs: START, durationMs: DURATION, landerClass: 'medium' };
+const mockFinder: NextEventFinder = (body, kind, fromMs, limitMs) => {
+  const ivs = mockIntervals(body, mockScenario, MARGIN_DEG.terrain_20m);
+  let from = fromMs;
+  for (;;) {
+    const ev = mockNextEvents(ivs, from, limitMs - from)[kind];
+    if (!ev) return null;
+    if (ev.earliestMs > fromMs) return ev.earliestMs;
+    from = ev.latestMs + 1; // already inside this event's band: look for the next one
+  }
+};
+
 const stats = { fps: 0, panelCommitsPerSec: 0, clockFramesPerSec: 0, frames: 0, panelCommits: 0, clockFrames: 0 };
 (window as unknown as { __clockLab: typeof stats }).__clockLab = stats;
 
@@ -28,10 +50,6 @@ const speedLabel: Record<number, string> = { 60: '1 min/s', 600: '10 min/s', 360
 
 const box: React.CSSProperties = {
   border: '1px solid var(--border)', background: 'var(--surface)', padding: 16, borderRadius: 4, margin: '0 0 16px',
-};
-const btn: React.CSSProperties = {
-  minHeight: 44, minWidth: 44, padding: '0 14px', background: 'var(--surface-elevated)', color: 'var(--text-primary)',
-  border: '1px solid var(--border)', borderRadius: 4, font: 'inherit', cursor: 'pointer',
 };
 
 /** A panel: re-renders only when the clock tells panels (about 10 Hz). */
@@ -66,10 +84,9 @@ function FrameReadout({ clock }: { clock: ClockStore }) {
 }
 
 function Lab() {
-  const s = useClock(clock);
+  const [mockEvents, setMockEvents] = useState(false);
   const [rates, setRates] = useState({ fps: 0, commits: 0, clockFrames: 0 });
   const [workerMsg, setWorkerMsg] = useState('Asking the worker to load the window years…');
-  const [stepMsg, setStepMsg] = useState('');
 
   // Once a second: turn counters into rates. This is the lab's own 1 Hz readout.
   useEffect(() => {
@@ -97,6 +114,10 @@ function Lab() {
   }, []);
 
   useEffect(() => {
+    clock.setEventFinder(mockEvents ? mockFinder : null);
+  }, [mockEvents]);
+
+  useEffect(() => {
     const client = startIntervalsWorker();
     client
       .loadYears(START, START + DURATION)
@@ -105,16 +126,10 @@ function Lab() {
     return () => client.terminate();
   }, []);
 
-  const span = s.windowEndMs - s.windowStartMs;
-  const sliderRef = useRef<HTMLInputElement>(null);
-  useClockFrame(clock, (t) => {
-    const el = sliderRef.current;
-    if (el && document.activeElement !== el) el.value = String(Math.round(((t - START) / DURATION) * 1000));
-  });
   return (
     <main style={{ padding: 16, maxWidth: 640, margin: '0 auto', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
       <h1 style={{ fontWeight: 200, fontSize: 'var(--text-xl)', margin: '0 0 4px' }}>Clock lab</h1>
-      <p className="cn-hud" style={{ margin: '0 0 16px' }}>Test page for T2.5 · no science values shown</p>
+      <p className="cn-hud" style={{ margin: '0 0 16px' }}>Test page for T2.5 and T3.6 · no science values shown{mockEvents ? ' · events: MOCK' : ''}</p>
 
       <Profiler id="panel" onRender={() => { stats.panelCommits++; }}>
         <StatePanel clock={clock} />
@@ -122,28 +137,12 @@ function Lab() {
       <FrameReadout clock={clock} />
 
       <div style={box}>
-        <p className="cn-hud" style={{ margin: '0 0 8px' }}>Controls</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <button style={btn} onClick={() => (s.playing ? clock.pause() : clock.play())}>{s.playing ? 'Pause' : 'Play'}</button>
-          {SPEED_PRESETS.map((v) => (
-            <button key={v} style={{ ...btn, borderColor: v === s.speedSimSecPerRealSec ? 'var(--accent-red)' : 'var(--border)' }}
-              aria-pressed={v === s.speedSimSecPerRealSec} onClick={() => clock.setSpeed(v)}>{speedLabel[v]}</button>
-          ))}
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <input type="checkbox" checked={s.loop} onChange={(e) => clock.setLoop(e.target.checked)} /> Loop
-          </label>
-        </div>
-        {/* Uncontrolled on purpose: the thumb follows the frame callback, not the 10 Hz panel state. */}
-        <input ref={sliderRef} aria-label="Scrubber" type="range" min={0} max={1000} step={1} style={{ width: '100%', height: 44 }}
-          defaultValue={0}
-          onChange={(e) => clock.scrub(s.windowStartMs + (Number(e.target.value) / 1000) * span)} />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-          <button style={btn} onClick={() => {
-            const r = clock.stepToNextEvent('sun', 'rise');
-            setStepMsg(r.status === 'unavailable' ? 'Step to next event: not connected yet (needs core/events.ts, T2.4).' : r.status === 'none' ? 'No transition before the window end.' : `Moved to ${fmt(r.tMs)}.`);
-          }}>Next sunrise</button>
-          <span style={{ color: 'var(--text-secondary)', alignSelf: 'center' }}>{stepMsg}</span>
-        </div>
+        <p className="cn-hud" style={{ margin: '0 0 8px' }}>Time controls (T3.6)</p>
+        <TimeControls clock={clock} eventsBadge={mockEvents ? <MockBadge /> : undefined} />
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, color: 'var(--text-secondary)', fontSize: 'var(--text-xs)' }}>
+          <input type="checkbox" checked={mockEvents} onChange={(e) => setMockEvents(e.target.checked)} />
+          Connect mock events (T3.0 mock layer, until core/events.ts exists)
+        </label>
       </div>
 
       <div style={box}>
