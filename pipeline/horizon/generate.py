@@ -5,6 +5,9 @@
 For every site in data/sites.json with tier `terrain_20m` the 20 m LOLA DEM is read window by window and the horizon is computed
 by pipeline/horizon/horizon.py (docs/CONTRACTS.md section 4). Nothing is edited by hand; every file carries its DEM product and
 resolution, the DEM retrieval date, the parameters and the generation time.
+Horizon format 2 also preserves the ground elevation sampled by that same ray
+march. Regeneration is the migration path for legacy profiles; do not copy a
+height from a different DEM or a catalogue note into an old file.
 
 Observer height. Only the `medium` class has a height so far: the default 2 m from docs/Part03_Fidelity_and_Horizon.md, an
 **assumption** (it is not known to be representative of a real lander). `small` and `large` need real specifications from

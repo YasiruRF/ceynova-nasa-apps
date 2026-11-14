@@ -1,6 +1,6 @@
 """Horizon profile files: data/horizon/<site>_<class>.json (docs/CONTRACTS.md section 4).
 
-    {"format": 1, "site_id": ..., "lander_class": ..., "observer_height_m": ..., "lat_deg": ..., "lon_deg_east": ...,
+    {"format": 2, "site_id": ..., "lander_class": ..., "ground_elevation_m": ..., "observer_height_m": ..., "lat_deg": ..., "lon_deg_east": ...,
      "az_step_deg": 0.5, "az_zero": "north", "az_direction": "clockwise", "n": 720,
      "elevation_deg": [...], "valid": [...], "max_range_km": 150, "partial": false,
      "dem": {"product": ..., "resolution_m": ..., "frame": "MOON_ME", "retrieved_utc": ...},
@@ -10,7 +10,9 @@
 before max_range_km. At an invalid azimuth the number is the largest angle found before the ray left the DEM, a lower bound that
 must be treated as unknown; it is never 0-filled and never NaN or null. A site where any azimuth has no sample at all gets no file.
 
-Pure Python: no SPICE, no rasterio. The backend can use it to build its replies.
+Ground elevation is relative to the 1737.4 km sphere; observer height is above
+that ground. Geometry needs their sum. No SPICE or rasterio is needed here;
+the backend can reuse this serializer. Legacy format 1 requires regeneration.
 """
 from __future__ import annotations
 
@@ -22,10 +24,10 @@ import re
 
 import numpy as np
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 METHOD = "great-circle ray march, curvature included"
 LANDER_CLASSES = ("small", "medium", "large")
-KEYS = ["format", "site_id", "lander_class", "observer_height_m", "lat_deg", "lon_deg_east", "az_step_deg", "az_zero", "az_direction", "n",
+KEYS = ["format", "site_id", "lander_class", "ground_elevation_m", "observer_height_m", "lat_deg", "lon_deg_east", "az_step_deg", "az_zero", "az_direction", "n",
         "elevation_deg", "valid", "max_range_km", "partial", "dem", "method", "generated_utc"]
 DEM_KEYS = ["product", "resolution_m", "frame", "retrieved_utc"]
 ELEVATION_DECIMALS = 5  # 1e-5 degree is 0.04 arcsecond, far below any margin
@@ -35,10 +37,22 @@ def iso_now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def finite_number(value) -> bool:
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
+
+
 def build_profile(result, site_id: str, lander_class: str, dem_product: str, dem_retrieved: str, generated_utc: str | None = None) -> dict:
     """Make the file content from a HorizonResult (pipeline/horizon/horizon.py). Raises ValueError if any azimuth has no sample."""
     if lander_class not in LANDER_CLASSES:
         raise ValueError(f"lander class must be one of {LANDER_CLASSES}")
+    ground = getattr(result, "site_height_m", None)
+    observer = getattr(result, "observer_height_m", None)
+    if not finite_number(ground):
+        raise ValueError("ground_elevation_m must come from a finite numeric result.site_height_m")
+    if not finite_number(observer) or observer < 0:
+        raise ValueError("observer_height_m must be a finite nonnegative number")
+    if not math.isfinite(ground + observer):
+        raise ValueError("total observer altitude must be finite")
     elevation = np.asarray(result.elevation_deg, dtype=np.float64)
     if not np.isfinite(elevation).all():
         raise ValueError("an azimuth has no sample at all (the ray left the DEM before its first step): the site is too close to the DEM edge for a profile file (outside_dem)")
@@ -46,7 +60,8 @@ def build_profile(result, site_id: str, lander_class: str, dem_product: str, dem
         "format": FORMAT_VERSION,
         "site_id": site_id,
         "lander_class": lander_class,
-        "observer_height_m": float(result.observer_height_m),
+        "ground_elevation_m": float(ground),  # preserve the engine's precision; do not round like horizon angles
+        "observer_height_m": float(observer),
         "lat_deg": float(result.lat_deg),
         "lon_deg_east": float(result.lon_deg_east),
         "az_step_deg": float(result.az_step_deg),
@@ -68,16 +83,21 @@ def validate_profile(doc: dict) -> list[str]:
     problems: list[str] = []
     if not isinstance(doc, dict):
         return ["the file is not a JSON object"]
+    if type(doc.get("format")) is not int or doc["format"] != FORMAT_VERSION:
+        return [f"format must be {FORMAT_VERSION}; legacy terrain profiles require regeneration with ground elevation"]
     if list(doc.keys()) != KEYS:
         return [f"keys differ from CONTRACTS section 4: {list(doc.keys())}"]
-    if doc["format"] != FORMAT_VERSION:
-        problems.append(f"format must be {FORMAT_VERSION}")
     if not isinstance(doc["site_id"], str) or not doc["site_id"]:
         problems.append("site_id must be a non-empty string")
     if doc["lander_class"] not in LANDER_CLASSES:
         problems.append(f"lander_class must be one of {LANDER_CLASSES}")
-    if not isinstance(doc["observer_height_m"], (int, float)) or doc["observer_height_m"] < 0:
-        problems.append("observer_height_m must be a number of at least 0")
+    if not finite_number(doc["ground_elevation_m"]):
+        problems.append("ground_elevation_m must be a finite number (negative elevations are valid)")
+    if not finite_number(doc["observer_height_m"]) or doc["observer_height_m"] < 0:
+        problems.append("observer_height_m must be a finite number of at least 0")
+    if (finite_number(doc["ground_elevation_m"]) and finite_number(doc["observer_height_m"])
+            and not math.isfinite(doc["ground_elevation_m"] + doc["observer_height_m"])):
+        problems.append("total observer altitude must be finite")
     if not (-90.0 <= doc["lat_deg"] <= 90.0) or not (-180.0 <= doc["lon_deg_east"] <= 180.0):
         problems.append("latitude or longitude out of range")
     if doc["az_zero"] != "north" or doc["az_direction"] != "clockwise":
@@ -135,4 +155,8 @@ def write_profile(path: pathlib.Path, doc: dict) -> None:
 
 
 def read_profile(path: pathlib.Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    problems = validate_profile(doc)
+    if problems:
+        raise ValueError(f"terrain data unavailable ({path.name}): " + "; ".join(problems))
+    return doc
