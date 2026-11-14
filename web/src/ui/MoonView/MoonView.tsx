@@ -244,9 +244,18 @@ export function MoonView({
     { left: selected ? (showTimeline ? (timelineTableOpen ? 450 : 230) : 124) : showTimeline ? (timelineTableOpen ? 450 : 265) : 100, right: selected ? 124 : 240 },
     `${showTimeline}${entered}${Boolean(selected)}${timelineTableOpen}`,
   );
+  // Where each panel may sit: the site card clears the header, the right-hand panels clear the readouts.
+  const panelLayout = useMemo(
+    () => ({
+      site: { minY: 74, width: 320 },
+      ...Object.fromEntries(WORKSPACE_PANELS.map((p) => [p.id, { minY: 160, width: p.width }])),
+    }),
+    [],
+  );
   const panelManager = usePanelManager({
     panels: PANEL_CONFIGS,
     reservedBottom: reserve.left,
+    layout: panelLayout,
   });
 
   // A panel that was just opened comes to the front, so it is never hidden under an older one.
