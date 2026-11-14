@@ -183,7 +183,11 @@ that total: `setHorizon()` uploads horizon data without replacing the camera's
 altitude with the ground-relative mast height. A setter regression test covers
 positive/negative ground and a switch back to geometric mode.
 
-The worker scaffold transports `HorizonProfile`, but its interval function is
-still disconnected until T2.3. Visibility/interval implementation and its remaining
-interface decisions are separate work. The backend remains `/health` only; live
-API verification awaits T1.7.
+T2.3 now binds this calling pattern in `core/visibility.ts`: the public function
+validates the selected observer, resolves altitude once, and delegates to a pure
+sky-callback interval extractor. The worker builds its own sampler/context and
+returns intervals plus separate terrain/ephemeris gaps, retaining available
+portions of partially covered windows. See `T2.3_Visibility_Intervals.md` for the
+proposed interfaces, owner-review status, endpoint rules and finite-probe limits.
+Metrics/events and unrelated mock UI remain separate work. The backend remains
+`/health` only; live API verification awaits T1.7.
