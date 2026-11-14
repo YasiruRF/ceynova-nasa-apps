@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SPEED_PRESETS, type ClockStore, type EventKind } from '../../core/clock';
 import type { BodyName } from '../../core/types';
 import { MockBadge } from '../components';
@@ -28,6 +28,8 @@ export interface TimeControlsProps {
   clock: ClockStore;
   /** True while "step to next event" runs on the mock science layer (T3.0). */
   eventsAreMock: boolean;
+  /** Drawn between the buttons and the scrubber (the timeline strips, T3.3). */
+  children?: ReactNode;
 }
 
 /**
@@ -35,7 +37,7 @@ export interface TimeControlsProps {
  * event and a scrubber. Everything drives the one clock. The playing state and the
  * speed are always on screen. The scrubber thumb is moved every frame outside React.
  */
-export function TimeControls({ clock, eventsAreMock }: TimeControlsProps) {
+export function TimeControls({ clock, eventsAreMock, children }: TimeControlsProps) {
   const s = useClock(clock);
   const rangeEl = useRef<HTMLInputElement>(null);
   const fillEl = useRef<HTMLDivElement>(null);
@@ -121,6 +123,8 @@ export function TimeControls({ clock, eventsAreMock }: TimeControlsProps) {
           </div>
         </details>
       </div>
+
+      {children}
 
       <div className="tc-scrub">
         <div className="tc-track" aria-hidden="true">
