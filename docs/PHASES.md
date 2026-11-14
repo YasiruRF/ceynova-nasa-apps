@@ -272,6 +272,14 @@ TypeScript core: ephemeris sampler, geometry, visibility, metrics, scoring, cloc
 
 Design system and the data views. A demoable product exists at the end of this phase (Gate G2).
 
+### T3.0 — Mock science layer
+
+**Owner:** P4 · **Depends on:** T0.6 · Core · **Specs:** CONTRACTS section 6; Part06; Part08
+
+- **Do:** Build web/src/mock/: a deterministic stand-in for core/visibility, metrics, events and scoring (T2.3, T2.4, T2.6) with the function shapes of CONTRACTS section 6, driven by a synthetic clearance curve, so UI tasks can be built before the science lands. Add a MockBadge component. Every panel that shows a mock number must show the badge. The layer is deleted when T2.3, T2.4 and T2.6 are Done.
+- **Deliverable:** web/src/mock/ with tests, and ui/components/MockBadge.
+- **Done when:** Mock intervals, metrics and outcomes are deterministic and self-consistent (ranges come from the same intervals). Nothing in src/core imports the mock layer. The badge text says Mock data.
+
 ### T3.1 — Design system components
 
 **Owner:** P4 · **Depends on:** T0.4 · Core · **Specs:** Design_Language; Part07
