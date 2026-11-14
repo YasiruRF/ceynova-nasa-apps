@@ -24,7 +24,7 @@ Copy `.env.example` to `.env` at the repository root before running `npm run dev
 
 ## Data files
 
-`vite.config.ts` serves the yearly ephemeris files from `../data/ephemeris/` at `ephemeris/<year>.bin` during `npm run dev`, and copies them into `dist/ephemeris/` on `npm run build`. There is only one copy in git (T2.5).
+`vite.config.ts` serves the app's data files from `../data/` at `VITE_DATA_BASE_URL` (default `/data`, see `docs/API_KEYS.md`) during `npm run dev`, and copies them into `dist/data/` on `npm run build`: `ephemeris/<year>.bin`, `horizon/<site>_<class>.json` and `sites.json`. There is only one copy in git (T2.5, T3.9). If `VITE_DATA_BASE_URL` is a full URL, nothing is served or copied.
 
 ## Test pages
 

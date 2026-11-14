@@ -100,7 +100,7 @@ export function createYearLoader(fetchYear: FetchYear): YearLoader {
   };
 }
 
-/** Browser fetch of `<base>ephemeris/<year>.bin`, the path in CONTRACTS section 2. */
+/** Browser fetch of `<baseUrl>ephemeris/<year>.bin` (CONTRACTS section 2); baseUrl is the data base with a trailing slash. */
 export function httpFetchYear(baseUrl: string): FetchYear {
   return async (year) => {
     const res = await fetch(`${baseUrl}ephemeris/${year}.bin`);
