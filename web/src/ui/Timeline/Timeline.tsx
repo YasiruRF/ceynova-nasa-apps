@@ -162,31 +162,33 @@ export function Timeline({ clock, data, mock, open = true, onTableChange }: Time
         </>
       )}
 
-      {data && showTable && (
-        <div className="tl-table">
-          <table>
-            <caption>Intervals in the window{mock ? ' (mock data)' : ''}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Row</th>
-                <th scope="col">State</th>
-                <th scope="col">Start</th>
-                <th scope="col">End</th>
-                <th scope="col">Note</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tableRows(data).map((r, i) => (
-                <tr key={i}>
-                  <td>{ROW_SHORT[r.row]}</td>
-                  <td>{r.state}</td>
-                  <td>{formatUtc(r.startMs)}</td>
-                  <td>{formatUtc(r.endMs)}</td>
-                  <td>{r.note}</td>
+      {data && (
+        <div className="tl-table-wrap" data-open={showTable} aria-hidden={!showTable}>
+          <div className="tl-table">
+            <table>
+              <caption>Intervals in the window{mock ? ' (mock data)' : ''}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Row</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Start</th>
+                  <th scope="col">End</th>
+                  <th scope="col">Note</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {tableRows(data).map((r, i) => (
+                  <tr key={i}>
+                    <td>{ROW_SHORT[r.row]}</td>
+                    <td>{r.state}</td>
+                    <td>{formatUtc(r.startMs)}</td>
+                    <td>{formatUtc(r.endMs)}</td>
+                    <td>{r.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

@@ -51,8 +51,8 @@ const PANEL_CONFIGS = [
   {
     id: 'site',
     title: 'Selected site',
-    defaultPosition: { x: 24, y: 76 },
-    size: { width: 310, height: 320 },
+    defaultPosition: { x: 24, y: 74 },
+    size: { width: 310, height: 380 },
   },
 ] as const;
 
@@ -183,7 +183,7 @@ export function MoonView({
 
   const panelManager = usePanelManager({
     panels: PANEL_CONFIGS,
-    reservedBottom: showTimeline && timelineTableOpen ? 360 : 148,
+    reservedBottom: showTimeline ? (timelineTableOpen ? 410 : 270) : 148,
   });
 
   const panelItems = useMemo<PanelItem[]>(() => {
