@@ -76,3 +76,71 @@ export interface Scenario {
   durationMs: number;
   landerClass: LanderClass;
 }
+
+/** Proposed T2.4 contracts: docs/T2.4_Metrics_Events.md. Units are milliseconds and fractions 0..1. */
+export interface Interpretations<T> { cautious: T; optimistic: T; }
+export type StateDurationsMs = Record<VisState, number>;
+export type StatePairDurationsMs = Record<VisState, StateDurationsMs>;
+export interface CoverageSummary {
+  ranges: CoverageRange[];
+  knownMs: number;
+  missingMs: number;
+  fraction: number;
+}
+export interface BodyMetricValues {
+  visibleFraction: Interpretations<number>;
+  longestVisibleMs: Interpretations<number>;
+  longestOutageMs: Interpretations<number>;
+  /** Named interpretations, NOT numerical lower/upper bounds. */
+  outageCount: Interpretations<number>;
+}
+export interface CombinedMetricValues {
+  bothVisibleFraction: Interpretations<number>;
+  neitherVisibleFraction: Interpretations<number>;
+  longestBothVisibleMs: Interpretations<number>;
+  longestNeitherVisibleMs: Interpretations<number>;
+}
+export type FullWindowValues<T> =
+  | { status: 'complete'; values: T }
+  | { status: 'incomplete'; values: null };
+export type BodyMetricsResult = FullWindowValues<BodyMetricValues> & {
+  coverage: CoverageSummary;
+  knownDurationsMs: StateDurationsMs;
+};
+export type CombinedMetricsResult = FullWindowValues<CombinedMetricValues> & {
+  coverage: CoverageSummary;
+  /** Sun rows, Earth columns, measured only on the intersection of known periods. */
+  knownStatePairsMs: StatePairDurationsMs;
+};
+export interface MetricsResult {
+  window: CoverageRange;
+  windowMs: number;
+  sun: BodyMetricsResult;
+  earth: BodyMetricsResult;
+  combined: CombinedMetricsResult;
+}
+export type VisibilityEventKind = 'rise' | 'set';
+export interface EventRange {
+  kind: VisibilityEventKind;
+  earliestMs: number;
+  latestMs: number;
+}
+export type EventAvailability =
+  | { status: 'found'; event: EventRange }
+  | { status: 'none'; event: null }
+  | { status: 'incomplete'; event: null; reason: 'data_gap' | 'clipped_transition' | 'unresolved_transition' };
+export interface NextEventsResult {
+  fromMs: number;
+  /** Absolute, exclusive observation endpoint, not a duration. */
+  searchEndMs: number;
+  coverage: CoverageSummary;
+  rise: EventAvailability;
+  set: EventAvailability;
+}
+export interface NextEventsDependencies {
+  /** startMs is the stable observation/grid anchor, not the moving clock time. */
+  scenario: Pick<Scenario, 'siteId' | 'landerClass' | 'startMs'>;
+  horizon: HorizonProfile;
+  marginDeg: number;
+  visibility: VisibilityContext;
+}
