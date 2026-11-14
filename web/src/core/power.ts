@@ -146,3 +146,29 @@ export function energyWh(
     optimisticWh: (clear + marginal) * panel.areaM2,
   };
 }
+
+/**
+ * Optional battery line (Part10): energy to cover the longest darkness = load x longest darkness.
+ * The longest darkness comes from core/metrics.ts (T2.4, longest Sun outage). Call it once with the
+ * cautious and once with the optimistic outage to get a range.
+ * Ignores depth of discharge, heating loads and thermal limits; the UI must say so (BATTERY_LINE_CAVEAT).
+ */
+export function batteryEnergyWh(loadW: number, longestDarknessMs: number): number {
+  if (!(loadW >= 0) || !Number.isFinite(loadW)) throw new RangeError(`Load must be >= 0 W, got ${loadW}`);
+  if (!(longestDarknessMs >= 0) || !Number.isFinite(longestDarknessMs)) {
+    throw new RangeError(`Longest darkness must be >= 0 ms, got ${longestDarknessMs}`);
+  }
+  return (loadW * longestDarknessMs) / MS_PER_HOUR;
+}
+
+/** Fixed wording for the panel (Part10 "Flags resolved" and "What is ignored"). Never "power available" or "mission energy". */
+export const POWER_BANNER = 'Illustrative solar input, not a mission power forecast';
+export const POWER_OUTPUT_LABEL = 'Illustrative solar energy input, Wh per m² of panel';
+export const POWER_IGNORED = [
+  'Dust, degradation and temperature effects on efficiency',
+  'Light scattered from nearby terrain',
+  'Panel self-shadowing and lander shadowing',
+  "The Sun's disk being partly blocked at the horizon",
+  'Spacecraft electrical losses, loads and thermal limits',
+] as const;
+export const BATTERY_LINE_CAVEAT = 'Ignores depth of discharge, heating loads and thermal limits';

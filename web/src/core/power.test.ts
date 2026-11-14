@@ -5,7 +5,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { clearEphemerisCache, loadEphemeris, parseEphemeris, sampleAt } from './ephemeris';
 import { skyOf } from './geometry';
-import { AU_KM, cosIncidence, energyWh, irradianceWm2, panelPowerW, SOLAR_CONSTANT_W_M2, type PanelSpec } from './power';
+import {
+  AU_KM, BATTERY_LINE_CAVEAT, batteryEnergyWh, POWER_BANNER, POWER_IGNORED, POWER_OUTPUT_LABEL, cosIncidence, energyWh, irradianceWm2, panelPowerW, SOLAR_CONSTANT_W_M2, type PanelSpec,
+} from './power';
 import type { Interval } from './types';
 
 declare const __dirname: string;
@@ -142,5 +144,23 @@ describe('power model with real ephemeris and geometry (T2.7)', () => {
       expect(fine).toBeGreaterThan(0);
       expect(Math.abs(coarse - fine) / fine).toBeLessThan(1e-4);
     }
+  });
+});
+
+describe('power model: battery line and wording (T2.7, Part10)', () => {
+  it('battery energy = load x longest darkness', () => {
+    expect(batteryEnergyWh(100, 3 * 3_600_000)).toBeCloseTo(300, 9);
+    expect(batteryEnergyWh(0, 1e9)).toBe(0);
+    expect(() => batteryEnergyWh(-1, 1)).toThrow(RangeError);
+    expect(() => batteryEnergyWh(1, Number.NaN)).toThrow(RangeError);
+  });
+
+  it('keeps the fixed wording and never uses banned phrases', () => {
+    expect(POWER_BANNER).toBe('Illustrative solar input, not a mission power forecast');
+    const all = [POWER_BANNER, POWER_OUTPUT_LABEL, BATTERY_LINE_CAVEAT, ...POWER_IGNORED].join(' ').toLowerCase();
+    for (const banned of ['power available', 'mission energy', 'sunlit', 'communication', 'best site', 'landing safe']) {
+      expect(all).not.toContain(banned);
+    }
+    expect(POWER_IGNORED).toHaveLength(5);
   });
 });
