@@ -112,6 +112,14 @@ Repository, accounts, downloads, scaffolds. Nothing here depends on the science.
 - **Deliverable:** tools/build_progress.py, tools/test_build_progress.py, and the generated dist/progress.html (generated, not committed).
 - **Done when:** Running python tools/build_progress.py creates the page and it opens from a file with no console errors. A test checks that the counts on the page equal the tracker's and that the site count equals sites.json. A test checks that the page contains none of the banned words in CLAUDE.md section 4 and that every plotted site shows its tier. The tests skip themselves if the tracker or sites.json is absent.
 
+### T0.8 — Host the team progress page on Vercel
+
+**Owner:** P4 · **Depends on:** T0.7 · Optional · **Specs:** Part09
+
+- **Do:** Run python tools/build_progress.py --out web/public/progress.html and commit the file, so the Vercel site serves it at /progress.html. Add a test in tools/test_build_progress.py that warns (does not fail) when the task counts in the committed page differ from the tracker. Add one line to CONTRIBUTING.md telling people to regenerate the page in any pull request that changes the tracker.
+- **Deliverable:** web/public/progress.html, the staleness test, and the CONTRIBUTING.md line.
+- **Done when:** npm run build creates web/dist/progress.html. The Vercel preview of the pull request serves /progress.html (checked by hand). The staleness test warns on an out-of-date page and skips itself if the page is absent.
+
 
 ## Phase 1 — Data foundation
 
