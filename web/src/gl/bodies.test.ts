@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { bodyRect, drawOrder, lookAt, placeBodies, tierDefines, type FrameInputs } from './bodies';
-import { SYSTEM_EARTH_DISTANCE, SYSTEM_SUN_DISTANCE, SYSTEM_SUN_RADIUS } from './scales';
 import { dot, length, type Vec3 } from './math';
 import { withDefines } from './program';
 import { EARTH_RADIUS, MOON_RADIUS_KM, SUN_RADIUS } from './scales';
@@ -113,48 +112,5 @@ describe('tiers and helpers', () => {
   it('fitSize shrinks only when the device limit requires it', () => {
     expect(fitSize(4096, 2048, 8192)).toEqual([4096, 2048]);
     expect(fitSize(4096, 2048, 2048)).toEqual([2048, 1024]);
-  });
-});
-
-describe('placeBodies at system scale', () => {
-  const dirOf = (v: [number, number, number]) => {
-    const l = length(v);
-    return [v[0] / l, v[1] / l, v[2] / l];
-  };
-  it('is the true layout at mix 0 and the not-to-scale layout at mix 1', () => {
-    const truth = placeBodies(inputs, 0);
-    const none = placeBodies(inputs);
-    expect(none).toEqual(truth);
-    const [moon, earth, sun] = placeBodies(inputs, 1);
-    expect(moon.radius).toBe(1);
-    expect(length(earth.pos)).toBeCloseTo(SYSTEM_EARTH_DISTANCE, 9);
-    expect(length(sun.pos)).toBeCloseTo(SYSTEM_SUN_DISTANCE, 9);
-    expect(sun.radius).toBeCloseTo(SYSTEM_SUN_RADIUS, 9);
-    expect(earth.radius).toBeCloseTo(EARTH_RADIUS, 9); // Earth keeps its true size against the Moon
-  });
-  it('never moves a body off its direction from the Moon, so the lighting cannot jump', () => {
-    const truth = placeBodies(inputs, 0);
-    for (const k of [0.1, 0.35, 0.5, 0.8, 1]) {
-      const mixed = placeBodies(inputs, k);
-      for (const i of [1, 2]) {
-        const a = dirOf(truth[i].pos);
-        const b = dirOf(mixed[i].pos);
-        expect(b[0]).toBeCloseTo(a[0], 9);
-        expect(b[1]).toBeCloseTo(a[1], 9);
-        expect(b[2]).toBeCloseTo(a[2], 9);
-      }
-    }
-  });
-  it('changes smoothly: distances shrink monotonically as the mix rises', () => {
-    let prev = Infinity;
-    for (let k = 0; k <= 1.0001; k += 0.1) {
-      const d = length(placeBodies(inputs, k)[1].pos);
-      expect(d).toBeLessThanOrEqual(prev + 1e-9);
-      prev = d;
-    }
-  });
-  it('clamps a mix outside 0 to 1', () => {
-    expect(placeBodies(inputs, -3)).toEqual(placeBodies(inputs, 0));
-    expect(placeBodies(inputs, 7)).toEqual(placeBodies(inputs, 1));
   });
 });

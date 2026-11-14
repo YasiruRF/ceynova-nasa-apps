@@ -48,7 +48,7 @@ export interface MoonViewProps {
   timelineTableOpen?: boolean;
   /** Whether MoonView is the active visible scale (false while Site Sky is open). */
   active?: boolean;
-  /** True at the not-to-scale system scale (T4.4). The camera travels there and back in one continuous path. */
+  /** True at the system scale (true size and distance) (T4.4). The camera travels there and back in one continuous path. */
   systemScale?: boolean;
   onSystemScale?: (on: boolean) => void;
   /** Switch to first-person Site Sky view (T4.2) after descent. */
@@ -489,7 +489,7 @@ export function MoonView({
 
         {entered && systemScale && (
           <p className="mv-ntsl" role="note">
-            Not to scale: distances and the Sun&apos;s size are shrunk to fit. Directions and lighting are real.
+            To scale: the Moon and Earth are drawn at their real size and distance. The Sun is far beyond the frame; its direction and the lighting are real.
           </p>
         )}
 

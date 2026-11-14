@@ -393,7 +393,7 @@ Shaders, site sky view, Moon and system scenes, 2D companion, phone pass.
 
 **Owner:** P4 · **Depends on:** T4.3 · Cut order: 10 · **Specs:** Part01; CONTRACTS section 8
 
-- **Do:** Not-to-scale Sun, Earth and Moon scene with its scale constants in gl/scales.ts and a visible label. One continuous camera path system to Moon to site, with a descent that cross-fades into the sky view. Keep the Sun direction consistent across scales.
+- **Do:** True-scale Moon and Earth scene (the Sun is too far to fit, so its direction is shown) with a visible label. One continuous camera path system to Moon to site, with a descent that cross-fades into the sky view. Keep the Sun direction consistent across scales.
 - **Deliverable:** gl/scenes/system.ts and gl/camera.ts.
 - **Done when:** The transitions are continuous and the lighting direction never jumps.
 

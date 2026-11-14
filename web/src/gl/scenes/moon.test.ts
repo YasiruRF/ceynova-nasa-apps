@@ -162,3 +162,17 @@ describe('systemViewpoint', () => {
     expect(systemViewpoint([1, 0, 0], [-1, 0, 0]).latDeg).toBe(60);
   });
 });
+
+describe('orbitCamera with a focus', () => {
+  it('looks at the focus point from the same distance', () => {
+    const cam = orbitCamera({ lonDeg: 0, latDeg: 0, distance: 10 }, [0, 5, 0]);
+    expect(cam.pos[0]).toBeCloseTo(10);
+    expect(cam.pos[1]).toBeCloseTo(5);
+    expect(dot(cam.forward, [-1, 0, 0])).toBeCloseTo(1);
+  });
+  it('defaults to the Moon centre', () => {
+    const cam = orbitCamera({ lonDeg: 90, latDeg: 0, distance: 4 });
+    expect(cam.pos[1]).toBeCloseTo(4);
+    expect(dot(cam.forward, [0, -1, 0])).toBeCloseTo(1);
+  });
+});

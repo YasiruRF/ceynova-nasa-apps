@@ -29,9 +29,9 @@ export interface OrbitState {
 export const DEFAULT_ORBIT: OrbitState = { lonDeg: 0, latDeg: 0, distance: 3.4 };
 export const MIN_DISTANCE = 1.35;
 export const MAX_DISTANCE = 9;
-/** System scale (not to scale, T4.4): how far the camera sits to see the Moon, Earth and Sun together. */
-export const SYSTEM_DISTANCE = 72;
-export const SYSTEM_MAX_DISTANCE = 130;
+/** System scale (T4.4, true scale): how far the camera sits to see the Moon and Earth at their real size and distance. */
+export const SYSTEM_DISTANCE = 330;
+export const SYSTEM_MAX_DISTANCE = 700;
 export const SYSTEM_VIEW: { lonDeg: number; latDeg: number } = { lonDeg: 80, latDeg: 20 };
 const MAX_LAT = 85;
 
@@ -70,10 +70,11 @@ export function clampOrbit(o: OrbitState, maxDistance = MAX_DISTANCE): OrbitStat
   };
 }
 
-export function orbitCamera(o: OrbitState): Camera {
+/** `focus` is the point the camera looks at, the Moon's centre unless the system view centres on the Moon and Earth. */
+export function orbitCamera(o: OrbitState, focus: Vec3 = [0, 0, 0]): Camera {
   const dir = unitFromLatLon(o.latDeg, o.lonDeg);
-  const eye: Vec3 = [dir[0] * o.distance, dir[1] * o.distance, dir[2] * o.distance];
-  return lookAt(eye, [0, 0, 0], [0, 0, 1], TAN_HALF_FOV);
+  const eye: Vec3 = [focus[0] + dir[0] * o.distance, focus[1] + dir[1] * o.distance, focus[2] + dir[2] * o.distance];
+  return lookAt(eye, focus, [0, 0, 1], TAN_HALF_FOV);
 }
 
 /** Blend between two orbits, taking the short way round in longitude. k = 0 is `a`, 1 is `b`. */
@@ -243,7 +244,7 @@ export class MoonScene {
     onDone?: () => void;
   } | null = null;
   private frame: FrameInputs | null = null;
-  /** 0 is the Moon-scale view, 1 the not-to-scale system view; the camera path blends between them. */
+  /** 0 is the Moon-scale view, 1 the true-scale system view; the camera path blends between them. */
   private systemMix = 0;
   private mixTarget: 0 | 1 = 0;
   private mixAnim: { from: number; to: number; startMs: number; durMs: number } | null = null;
@@ -282,8 +283,8 @@ export class MoonScene {
   }
 
   /**
-   * One continuous camera path between the Moon and the system view: the camera dollies out while Earth
-   * and the Sun slide to their not-to-scale places along the same directions, so the lighting never jumps.
+   * One continuous camera path between the Moon and the system view: the camera dollies out, at true scale,
+   * until the Moon and Earth are both in frame. Nothing moves except the camera, so the lighting never jumps.
    */
   setScale(scale: 'moon' | 'system', durMs = 2000): void {
     const to = scale === 'system' ? 1 : 0;
@@ -395,7 +396,10 @@ export class MoonScene {
           this.stopAnim();
         }
       }
-      cam = orbitCamera(this.orbit);
+      // In the system view the camera looks at the midpoint between the Moon and Earth, so both are in frame.
+      const e = this.frame?.earthPosKm ?? [0, 0, 0];
+      const half = (this.systemMix * 0.5) / 1737.4;
+      cam = orbitCamera(this.orbit, [e[0] * half, e[1] * half, e[2] * half]);
     }
     if (this.mixAnim) {
       const m = this.mixAnim;
@@ -419,7 +423,7 @@ export class MoonScene {
     this.post.beginScene();
     if (this.frame) {
       // Earth is drawn only once the camera starts to leave the Moon; at Moon scale it is a speck far away.
-      this.bodies.draw(cam, this.frame, w, h, this.systemMix > 0 ? ['moon', 'earth', 'sun'] : ['moon', 'sun'], this.systemMix);
+      this.bodies.draw(cam, this.frame, w, h, this.systemMix > 0 ? ['moon', 'earth', 'sun'] : ['moon', 'sun']);
     }
     this.post.render({
       exposure: 1,
