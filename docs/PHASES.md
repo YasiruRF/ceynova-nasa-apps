@@ -590,8 +590,8 @@ These are not decided or not confirmed. Resolve them in the task named, and writ
 | Apollo landing dates | From memory only. Check mission records. | T5.5 |
 | Blue Ghost touchdown point | Only the LROC target was found. | T1.4 |
 | Kernel coverage and de440s substitution | Coverage not read yet. Substitution for the full de440.bsp not confirmed. | T1.1 |
-| LT+S correction in a rotating frame | SPICE behaviour must be checked against Horizons. | T1.2 |
-| Horizons query syntax for a lunar site | CENTER coord@301, SITE_COORD, COORD_TYPE and QUANTITIES=4 are believed correct but unconfirmed. | T1.2 |
+| LT+S correction in a rotating frame | **Settled in T1.2:** spkezr straight into MOON_ME with LT+S matches Horizons to 0.000021 degrees; see pipeline/reports/first_result.md. CONTRACTS section 2 still carries the old unverified note (owner to update). | T1.2 |
+| Horizons query syntax for a lunar site | **Confirmed in T1.2** (coord@301, GEODETIC, SITE_COORD east lon, lat, alt km, QUANTITIES 4,13,20). | T1.2 |
 | DEM height reference | Confirm DEM heights are metres above the 1737.4 km sphere. | T1.5 |
 | Moon texture source | LROC WAC colour mosaic or SLDEM2015. Size and licence not inspected. | T4.3 |
 | Moon Trek tile or download service | Page content could not be retrieved. | T4.3 |
