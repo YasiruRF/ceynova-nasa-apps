@@ -35,7 +35,7 @@ The Sun's and Earth's positions relative to the Moon's centre, in the `MOON_ME` 
 
 ## Horizon pipeline
 
-See `Part03_Fidelity_and_Horizon.md` for the method. Curated terrain-aware sites are computed offline from the 20 m DEM and shipped as small files. Maximum ray range is 150 km, with sensitivity to that limit tested. A 100 km window at 20 m is about 100 million pixels, so far rays should sample coarser overviews of the cloud-optimised GeoTIFF rather than the full-resolution grid. **Unverified** how well this works against NASA's server, although HEAD requests confirm range requests are supported.
+See `Part03_Fidelity_and_Horizon.md` for the method. Curated terrain-aware sites are computed offline from the 20 m DEM and shipped as small files. Maximum ray range is 150 km, with sensitivity to that limit tested. A 100 km window at 20 m is about 100 million pixels, so far rays should sample coarser overviews of the cloud-optimised GeoTIFF rather than the full-resolution grid. **Measured in T1.5** (`pipeline/reports/horizon_check.md`) on the local 20 m file: the engine reads full-resolution windows out to 20 km, then the file's own 2x, 4x and 8x overviews (a cell is never larger than the sampling step). A complete 150 km, 720-azimuth horizon takes about 1.1 s and reads about 15.6 million cells, 1.7 percent of the file. Out to 40 km, using overviews instead of full resolution changed the horizon by at most 0.007° (mean 0.0002°) at the Shackleton rim point (one point; the range sensitivity is T6.1). Reading the file over NASA's server was not tested (**unverified**; HEAD requests confirm range requests are supported).
 
 ## Backend (custom terrain-aware points)
 
