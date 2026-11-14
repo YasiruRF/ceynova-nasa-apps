@@ -187,3 +187,25 @@ def test_tile_points_are_reproducible_from_the_tiles():
         p = sb.tile_point(spec)
         assert round(p["lat_deg"], 5) == committed[spec["id"]]["lat_deg"]
         assert round(p["lon_deg_east"], 5) == committed[spec["id"]]["lon_deg_east"]
+
+
+@pytest.mark.skipif(not (SITES_JSON.exists() and TILES_PRESENT), reason="needs data/sites.json and the three 5 m tiles")
+def test_published_coordinates_land_on_the_chosen_terrain_by_an_independent_projection():
+    """Round trip with the closed form from CONTRACTS section 4 (not PROJ): coordinates -> map metres -> tile pixel.
+
+    The rounded latitude and longitude in sites.json must fall within a few pixels of the chosen cell and read nearly its elevation.
+    """
+    import rasterio
+
+    from pipeline.first_result import polar_stereo_closed_form
+
+    committed = {e["id"]: e for e in json.loads(SITES_JSON.read_text(encoding="utf-8"))}
+    for spec in sb.TILE_SITES:
+        e = committed[spec["id"]]
+        x, y = polar_stereo_closed_form(e["lon_deg_east"], e["lat_deg"])
+        with rasterio.open(sb.DEM_DIR / f"{spec['tile']}_final_adj_5mpp_surf.tif") as ds:
+            z = ds.read(1)
+            row, col = ds.index(x, y)
+        ref = sb.tile_point(spec)
+        assert abs(row - ref["row"]) <= 2 and abs(col - ref["col"]) <= 2, f"{spec['id']}: rounded coordinates are {row - ref['row']}, {col - ref['col']} pixels from the chosen cell"
+        assert abs(float(z[row, col]) - ref["elev_pixel_m"]) < 10.0
