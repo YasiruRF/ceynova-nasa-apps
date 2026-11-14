@@ -43,6 +43,8 @@ export interface MoonViewProps {
   onToggleTimeline?: () => void;
   /** Extra bottom clearance (px) when the timeline table is expanded. */
   timelineTableOpen?: boolean;
+  /** Switch to first-person Site Sky view (T4.2). */
+  onOpenSiteSky?: () => void;
   /** Extra interface drawn over the scene (time controls and later panels). */
   children?: ReactNode;
 }
@@ -73,6 +75,7 @@ export function MoonView({
   showTimeline = false,
   onToggleTimeline,
   timelineTableOpen = false,
+  onOpenSiteSky,
   children,
 }: MoonViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -217,6 +220,7 @@ export function MoonView({
               </details>
             )}
             <div className="mv-card__actions">
+              {onOpenSiteSky && <Chip onClick={onOpenSiteSky}>Site sky</Chip>}
               <Chip onClick={() => sceneRef.current?.flyTo(panelSite.latDeg, panelSite.lonDegEast)}>Centre on site</Chip>
               <Chip
                 onClick={() => {
@@ -304,7 +308,12 @@ export function MoonView({
               <button type="button" className="mv-nav" disabled title="Planned (T4.4)">
                 System
               </button>
-              <button type="button" className="mv-nav" disabled title="Planned (T4.2)">
+              <button
+                type="button"
+                className="mv-nav"
+                disabled={!onOpenSiteSky || !sites?.length}
+                onClick={onOpenSiteSky}
+              >
                 Site Sky
               </button>
             </div>

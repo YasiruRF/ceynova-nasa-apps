@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MARGIN_DEG } from './core/config';
 import { createClock } from './core/clock';
-import type { Site } from './core/types';
+import type { HorizonProfile, Site } from './core/types';
 import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
+import { fetchHorizon } from './data/horizon';
 import { fetchSites } from './data/sites';
 import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
+import { SiteView } from './ui/SiteView/SiteView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
 import { Timeline } from './ui/Timeline/Timeline';
 import type { TimelineData } from './ui/Timeline/timeline';
@@ -30,12 +32,41 @@ export function App() {
   const [dataError, setDataError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [entered, setEntered] = useState(false);
+  const [scale, setScale] = useState<'moon' | 'site'>('moon');
+  const [horizon, setHorizon] = useState<HorizonProfile | null>(null);
+  const [horizonLoading, setHorizonLoading] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
   const [timelineTableOpen, setTimelineTableOpen] = useState(false);
 
   // "Step to next event" needs a site. Until T2.3 and T2.4 land it runs on the mock
   // science layer (T3.0) and the controls show the Mock data badge.
   const selected = sites?.find((s) => s.id === selectedId) ?? null;
+  const activeSite = selected ?? sites?.[0] ?? null;
+
+  useEffect(() => {
+    if (scale !== 'site' || !activeSite) return;
+    if (activeSite.tier === 'geometric') {
+      setHorizon(null);
+      setHorizonLoading(false);
+      return;
+    }
+    let alive = true;
+    setHorizonLoading(true);
+    fetchHorizon(import.meta.env.BASE_URL, activeSite.id, 'medium')
+      .then((profile) => {
+        if (!alive) return;
+        setHorizon(profile);
+        setHorizonLoading(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setHorizon(null);
+        setHorizonLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [scale, activeSite]);
   useEffect(() => {
     clock.setEventFinder(
       selected
@@ -89,6 +120,30 @@ export function App() {
     };
   }, [selected]);
 
+  const openSiteSky = () => {
+    if (!selectedId && sites?.[0]) setSelectedId(sites[0].id);
+    setScale('site');
+  };
+
+  if (scale === 'site' && activeSite) {
+    return (
+      <SiteView
+        clock={clock}
+        site={activeSite}
+        horizon={horizon}
+        horizonLoading={horizonLoading}
+        ephemerisReady={ephemerisReady}
+        dataError={dataError}
+        onBackToMoon={() => setScale('moon')}
+        showTimeline={showTimeline}
+        onToggleTimeline={() => setShowTimeline((v) => !v)}
+      >
+        <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
+        <TimeControls clock={clock} eventsAreMock />
+      </SiteView>
+    );
+  }
+
   return (
       <MoonView
         clock={clock}
@@ -102,6 +157,7 @@ export function App() {
         showTimeline={showTimeline}
         onToggleTimeline={() => setShowTimeline((v) => !v)}
         timelineTableOpen={timelineTableOpen}
+        onOpenSiteSky={openSiteSky}
       >
         <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
         <TimeControls clock={clock} eventsAreMock />
