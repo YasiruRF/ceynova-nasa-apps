@@ -1,0 +1,99 @@
+/* CeyNova design tokens (docs/Design_Language.md, docs/Part07_Visualisations.md) */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+  src: url('/fonts/inter/inter-latin-200-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/inter/inter-latin-300-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter/inter-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/inter/inter-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+}
+
+:root {
+  /* Core Praxis palette */
+  --bg: #000000;
+  --surface: #0a0a0c;
+  --surface-elevated: #141418;
+  --border: rgba(255, 255, 255, 0.16);
+  --accent-red: #c1121f;
+
+  /* Visible white levels (Design_Language.md §2: >= 62% for readable text, >= 78% for data) */
+  --text-primary: #ffffff;
+  --text-secondary: #b8b8bd;
+  --text-data: rgba(255, 255, 255, 0.84);
+  --text-hud: rgba(255, 255, 255, 0.66);
+  --text-decorative: rgba(255, 255, 255, 0.30);
+
+  /* Data palette (Part07_Visualisations.md; separate from --accent-red) */
+  --data-sun: #f59e0b;
+  --data-earth: #38bdf8;
+  --data-both: #ffffff;
+  --data-blocked: #3a3a40;
+
+  /* Typography */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --text-wordmark: clamp(26px, 4.2vw, 76px);
+  --text-xl: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-md: 0.9375rem;
+  --text-sm: 0.8125rem;
+  --text-xs: 0.75rem;
+
+  --tracking-wordmark: 0.56em;
+  --tracking-hud: 0.28em;
+
+  /* Motion */
+  --ease-praxis: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
