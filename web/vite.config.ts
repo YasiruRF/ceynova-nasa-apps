@@ -9,6 +9,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
  */
 function ephemerisFiles(): Plugin {
   const dir = resolve(__dirname, '../data/ephemeris');
+  // The site catalogue (CONTRACTS section 3) is served the same way, at <base>sites.json (T4.3).
+  const sitesFile = resolve(__dirname, '../data/sites.json');
   const files = () => (existsSync(dir) ? readdirSync(dir).filter((f) => /^\d{4}\.bin$/.test(f)) : []);
   let base = '/';
   return {
@@ -18,6 +20,11 @@ function ephemerisFiles(): Plugin {
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] === `${base}sites.json` && existsSync(sitesFile)) {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(readFileSync(sitesFile));
+          return;
+        }
         const m = req.url?.split('?')[0].match(/^(.*)ephemeris\/(\d{4})\.bin$/);
         if (!m || m[1] !== base) return next();
         const file = resolve(dir, `${m[2]}.bin`);
@@ -31,6 +38,9 @@ function ephemerisFiles(): Plugin {
       });
     },
     generateBundle() {
+      if (existsSync(sitesFile)) {
+        this.emitFile({ type: 'asset', fileName: 'sites.json', source: readFileSync(sitesFile) });
+      }
       for (const f of files()) {
         this.emitFile({ type: 'asset', fileName: `ephemeris/${f}`, source: readFileSync(resolve(dir, f)) });
       }
