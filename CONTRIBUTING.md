@@ -44,6 +44,7 @@ Three things are kept current as you work.
 | Per-commit log | `python tools/update_task.py <ID> --log-only --note "what this commit did"` | Every commit. The log line goes in the same commit (`git add docs/progress/<ID>.md`). |
 | Status in `docs/CeyNova_Tasks.xlsx` | `python tools/update_task.py <ID> --status "<status>" --note "..."` | When you start (`In progress`), when blocked (`Blocked`), when you open the PR (`In review`). The team lead sets `Done` on merge. |
 | `docs/PHASES.md` and the spec files | Edit the text by hand, in a commit with the prefix `docs:` | Only when scope or a decision actually changes. Tell the team lead. |
+| Team progress page `web/public/progress.html` | `python tools/build_progress.py --out web/public/progress.html` | In any pull request that changes the tracker or `data/sites.json`, after your last status update. A test warns if it is out of date. |
 
 Why the script and a text log: the spreadsheet is a binary file, and four people editing it on different branches cannot be merged automatically. The script changes one row only. The per-task text log never conflicts. If the spreadsheet conflicts when you update your branch, take `main`'s copy and re-run your update commands.
 
