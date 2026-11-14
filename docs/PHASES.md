@@ -473,6 +473,22 @@ Find sites, challenges, explainers, power panel, permalinks, offline, remaining 
 - **Deliverable:** pipeline/tools/prewarm and a test log.
 - **Done when:** With the backend stopped the app shows a geometric result labelled as such.
 
+### T5.10 — Lunar feature labels and Moon Kit textures
+
+**Owner:** P4 · **Depends on:** T4.3 · Optional · **Specs:** Part01; Part02; Data_Source
+
+- **Do:** Downscale NASA CGI Moon Kit colour and elevation textures for offline WebGL2 Moon-scale rendering (resolving the T4.3 texture source open item) and convert a curated subset of USGS / IAU lunar feature names to lightweight GeoJSON for crater and region labels, kept strictly separate from spacecraft landing-site records.
+- **Deliverable:** Offline Moon textures in web/public/ and feature GeoJSON in web/src/data/, integrated into gl/scenes/moon.ts.
+- **Done when:** Textures load offline within the bundle budget with NASA SVS credit noted, and feature labels render without overlapping or being confused with landing sites.
+
+### T5.11 — Non-polar terrain horizons with SLDEM2015
+
+**Owner:** P4 · **Depends on:** T1.5; T5.5 · Cut order: 2 · **Specs:** Part03; CONTRACTS section 4; Data_Source
+
+- **Do:** Download or extract SLDEM2015 (60°S–60°N, ~60 m/pixel) patches for non-polar sites (Apollo 11, 15, 17 and Chang'e-4) and run them through pipeline/horizon/horizon.py so non-polar sites are not limited to geometric horizons.
+- **Deliverable:** Non-polar horizon files in data/horizon/ and a short validation note.
+- **Done when:** Horizon files pass CONTRACTS section 4 checks and carry their 60 m SLDEM2015 tier and source label.
+
 
 ## Phase 6 — Validation and freeze
 
@@ -593,7 +609,7 @@ These are not decided or not confirmed. Resolve them in the task named, and writ
 | LT+S correction in a rotating frame | **Settled in T1.2:** spkezr straight into MOON_ME with LT+S matches Horizons to 0.000021 degrees; see pipeline/reports/first_result.md. CONTRACTS section 2 still carries the old unverified note (owner to update). | T1.2 |
 | Horizons query syntax for a lunar site | **Confirmed in T1.2** (coord@301, GEODETIC, SITE_COORD east lon, lat, alt km, QUANTITIES 4,13,20). | T1.2 |
 | DEM height reference | Confirm DEM heights are metres above the 1737.4 km sphere. | T1.5 |
-| Moon texture source | LROC WAC colour mosaic or SLDEM2015. Size and licence not inspected. | T4.3 |
+| Moon texture source | NASA CGI Moon Kit selected as offline texture source (see T5.10); size and licence to be noted on integration. | T4.3; T5.10 |
 | Moon Trek tile or download service | Page content could not be retrieved. | T4.3 |
 | 75 degree south 30 m DEM for IM-1 | Suitability and size unknown. | T5.8 |
 | Lander class values | Heights and areas must be sourced or labelled example. | T1.8 |
