@@ -492,7 +492,7 @@ export function MoonView({
           Moon imagery: NASA Scientific Visualization Studio, CGI Moon Kit (LROC, LOLA). Lighting is illustrative.
         </p>
 
-        {entered && panelItems.length > 0 && (
+        {entered && (
           <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
 
