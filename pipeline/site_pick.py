@@ -103,3 +103,41 @@ def radial_profile(z: np.ndarray, x0: float, y0: float, res_m: float, cx: float,
         if sel.any():
             out.append({"r0_km": r0 / 1000.0, "r1_km": (r0 + ring_m) / 1000.0, "mean_m": float(zb[sel].mean()), "max_m": float(zb[sel].max()), "cells": int(sel.sum())})
     return out
+
+
+def pick_summit(z: np.ndarray, x0: float, y0: float, res_m: float, smooth_px: int = 21, edge_margin_m: float = 500.0) -> dict:
+    """Representative point for a peak or massif: the highest smoothed cell at least `edge_margin_m` inside the tile (T1.4).
+
+    The rule is fixed in advance and uses only the elevation data. The distance from the chosen cell to the nearest
+    tile edge is reported, so a ridge that runs off the tile (the highest cell then sits at the margin) is visible
+    instead of being hidden. This is a representative point, not a landing recommendation: the highest ground says
+    nothing about slopes or hazards.
+    """
+    if not np.isfinite(z).all():
+        raise ValueError("the tile has missing values; handle them before picking a point")
+    half = smooth_px // 2
+    zs = box_mean(z, smooth_px)
+    rows = np.arange(zs.shape[0]) + half
+    cols = np.arange(zs.shape[1]) + half
+    xs = x0 + (cols + 0.5) * res_m
+    ys = y0 - (rows + 0.5) * res_m
+    gx, gy = np.meshgrid(xs, ys)
+    x_max, y_min = x0 + z.shape[1] * res_m, y0 - z.shape[0] * res_m
+    edge = np.minimum.reduce([gx - x0, x_max - gx, y0 - gy, gy - y_min])
+    allowed = edge >= edge_margin_m
+    if not allowed.any():
+        raise ValueError("the edge margin leaves no cells")
+    masked = np.where(allowed, zs, -np.inf)
+    i, j = np.unravel_index(int(np.argmax(masked)), masked.shape)
+    row, col = int(rows[i]), int(cols[j])
+    return {
+        "row": row,
+        "col": col,
+        "x_m": float(xs[j]),
+        "y_m": float(ys[i]),
+        "elev_pixel_m": float(z[row, col]),
+        "elev_smoothed_m": float(zs[i, j]),
+        "distance_to_tile_edge_m": float(edge[i, j]),
+        "tile_max_smoothed_m": float(zs.max()),
+        "params": {"smooth_px": smooth_px, "edge_margin_m": edge_margin_m},
+    }
