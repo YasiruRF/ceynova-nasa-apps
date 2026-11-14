@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CeyNova — Shader lab</title>
+  </head>
+  <body>
+    <canvas id="lab-canvas" aria-label="Shader lab WebGL2 canvas"></canvas>
+    <div id="lab-notice" role="status" hidden></div>
+    <header class="lab-title">
+      <span class="lab-tick"></span>
+      <h1>Shader lab</h1>
+      <p class="lab-mock">Mock inputs · not NASA ephemeris data</p>
+      <p id="lab-scale">True scale · 1 unit = 1 Moon radius (1737.4 km)</p>
+    </header>
+    <aside class="lab-meta" id="lab-meta"></aside>
+    <nav class="lab-controls" aria-label="Lab controls">
+      <div class="lab-row" id="lab-views"></div>
+      <label class="lab-row">Sun direction <input id="lab-sun" type="range" min="0" max="360" step="1" /></label>
+      <label class="lab-row">Exposure <input id="lab-exposure" type="range" min="-7" max="3" step="0.05" /></label>
+      <div class="lab-row">
+        <label><input id="lab-bloom" type="checkbox" checked /> Bloom</label>
+        <label><input id="lab-grain" type="checkbox" checked /> Grain</label>
+        <label><input id="lab-motion" type="checkbox" checked /> Ambient motion</label>
+      </div>
+    </nav>
+    <footer class="lab-credits">
+      Textures: NASA SVS CGI Moon Kit (LRO LROC and LOLA) · NASA Blue Marble Next Generation · NASA Black Marble 2016.
+      Clouds, Sun surface, corona and atmosphere are illustrative.
+    </footer>
+    <script type="module" src="/src/gl/lab/main.ts"></script>
+  </body>
+</html>
