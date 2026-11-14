@@ -156,6 +156,10 @@ export class BodyRenderer {
     await Promise.all(jobs);
   }
 
+  getTextures(): Readonly<BodyTextures> {
+    return this.textures;
+  }
+
   /** Draws every body that is on screen. `only` limits drawing to some bodies. */
   draw(cam: Camera, inputs: FrameInputs, width: number, height: number, only?: BodyKind[]): void {
     const gl = this.gl;

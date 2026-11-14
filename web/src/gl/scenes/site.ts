@@ -251,7 +251,7 @@ export class SiteScene {
       const format = pickHdrFormat(ctx.extensions, opts.forceLdr === true);
       const bodies = new BodyRenderer(ctx.gl, { ldr: format === 'rgba8', tier: opts.tier });
       const post = new PostChain(ctx.gl, format);
-      const siteProgram = createProgram(ctx.gl, FULLSCREEN_VERT, SITE_FRAG);
+      const siteProgram = createProgram(ctx.gl, FULLSCREEN_VERT, SITE_FRAG, format === 'rgba8' ? ['LDR'] : []);
       const horizonTex = createHorizonTexture(ctx.gl);
       return { scene: new SiteScene(ctx.gl, canvas, bodies, post, siteProgram, horizonTex, opts) };
     } catch (err) {
@@ -418,14 +418,26 @@ export class SiteScene {
     gl.uniform3f(p.loc('uSiteUp'), this.frameSpec.up[0], this.frameSpec.up[1], this.frameSpec.up[2]);
     gl.uniform3f(p.loc('uSiteEast'), this.frameSpec.east[0], this.frameSpec.east[1], this.frameSpec.east[2]);
     gl.uniform3f(p.loc('uSiteNorth'), this.frameSpec.north[0], this.frameSpec.north[1], this.frameSpec.north[2]);
+    const sunDir = this.frame?.sunDir ?? [1, 0, 0];
+    const earthPosKm = this.frame?.earthPosKm ?? [384400, 0, 0];
+    gl.uniform3f(p.loc('uSunDir'), sunDir[0], sunDir[1], sunDir[2]);
+    gl.uniform3f(p.loc('uEarthPosKm'), earthPosKm[0], earthPosKm[1], earthPosKm[2]);
     gl.uniform1f(p.loc('uMarginDeg'), this.marginDeg);
     gl.uniform1f(p.loc('uTimeS'), this.frame?.timeS ?? 0);
 
+    const tex = this.bodies.getTextures();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.horizonTex);
     gl.uniform1i(p.loc('uHorizon'), 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, tex.moonColor);
+    gl.uniform1i(p.loc('uAlbedo'), 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, tex.moonSlope);
+    gl.uniform1i(p.loc('uSlope'), 2);
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE0);
     gl.disable(gl.BLEND);
   }
 
