@@ -51,7 +51,7 @@ def sky_of(r_body_km: np.ndarray, lat_deg: float, lon_deg_east: float, height_m:
 def body_vector_moon_me(body: str, et: float, abcorr: str = "LT+S") -> np.ndarray:
     """Moon centre to body, MOON_ME, km. SPICE must be loaded (spiceypy.furnsh("pipeline/meta.tm")).
 
-    With abcorr "LT+S" SPICE gives the same answer as Horizons to about 1e-5 degrees (T1.2): the
+    With abcorr "LT+S" SPICE agrees with Horizons to 0.000021 degrees at one point and two times (T1.2): the
     MOON_ME rotation is applied at the observer's epoch. Rotating at the light-time-corrected epoch
     instead is wrong by up to 0.075 degrees for the Sun.
     """
