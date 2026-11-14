@@ -279,11 +279,11 @@
   position: absolute;
   top: 20px;
   left: 24px;
-  max-width: calc(100vw - 320px);
+  max-width: calc(100vw - 290px);
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 10px;
   padding: 6px 12px;
   background: rgba(10, 10, 12, 0.74);
   border: 1px solid var(--border);
@@ -315,22 +315,29 @@
   height: 16px;
   background: var(--border);
 }
+/* One line on desktop (Design_Language): the brand word gives way first. */
+@media (max-width: 1180px) {
+  .mv-header__name {
+    display: none;
+  }
+}
 .mv-header__group {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
 }
 .mv-nav {
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
   text-transform: uppercase;
   cursor: pointer;
   transition:

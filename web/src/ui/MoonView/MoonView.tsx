@@ -356,7 +356,7 @@ export function MoonView({
           <nav className="mv-header" aria-label="Systems and panels">
             <span className="mv-header__brand">
               <span className="mv-header__dot" aria-hidden="true" />
-              CeyNova
+              <span className="mv-header__name">CeyNova</span>
             </span>
             <div className="mv-header__group" role="group" aria-label="3D scales">
               <button type="button" className="mv-nav" aria-current="page">
