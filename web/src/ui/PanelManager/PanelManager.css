@@ -1,0 +1,161 @@
+/* CeyNova floating panel manager and <= 640 px bottom sheet (T3.2).
+   Only tokens from ../tokens.css; text colours use --text-* >= 62% white. */
+
+.cn-panel-layer {
+  position: fixed;
+  inset: 0 0 var(--cn-reserved-bottom, 0px) 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.cn-floating-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(320px, calc(100vw - 16px));
+  max-height: calc(100dvh - var(--cn-reserved-bottom, 0px) - 16px);
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.cn-floating-panel[data-dragging='true'] {
+  border-color: var(--text-hud);
+}
+
+.cn-floating-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 4px 0 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cn-floating-panel[data-collapsed='true'] .cn-floating-panel__header {
+  border-bottom-color: transparent;
+}
+
+.cn-floating-panel__header:active {
+  cursor: grabbing;
+}
+
+.cn-floating-panel__title {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-hud);
+  color: var(--text-hud);
+  margin: 0;
+  font-weight: 400;
+}
+
+.cn-floating-panel__body {
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.cn-floating-panel[data-collapsed='true'] .cn-floating-panel__body {
+  display: none;
+}
+
+/* Mobile bottom sheet (<= 640 px): sits cleanly above the scrubber safe zone. */
+.cn-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--cn-reserved-bottom, 0px);
+  z-index: 30;
+  pointer-events: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  display: flex;
+  flex-direction: column;
+}
+
+.cn-sheet__bar {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cn-sheet[data-open='false'] .cn-sheet__bar {
+  border-bottom-color: transparent;
+}
+
+.cn-sheet__tabs {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cn-sheet__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.cn-sheet__tab {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-hud);
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cn-sheet__tab[aria-selected='true'] {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+}
+
+.cn-sheet__tab:focus-visible,
+.cn-sheet__toggle:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -2px;
+}
+
+.cn-sheet__toggle {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.cn-sheet__body {
+  padding: 16px;
+  max-height: min(46dvh, calc(100dvh - var(--cn-reserved-bottom, 0px) - 56px));
+  overflow-y: auto;
+}
+
+.cn-sheet[data-open='false'] .cn-sheet__body {
+  display: none;
+}
