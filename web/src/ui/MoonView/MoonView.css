@@ -1,0 +1,446 @@
+/* Moon-scale view (T4.3). Layout follows Design_Language section 1: full-bleed canvas,
+   title block bottom-left, meta top-right, hint bottom-centre. Red is not used here. */
+
+.mv {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.mv-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 1.6s var(--ease-praxis);
+}
+.mv-canvas:active {
+  cursor: grabbing;
+}
+.mv[data-ready='true'] .mv-canvas {
+  opacity: 1;
+}
+
+/* Loading word: black screen, one mono word, slow fade. */
+.mv-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  color: var(--text-hud);
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+}
+.mv[data-ready='true'] .mv-loading {
+  opacity: 0;
+}
+
+/* ---- pins ---- */
+.mv-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease 1.4s;
+}
+.mv[data-ready='true'] .mv-pins {
+  opacity: 1;
+}
+
+.mv-pin {
+  position: absolute;
+  left: -22px;
+  top: -22px;
+  width: 44px; /* touch target */
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+}
+.mv-pin[data-hidden='true'] {
+  visibility: hidden;
+}
+
+.mv-pin__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  border: 2px solid var(--text-primary);
+  background: rgba(0, 0, 0, 0.55);
+  transition: transform 0.5s var(--ease-praxis);
+}
+/* Tier by ring style as well as text, never by colour alone. */
+.mv-pin[data-tier='geometric'] .mv-pin__ring {
+  border-style: dashed;
+}
+.mv-pin__ring::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.mv-pin:hover .mv-pin__ring,
+.mv-pin:focus-visible .mv-pin__ring,
+.mv-pin[data-selected='true'] .mv-pin__ring {
+  transform: scale(1.45);
+}
+.mv-pin[data-selected='true'] .mv-pin__ring::after {
+  opacity: 1;
+}
+.mv-pin:focus-visible {
+  outline: none;
+}
+.mv-pin:focus-visible .mv-pin__ring {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
+}
+.mv-pin[data-selected='true']::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  border: 1px solid var(--text-primary);
+  animation: mv-pulse 2.4s var(--ease-praxis) infinite;
+}
+@keyframes mv-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(4.2);
+    opacity: 0;
+  }
+}
+
+.mv-pin__label {
+  position: absolute;
+  left: 36px;
+  top: 50%;
+  transform: translate(-6px, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  white-space: nowrap;
+  text-align: left;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.62);
+  border-left: 1px solid var(--border);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.4s ease,
+    transform 0.6s var(--ease-praxis);
+}
+.mv-pin[data-label='true'] .mv-pin__label,
+.mv-pin:hover .mv-pin__label,
+.mv-pin:focus-visible .mv-pin__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+.mv-pin:hover,
+.mv-pin:focus-visible,
+.mv-pin[data-selected='true'] {
+  z-index: 2;
+}
+.mv-pin__name {
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  color: var(--text-data);
+}
+.mv-pin__tier {
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  color: var(--text-hud);
+}
+
+/* ---- chrome ---- */
+.mv-chrome {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+.mv[data-chrome='false'] .mv-chrome {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.mv-title {
+  position: absolute;
+  left: 5.2%;
+  bottom: 9%;
+}
+.mv-title__tick {
+  display: block;
+  width: 66px;
+  height: 5px;
+  margin-bottom: 22px;
+  background: var(--text-primary);
+  transform-origin: left;
+  animation: mv-tick 1.1s var(--ease-praxis) both;
+}
+.mv-title__mark {
+  margin: 0;
+  font-weight: 200;
+  font-size: var(--text-wordmark);
+  letter-spacing: var(--tracking-wordmark);
+  text-transform: uppercase;
+  line-height: 1;
+  animation: mv-reveal 1.8s var(--ease-praxis) 0.3s both;
+}
+.mv-title__sub {
+  margin: 16px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  color: var(--text-hud);
+  animation: mv-reveal 1.8s var(--ease-praxis) 1.3s both;
+}
+@keyframes mv-tick {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes mv-reveal {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    letter-spacing: 0.9em;
+  }
+}
+
+.mv-meta {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  text-align: right;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  animation: mv-reveal-soft 1.6s var(--ease-praxis) 1.6s both;
+}
+.mv-meta dt {
+  font-size: 0.625rem;
+  letter-spacing: var(--tracking-hud);
+  color: var(--text-hud);
+}
+.mv-meta dt .cn-tag {
+  margin-left: 6px;
+  letter-spacing: 0.12em;
+}
+.mv-meta dd {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  color: var(--text-data);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+
+.mv-hint,
+.mv-credit {
+  position: absolute;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  color: var(--text-hud);
+  text-shadow: 0 0 6px #000, 0 0 2px #000; /* stays readable over the lit Moon */
+  animation: mv-reveal-soft 1.6s var(--ease-praxis) 2.2s both;
+}
+.mv-hint {
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  letter-spacing: var(--tracking-hud);
+  white-space: nowrap;
+}
+.mv-credit {
+  right: 28px;
+  bottom: 22px;
+  max-width: 300px;
+  text-align: right;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+}
+@keyframes mv-reveal-soft {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+/* ---- selected site card ---- */
+.mv-card {
+  position: absolute;
+  top: 190px;
+  right: 28px;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 300px);
+  overflow: auto;
+  pointer-events: auto;
+  animation: mv-card-in 0.9s var(--ease-praxis) both;
+}
+@keyframes mv-card-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateX(18px);
+  }
+}
+.mv-card__chips,
+.mv-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mv-card__grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 14px 0;
+  font-size: var(--text-sm);
+}
+.mv-card__grid dt {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+  padding-top: 2px;
+}
+.mv-card__grid dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  color: var(--text-data);
+  font-variant-numeric: tabular-nums;
+}
+.mv-card__source {
+  overflow-wrap: anywhere;
+  font-size: var(--text-xs);
+}
+.mv-card__note {
+  margin: 0 0 14px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+.mv-card__note summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+}
+
+.mv-notice {
+  padding: 24px;
+  max-width: 480px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-data);
+}
+.mv-notice__title {
+  color: var(--text-primary);
+  margin: 0 0 8px;
+}
+
+/* Phones: meta shrinks, hint and credit give way, the card becomes a bottom sheet. */
+@media (max-width: 640px) {
+  .mv-title {
+    left: 20px;
+    bottom: auto;
+    top: 20px;
+  }
+  .mv-title__tick {
+    width: 40px;
+    height: 3px;
+    margin-bottom: 12px;
+  }
+  .mv-title__mark {
+    font-size: 20px;
+    letter-spacing: 0.4em;
+  }
+  .mv-title__sub {
+    display: none;
+  }
+  .mv-meta {
+    top: 20px;
+    right: 16px;
+    gap: 6px;
+  }
+  .mv-meta div:nth-child(n + 2) {
+    display: none;
+  }
+  .mv-hint {
+    display: none;
+  }
+  .mv-credit {
+    left: 16px;
+    right: 16px;
+    bottom: 10px;
+    max-width: none;
+    text-align: left;
+  }
+  .mv-card {
+    top: auto;
+    right: 0;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 52vh;
+    animation-name: mv-sheet-in;
+  }
+  @keyframes mv-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv *,
+  .mv *::before {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
+  }
+}
