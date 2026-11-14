@@ -29,6 +29,8 @@ export function App() {
   const [ephemerisReady, setEphemerisReady] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [entered, setEntered] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(false);
 
   // "Step to next event" needs a site. Until T2.3 and T2.4 land it runs on the mock
   // science layer (T3.0) and the controls show the Mock data badge.
@@ -87,17 +89,20 @@ export function App() {
   }, [selected]);
 
   return (
-    <MoonView
-      clock={clock}
-      sites={sites}
-      ephemerisReady={ephemerisReady}
-      dataError={dataError}
-      selectedId={selectedId}
-      onSelect={setSelectedId}
-    >
-      <TimeControls clock={clock} eventsAreMock>
-        <Timeline clock={clock} data={timeline} mock />
-      </TimeControls>
-    </MoonView>
+      <MoonView
+        clock={clock}
+        sites={sites}
+        ephemerisReady={ephemerisReady}
+        dataError={dataError}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        entered={entered}
+        onEnter={() => setEntered(true)}
+        showTimeline={showTimeline}
+        onToggleTimeline={() => setShowTimeline((v) => !v)}
+      >
+        <Timeline clock={clock} data={timeline} mock open={showTimeline} />
+        <TimeControls clock={clock} eventsAreMock />
+      </MoonView>
   );
 }

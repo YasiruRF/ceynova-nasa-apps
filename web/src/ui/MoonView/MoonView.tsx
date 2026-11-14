@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { sampleAt } from '../../core/ephemeris';
 import type { Site } from '../../core/types';
@@ -9,7 +9,8 @@ import {
   placePins,
   visibleLabels,
 } from '../../gl/scenes/moon';
-import { Chip, Panel, SourceTag } from '../components';
+import { Chip, SourceTag } from '../components';
+import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
 import {
   TIER_LABEL,
@@ -32,16 +33,45 @@ export interface MoonViewProps {
   dataError: string | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** False on the initial landing screen (hides pins, time readout, and panels). */
+  entered?: boolean;
+  /** Called when the user clicks the landing Enter button. */
+  onEnter?: () => void;
+  /** Whether the timeline strip in the bottom dock is expanded. */
+  showTimeline?: boolean;
+  /** Toggle the timeline strip in the bottom dock. */
+  onToggleTimeline?: () => void;
   /** Extra interface drawn over the scene (time controls and later panels). */
   children?: ReactNode;
 }
+
+const PANEL_CONFIGS = [
+  {
+    id: 'site',
+    title: 'Selected site',
+    defaultPosition: { x: 24, y: 76 },
+    size: { width: 310, height: 320 },
+  },
+] as const;
 
 /**
  * Moon-scale view (T4.3): the lit Moon, a pin for every catalogue site with its tier
  * badge, and a card for the selected site. Per-frame work (pin positions, clock text)
  * is written straight to the DOM; React state holds only the selection.
  */
-export function MoonView({ clock, sites, ephemerisReady, dataError, selectedId, onSelect, children }: MoonViewProps) {
+export function MoonView({
+  clock,
+  sites,
+  ephemerisReady,
+  dataError,
+  selectedId,
+  onSelect,
+  entered = true,
+  onEnter,
+  showTimeline = false,
+  onToggleTimeline,
+  children,
+}: MoonViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<MoonScene | null>(null);
   const pinEls = useRef(new Map<string, HTMLButtonElement>());
@@ -122,7 +152,7 @@ export function MoonView({ clock, sites, ephemerisReady, dataError, selectedId, 
   // Pins are laid out by the scene's frame callback, so ask for a frame when they change.
   useEffect(() => {
     sceneRef.current?.invalidate();
-  }, [sites, selectedId, chrome]);
+  }, [sites, selectedId, chrome, entered]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -140,7 +170,65 @@ export function MoonView({ clock, sites, ephemerisReady, dataError, selectedId, 
   };
 
   const ready = texturesReady && ephemerisReady && sites !== null;
-  const tag = selected ? coordSourceTag(selected) : null;
+  const [displayedSite, setDisplayedSite] = useState<Site | null>(selected);
+  useEffect(() => {
+    if (selected) setDisplayedSite(selected);
+  }, [selected]);
+
+  const panelSite = selected ?? displayedSite;
+  const tag = panelSite ? coordSourceTag(panelSite) : null;
+
+  const panelManager = usePanelManager({
+    panels: PANEL_CONFIGS,
+    reservedBottom: 148,
+  });
+
+  const panelItems = useMemo<PanelItem[]>(() => {
+    if (!panelSite) return [];
+    return [
+      {
+        id: 'site',
+        content: (
+          <div className="mv-card__body">
+            <p className="mv-card__name">{panelSite.name}</p>
+            <div className="mv-card__chips">
+              <Chip>{TIER_LABEL[panelSite.tier]}</Chip>
+              {!panelSite.verified && <Chip>Coordinates not yet double-checked</Chip>}
+            </div>
+            <dl className="mv-card__grid">
+              <dt>Latitude</dt>
+              <dd>{formatLat(panelSite.latDeg)}</dd>
+              <dt>East longitude</dt>
+              <dd>{formatLonEast(panelSite.lonDegEast)}</dd>
+              <dt>Point</dt>
+              <dd>
+                {coordKindLabel(panelSite.coordKind)} {tag && <SourceTag source={tag} />}
+              </dd>
+              <dt>Source</dt>
+              <dd className="mv-card__source">{panelSite.coordSource}</dd>
+            </dl>
+            {panelSite.coordNote && (
+              <details className="mv-card__note">
+                <summary>How this point was chosen</summary>
+                <p>{panelSite.coordNote}</p>
+              </details>
+            )}
+            <div className="mv-card__actions">
+              <Chip onClick={() => sceneRef.current?.flyTo(panelSite.latDeg, panelSite.lonDegEast)}>Centre on site</Chip>
+              <Chip
+                onClick={() => {
+                  onSelect(null);
+                  sceneRef.current?.resetView();
+                }}
+              >
+                Reset view
+              </Chip>
+            </div>
+          </div>
+        ),
+      },
+    ];
+  }, [panelSite, tag, onSelect]);
 
   if (glError) {
     return (
@@ -154,15 +242,16 @@ export function MoonView({ clock, sites, ephemerisReady, dataError, selectedId, 
   }
 
   return (
-    <main className="mv" data-ready={ready} data-chrome={chrome}>
+    <main className="mv" data-ready={ready} data-chrome={chrome} data-entered={entered}>
       <canvas ref={canvasRef} className="mv-canvas" aria-label="The Moon with landing-site pins. Drag to orbit." />
 
-      <div className="mv-pins">
+      <div className="mv-pins" aria-hidden={!entered}>
         {(sites ?? []).map((s) => (
           <button
             key={s.id}
             type="button"
             className="mv-pin"
+            tabIndex={entered ? 0 : -1}
             data-tier={s.tier === 'geometric' ? 'geometric' : 'terrain'}
             data-selected={s.id === selectedId}
             data-hidden="true"
@@ -188,80 +277,98 @@ export function MoonView({ clock, sites, ephemerisReady, dataError, selectedId, 
       </div>
 
       <div className="mv-chrome">
-        <header className="mv-title">
+        <header className="mv-title" aria-hidden={entered}>
           <span className="mv-title__tick" aria-hidden="true" />
           <h1 className="mv-title__mark">CeyNova</h1>
           <p className="mv-title__sub">Lunar Landing Site Navigator</p>
+          {onEnter && (
+            <button type="button" className="mv-enter" tabIndex={entered ? -1 : 0} onClick={onEnter}>
+              Enter
+            </button>
+          )}
         </header>
 
-        <dl className="mv-meta">
-          <div>
-            <dt>Time</dt>
-            <dd>
-              <span ref={timeEl}>—</span>
-            </dd>
-          </div>
-          <div>
-            <dt>
-              Sub-solar point <SourceTag source="derived" />
-            </dt>
-            <dd>
-              <span ref={sunEl}>—</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Scale</dt>
-            <dd>Moon scale</dd>
-          </div>
-        </dl>
+        {entered && (
+          <nav className="mv-header" aria-label="Systems and panels">
+            <span className="mv-header__brand">
+              <span className="mv-header__dot" aria-hidden="true" />
+              CeyNova
+            </span>
+            <div className="mv-header__group" role="group" aria-label="3D scales">
+              <button type="button" className="mv-nav" aria-current="page">
+                Moon
+              </button>
+              <button type="button" className="mv-nav" disabled title="Planned (T4.4)">
+                System
+              </button>
+              <button type="button" className="mv-nav" disabled title="Planned (T4.2)">
+                Site Sky
+              </button>
+            </div>
+            <span className="mv-header__sep" aria-hidden="true" />
+            <div className="mv-header__group" role="group" aria-label="Workspace panels">
+              {onToggleTimeline && (
+                <button
+                  type="button"
+                  className="mv-nav"
+                  aria-pressed={showTimeline}
+                  onClick={onToggleTimeline}
+                >
+                  Timeline
+                </button>
+              )}
+              <button type="button" className="mv-nav" disabled title="Planned (T3.7)">
+                Compare
+              </button>
+              <button type="button" className="mv-nav" disabled title="Planned (T5.1)">
+                Find Sites
+              </button>
+              <button type="button" className="mv-nav" disabled title="Planned (T5.4)">
+                Power
+              </button>
+              <button type="button" className="mv-nav" disabled title="Planned (T3.10)">
+                Method
+              </button>
+            </div>
+          </nav>
+        )}
 
-        <p className="mv-hint">Drag to orbit · Scroll or pinch to zoom · Select a pin · Space plays or pauses · H hides the interface</p>
+        {entered && (
+          <dl className="mv-meta">
+            <div>
+              <dt>Time</dt>
+              <dd>
+                <span ref={timeEl}>—</span>
+              </dd>
+            </div>
+            <div>
+              <dt>
+                Sub-solar point <SourceTag source="derived" />
+              </dt>
+              <dd>
+                <span ref={sunEl}>—</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Scale</dt>
+              <dd>Moon scale</dd>
+            </div>
+          </dl>
+        )}
+
+        {entered && (
+          <p className="mv-hint">Drag to orbit · Scroll or pinch to zoom · Select a pin · Space plays or pauses · H hides the interface</p>
+        )}
 
         <p className="mv-credit">
           Moon imagery: NASA Scientific Visualization Studio, CGI Moon Kit (LROC, LOLA). Lighting is illustrative.
         </p>
 
-        {selected && (
-          <aside className="mv-card" aria-live="polite">
-            <Panel title={selected.name}>
-              <div className="mv-card__chips">
-                <Chip>{TIER_LABEL[selected.tier]}</Chip>
-                {!selected.verified && <Chip>Coordinates not yet double-checked</Chip>}
-              </div>
-              <dl className="mv-card__grid">
-                <dt>Latitude</dt>
-                <dd>{formatLat(selected.latDeg)}</dd>
-                <dt>East longitude</dt>
-                <dd>{formatLonEast(selected.lonDegEast)}</dd>
-                <dt>Point</dt>
-                <dd>
-                  {coordKindLabel(selected.coordKind)} {tag && <SourceTag source={tag} />}
-                </dd>
-                <dt>Source</dt>
-                <dd className="mv-card__source">{selected.coordSource}</dd>
-              </dl>
-              {selected.coordNote && (
-                <details className="mv-card__note">
-                  <summary>How this point was chosen</summary>
-                  <p>{selected.coordNote}</p>
-                </details>
-              )}
-              <div className="mv-card__actions">
-                <Chip onClick={() => sceneRef.current?.flyTo(selected.latDeg, selected.lonDegEast)}>Centre on site</Chip>
-                <Chip
-                  onClick={() => {
-                    onSelect(null);
-                    sceneRef.current?.resetView();
-                  }}
-                >
-                  Reset view
-                </Chip>
-              </div>
-            </Panel>
-          </aside>
+        {entered && panelItems.length > 0 && (
+          <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected)} />
         )}
 
-        {children}
+        {entered && children}
       </div>
     </main>
   );
