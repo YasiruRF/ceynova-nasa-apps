@@ -57,7 +57,7 @@ float noise2(vec2 p) {
   );
 }
 
-vec3 moonSurface(vec3 rd, float azDeg, float elDeg, float horDeg) {
+vec3 moonSurface(vec3 rd, float elDeg, float horDeg) {
   // Project ray onto the surrounding lunar sphere (up to 150 km range near the skyline).
   float downRad = radians(max(horDeg - elDeg, 0.03));
   float distKm = clamp(0.018 / tan(downRad), 0.018, 150.0);
@@ -67,21 +67,26 @@ vec3 moonSurface(vec3 rd, float azDeg, float elDeg, float horDeg) {
   vec3 hDir = hLen > 1e-6 ? hRaw / hLen : uSiteNorth;
   vec3 n = normalize(uSiteUp + (distKm / MOON_RADIUS_KM) * hDir);
 
+  // Explicit mip level avoids dFdx/dFdy longitude seam and polar artifacts in equirectangular maps.
   vec2 uv = lonLatUv(n);
-  vec3 albedo = texture(uAlbedo, uv).rgb;
+  float lod = clamp(log2(max(distKm * 0.35, 1.0)), 0.0, 5.0);
+  vec3 albedo = textureLod(uAlbedo, uv, lod).rgb;
 
   // Terrain slope from NASA elevation map (same decoding as moon.frag.ts).
-  vec2 s = texture(uSlope, uv).rg * 2.0 - 1.0;
+  vec2 s = textureLod(uSlope, uv, lod).rg * 2.0 - 1.0;
   s = sign(s) * s * s;
   vec3 east = normalize(vec3(-n.y, n.x, 0.0) + vec3(1e-6, 0.0, 0.0));
   vec3 north = cross(n, east);
   vec3 nb = normalize(n - s.x * east - s.y * north);
 
-  // Subtle local regolith micro-relief so near-field ground has crisp lunar texture.
-  vec2 localCoord = vec2(azDeg * 0.6, distKm * 18.0);
-  float grain = (noise2(localCoord * 2.5) - 0.5) * 0.14 + (noise2(localCoord * 11.0) - 0.5) * 0.07;
-  nb = normalize(nb + grain * (east + north));
-  albedo *= 0.92 + 0.16 * noise2(localCoord * 6.0);
+  // Cartesian local regolith micro-relief (avoids polar radial streaks).
+  vec2 groundKm = vec2(dot(hDir, uSiteEast), dot(hDir, uSiteNorth)) * distKm;
+  float detail = (noise2(groundKm * 45.0) - 0.5) * 0.14
+               + (noise2(groundKm * 180.0) - 0.5) * 0.08
+               + (noise2(groundKm * 620.0) - 0.5) * 0.04;
+  float detailFade = 1.0 - smoothstep(4.0, 45.0, distKm);
+  nb = normalize(nb + detail * detailFade * (uSiteEast + uSiteNorth));
+  albedo *= 0.92 + 0.16 * noise2(groundKm * 90.0) * detailFade;
 
   float mu = max(dot(nb, -rd), 0.08);
   float mu0 = max(dot(nb, uSunDir), 0.0);
@@ -97,7 +102,7 @@ vec3 moonSurface(vec3 rd, float azDeg, float elDeg, float horDeg) {
   col += albedo * max(dot(nb, earthDir), 0.0) * earthLit * EARTHSHINE * vec3(0.62, 0.76, 1.0);
 
   // Subtle ambient floor so unlit silhouettes stay distinguishable from pure-black sky.
-  col += albedo * 0.012;
+  col += albedo * 0.014;
   return col;
 }
 
@@ -142,7 +147,7 @@ void main() {
   } else {
     // Opaque lunar surface below horDeg (occludes Sun/Earth discs behind the ridge).
     float terrainCov = smoothstep(horDeg + pxDeg * 0.75, horDeg - pxDeg * 0.75, elDeg);
-    vec3 terrainCol = terrainCov > 0.001 ? moonSurface(rd, azDeg, elDeg, horDeg) : vec3(0.0);
+    vec3 terrainCol = terrainCov > 0.001 ? moonSurface(rd, elDeg, horDeg) : vec3(0.0);
 
     // Subtle 1.2 px skyline crest hairline.
     float crest = smoothstep(pxDeg * 1.4, 0.0, abs(elDeg - horDeg));
