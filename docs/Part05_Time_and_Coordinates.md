@@ -5,7 +5,7 @@ Status: decided by the team lead. Items marked **Unverified** have not been conf
 ## Time coverage
 
 - **Range:** one continuous range from **1969-07-01 UTC** to the end of kernel coverage (**2150-01-21 UTC**, verified in T1.1: the intersection of the planetary and lunar orientation kernels, read with SPICE).
-- **Delivery:** the ephemeris is split into one file per year and loaded on demand (see `Part04_Pipeline.md`). Hosting the whole set is about 76 MB, with the 1969–1989 years adding about 9 MB. A user downloads only the years they view.
+- **Delivery:** the ephemeris is split into one file per year and loaded on demand (see `Part04_Pipeline.md`). Hosting the whole set is about 89 MB (181 yearly files of about 491 KB; an estimate scaled from the file size measured in T1.3), with the 1969–1989 years adding about 10 MB. A user downloads only the years they view.
 - **Outside the range:** the date control is disabled with a message. We never extrapolate.
 - **Before 1972:** UTC was not defined by leap seconds, so SPICE's conversion is approximate by a few seconds. At about 0.5° of sky motion per hour this is well under 0.01°, but it is stated in the documentation.
 - **After the present:** future leap seconds are unknown, so far-future UTC drifts by a few seconds. Also negligible, also stated.
