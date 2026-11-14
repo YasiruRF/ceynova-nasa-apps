@@ -1,6 +1,6 @@
 # Horizon files check (T1.6)
 
-Generated 2026-11-14T09:41:27Z by `python -m pipeline.horizon.files_check`. Do not edit by hand; rerun the script.
+Generated 2026-11-14T17:40:40Z by `python -m pipeline.horizon.files_check`. Do not edit by hand; rerun the script.
 
 Files: `data/horizon/<site>_medium.json`, observer height 2 m (the default from `Part03`, an **assumption** until T1.8 delivers sourced heights), 0.5 degree step, 150 km range, 20 m DEM. Plot: `pipeline/reports/horizon_profiles.svg`.
 
@@ -8,10 +8,10 @@ Files: `data/horizon/<site>_medium.json`, observer height 2 m (the default from 
 
 | File | Latitude | East longitude | Valid azimuths | Horizon min (deg) | max | mean | Largest step between neighbours (deg) | 99th percentile step | Bytes |
 |---|---|---|---|---|---|---|---|---|---|
-| `im2_mons_mouton_medium.json` | -84.7906 | 29.1957 | 720 of 720 | -1.47 | 4.07 | 1.17 | 0.12 | 0.109 | 9,292 |
-| `malapert_massif_medium.json` | -85.98865 | 2.07335 | 720 of 720 | -2.69 | -0.07 | -1.79 | 0.17 | 0.097 | 9,826 |
-| `peak_near_shackleton_medium.json` | -88.80778 | 123.74391 | 720 of 720 | -2.75 | -0.28 | -1.68 | 0.20 | 0.172 | 9,821 |
-| `shackleton_rim_medium.json` | -89.77978 | -156.36202 | 720 of 720 | -2.55 | 1.05 | -1.27 | 0.19 | 0.175 | 9,782 |
+| `im2_mons_mouton_medium.json` | -84.7906 | 29.1957 | 720 of 720 | -1.47 | 4.07 | 1.17 | 0.12 | 0.109 | 9,335 |
+| `malapert_massif_medium.json` | -85.98865 | 2.07335 | 720 of 720 | -2.69 | -0.07 | -1.79 | 0.17 | 0.097 | 9,869 |
+| `peak_near_shackleton_medium.json` | -88.80778 | 123.74391 | 720 of 720 | -2.75 | -0.28 | -1.68 | 0.20 | 0.172 | 9,865 |
+| `shackleton_rim_medium.json` | -89.77978 | -156.36202 | 720 of 720 | -2.55 | 1.05 | -1.27 | 0.19 | 0.175 | 9,826 |
 
 - Every azimuth is valid in every file: **yes**. No file lists an invalid azimuth, so none is filled or flagged.
 - Every horizon lies between -5 and +10 degrees: **yes**.
