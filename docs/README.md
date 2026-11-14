@@ -14,7 +14,7 @@ NASA Space Apps Challenge 2026, Colombo. Building is under way (live status in `
 
 | File | What it is |
 |---|---|
-| `PHASES.md` | 66 tasks in 8 phases, owners, dependencies, acceptance, cut order, open items |
+| `PHASES.md` | 67 tasks in 8 phases, owners, dependencies, acceptance, cut order, open items |
 | `CeyNova_Tasks.xlsx` | Task tracker (Tasks, By person, Phases, People, Cut order, Keys and accounts, Open items) |
 | `CONTRACTS.md` | Conventions, ephemeris format, site and horizon formats, backend API, TypeScript interfaces, clock store, shader contract |
 | `../CLAUDE.md` and folder `CLAUDE.md` files | Rules for AI agents: follow the phases, check these docs, small tracked commits |
