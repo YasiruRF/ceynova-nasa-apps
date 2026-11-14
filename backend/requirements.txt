@@ -1,0 +1,4 @@
+fastapi>=0.110,<1
+uvicorn>=0.29
+# Only needed by the tests (FastAPI's test client uses it). Small, so kept here so CI and Render share one file.
+httpx>=0.27
