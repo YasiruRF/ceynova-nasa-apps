@@ -608,7 +608,7 @@ These are not decided or not confirmed. Resolve them in the task named, and writ
 | Kernel coverage and de440s substitution | Coverage not read yet. Substitution for the full de440.bsp not confirmed. | T1.1 |
 | LT+S correction in a rotating frame | **Settled in T1.2:** spkezr straight into MOON_ME with LT+S matches Horizons to 0.000021 degrees; see pipeline/reports/first_result.md. CONTRACTS section 2 still carries the old unverified note (owner to update). | T1.2 |
 | Horizons query syntax for a lunar site | **Confirmed in T1.2** (coord@301, GEODETIC, SITE_COORD east lon, lat, alt km, QUANTITIES 4,13,20). | T1.2 |
-| DEM height reference | Confirm DEM heights are metres above the 1737.4 km sphere. | T1.5 |
+| DEM height reference | **Supported in T1.5**: PGDA products 69 and 95, the Barker et al. 2021 paper and the files' own CRS all give a 1737.4 km sphere; the product 78 and 90 pages do not say it in words. See Part03. CONTRACTS section 1 still carries the old unverified note (owner to update). | T1.5 |
 | Moon texture source | NASA CGI Moon Kit selected as offline texture source (see T5.10); size and licence to be noted on integration. | T4.3; T5.10 |
 | Moon Trek tile or download service | Page content could not be retrieved. | T4.3 |
 | 75 degree south 30 m DEM for IM-1 | Suitability and size unknown. | T5.8 |
