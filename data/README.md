@@ -2,7 +2,7 @@
 
 Raw reference data used by `pipeline/` and `backend/`. **Nothing in `kernels/`, `dem/` or `validation/` is committed** (see `.gitignore`); these are downloaded with the commands in `docs/Prerequisites.md` and treated as read-only.
 
-Retrieved: 2026-11-14 (UTC dates), by P3, task T0.2. Every size below was checked with `stat -c '%s'` against the table in `docs/Prerequisites.md` section 5.
+Retrieved: 2026-11-14 (UTC dates), by P3, task T0.2. Every size below was checked with `stat -c '%s'` against the table in `docs/Prerequisites.md` section 5 (the Site04 tile against its listing size).
 
 ## kernels/ (NAIF SPICE, `https://naif.jpl.nasa.gov/pub/naif/generic_kernels`)
 
@@ -20,7 +20,10 @@ Retrieved: 2026-11-14 (UTC dates), by P3, task T0.2. Every size below was checke
 | File | Bytes | Matches docs |
 |---|---|---|
 | `LDEM_80S_80MPP_ADJ.TIF` | 189,158,392 | yes |
-| `LDEM_80S_20MPP_ADJ.TIF` | _pending: 2,696,082,051 expected_ | _pending_ |
+| `LDEM_80S_20MPP_ADJ.TIF` | 2,696,082,051 | yes |
+| `Site04_final_adj_5mpp_surf.tif` (PGDA product 78, `https://pgda.gsfc.nasa.gov/data/LOLA_5mpp/Site04/`, added in T1.2) | 40,980,806 | yes |
+
+Checked by opening them with `rasterio`: the 20 m DEM is 30400 x 30400 pixels at 20 m with overviews (factors 2, 4, 8, 16 present); the Site04 tile is 3200 x 3200 pixels at 5 m. The tile name is `Site04` with a capital S; `SITE04` returns an HTML error page of 3,789 bytes with HTTP 200.
 
 ## validation/ (PGDA product 69, `https://pgda.gsfc.nasa.gov/data/MoonIllumination`)
 
