@@ -52,7 +52,7 @@ export function App() {
     }
     let alive = true;
     setHorizonLoading(true);
-    fetchHorizon(import.meta.env.BASE_URL, activeSite.id, 'medium')
+    fetchHorizon(import.meta.env.BASE_URL, { site: activeSite, landerClass: 'medium', observerHeightM: 2 })
       .then((profile) => {
         if (!alive) return;
         setHorizon(profile);

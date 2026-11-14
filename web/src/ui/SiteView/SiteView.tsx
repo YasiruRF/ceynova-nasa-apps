@@ -3,6 +3,7 @@ import type { ClockStore } from '../../core/clock';
 import { MARGIN_DEG } from '../../core/config';
 import { sampleAt } from '../../core/ephemeris';
 import { siteFrame, skyOf } from '../../core/geometry';
+import { createGeometricHorizon, resolveObserverAltitudeM } from '../../core/observer';
 import type { HorizonProfile, Site } from '../../core/types';
 import { frameInputsFromSample } from '../../gl/scenes/moon';
 import { SiteScene, placeCompassLabels } from '../../gl/scenes/site';
@@ -118,8 +119,14 @@ export function SiteView({
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
-    scene.setSite(site, horizon?.observerHeightM ?? 2);
-    scene.setHorizon(horizon);
+    const matchingHorizon =
+      horizon && horizon.siteId === site.id && horizon.latDeg === site.latDeg && horizon.lonDegEast === site.lonDegEast
+        ? horizon
+        : null;
+    const effectiveHorizon = matchingHorizon ?? createGeometricHorizon(site, 'medium', 2);
+    const altitudeM = resolveObserverAltitudeM(site, effectiveHorizon, effectiveHorizon.observerHeightM);
+    scene.setSite(site, altitudeM);
+    scene.setHorizon(matchingHorizon);
     scene.setMarginDeg(MARGIN_DEG[site.tier]);
   }, [site, horizon]);
 
@@ -137,13 +144,19 @@ export function SiteView({
     }
     sceneRef.current?.setFrame(frameInputsFromSample(sample, performance.now() / 1000));
     if (timeEl.current) timeEl.current.textContent = formatUtc(tMs);
-    const heightM = horizon?.observerHeightM ?? 2;
+    const currentSite = siteRef.current;
+    const matchingHorizon =
+      horizon && horizon.siteId === currentSite.id && horizon.latDeg === currentSite.latDeg && horizon.lonDegEast === currentSite.lonDegEast
+        ? horizon
+        : null;
+    const effectiveHorizon = matchingHorizon ?? createGeometricHorizon(currentSite, 'medium', 2);
+    const altitudeM = resolveObserverAltitudeM(currentSite, effectiveHorizon, effectiveHorizon.observerHeightM);
     if (sunSkyEl.current) {
-      const s = skyOf('sun', sample, siteRef.current, heightM);
+      const s = skyOf('sun', sample, currentSite, altitudeM);
       sunSkyEl.current.textContent = `Az ${s.azDeg.toFixed(1)}° · El ${s.elDeg.toFixed(2)}°`;
     }
     if (earthSkyEl.current) {
-      const e = skyOf('earth', sample, siteRef.current, heightM);
+      const e = skyOf('earth', sample, currentSite, altitudeM);
       earthSkyEl.current.textContent = `Az ${e.azDeg.toFixed(1)}° · El ${e.elDeg.toFixed(2)}°`;
     }
   };

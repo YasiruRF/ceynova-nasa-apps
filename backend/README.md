@@ -29,6 +29,7 @@ Environment variables (Render dashboard, never committed): `ALLOWED_ORIGINS` (yo
 
 ## Remaining work for T1.7 (not done here)
 
+- Observer-height integration: future `/horizon` replies must use `pipeline/horizon/profile.py`'s shared **format 2** serializer. It exports `ground_elevation_m` from the same engine result as the profile and preserves `observer_height_m` above ground; geometry uses their sum. Negative ground is valid; observer height is finite and nonnegative. No runtime horizon cache exists in this health-only stub. T1.7 must include schema version 2 in its cache namespace/key and discard legacy replies. Runtime API verification is pending T1.7; this correction does not add an endpoint or change `/health`.
 - `GET /horizon` per `CONTRACTS.md` section 5, using the horizon engine from `pipeline/horizon/horizon.py` (T1.5). **Unverified:** whether Render makes `pipeline/` reachable from the `backend` root directory; if not, copy the module at build time and record how here.
 - Error codes (`outside_dem`, `bad_parameters`, `busy`), LRU cache, request limits.
 - DEM storage on Render (80 m file, 189,158,392 bytes). **Unverified:** free-tier RAM and disk limits.

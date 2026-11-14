@@ -73,7 +73,9 @@ export function sitePositionKm(latDeg: number, lonDegEast: number, heightM: numb
  *   angrad = asin(bodyRadius / |v|)
  *
  * The Sun's position is sunDistKm * sunUnit; Earth's is earthKm. `heightM` is the observer's height above the 1737.4 km
- * sphere in metres. Throws RangeError for a non-finite input or a body at or inside its own radius.
+ * sphere in metres: for terrain this is ground elevation PLUS height above ground,
+ * resolved from the matching horizon by core/observer.ts. Throws RangeError for
+ * a non-finite input or a body at or inside its own radius.
  */
 export function skyOf(body: BodyName, sample: EphemerisSample, site: Pick<Site, 'latDeg' | 'lonDegEast'>, heightM: number): Sky {
   if (![site.latDeg, site.lonDegEast, heightM].every(Number.isFinite)) {

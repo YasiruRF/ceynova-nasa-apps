@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clearEphemerisCache, hasEphemerisForYear, parseEphemeris } from '../core/ephemeris';
 import type { HorizonProfile, Interval, Scenario } from '../core/types';
+import { createGeometricHorizon } from '../core/observer';
 import { createYearLoader, type FetchYear } from '../data/ephemerisYears';
 import { createHandler, type IntervalsFn } from './handler';
 import { createIntervalsClient, WorkerRequestError, type WorkerLike } from './client';
@@ -27,10 +28,8 @@ const available = new Set([2026, 2027]);
 const fetchYear: FetchYear = async (y) => (available.has(y) ? fakeYearFile(y) : null);
 
 const scenario: Scenario = { siteId: 'x', startMs: Date.UTC(2026, 11, 28), durationMs: 7 * 86_400_000, landerClass: 'medium' };
-const horizon: HorizonProfile = {
-  siteId: 'x', landerClass: 'medium', observerHeightM: 2, azStepDeg: 0.5, n: 720,
-  elevationDeg: new Float32Array(720), valid: new Uint8Array(720).fill(1), partial: false, resolutionM: null,
-};
+// Explicit synthetic geometric assumption: zero ground, observer 2 m above that baseline.
+const horizon: HorizonProfile = createGeometricHorizon({ id: 'x', latDeg: 0, lonDegEast: 0 }, 'medium', 2);
 
 describe('intervals worker handler (T2.5)', () => {
   beforeEach(() => clearEphemerisCache());
