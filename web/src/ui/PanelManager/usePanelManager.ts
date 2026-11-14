@@ -56,6 +56,7 @@ export function usePanelManager({
     };
 
     handleMedia();
+    dispatch({ type: 'clampAll', viewport: readViewport(), reservedBottom });
     mq?.addEventListener('change', handleMedia);
     window.addEventListener('resize', handleResize);
     return () => {

@@ -11,6 +11,8 @@ export interface PanelItem {
 export interface PanelManagerProps {
   controller: PanelManagerController;
   items: readonly PanelItem[];
+  /** Controls enter/exit visibility animation (defaults to true). */
+  open?: boolean;
 }
 
 interface DragSession {
@@ -28,7 +30,7 @@ interface DragSession {
  * Renders floating, draggable, z-ordered panels on desktop and a tabbed
  * bottom sheet above the scrubber safe zone at 640 px and below.
  */
-export function PanelManager({ controller, items }: PanelManagerProps) {
+export function PanelManager({ controller, items, open = true }: PanelManagerProps) {
   const { state, isMobile, reservedBottom, focus, move, toggle, selectTab, toggleSheet, getZIndex } =
     controller;
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -48,6 +50,8 @@ export function PanelManager({ controller, items }: PanelManagerProps) {
       <aside
         className="cn-sheet"
         data-open={state.sheetOpen}
+        data-visible={open}
+        aria-hidden={!open}
         style={layerStyle}
         aria-label="Panels"
       >
@@ -138,7 +142,7 @@ export function PanelManager({ controller, items }: PanelManagerProps) {
   };
 
   return (
-    <div className="cn-panel-layer" style={layerStyle}>
+    <div className="cn-panel-layer" data-open={open} aria-hidden={!open} style={layerStyle}>
       {items.map((item) => {
         const record = state.panels[item.id];
         if (!record) return null;

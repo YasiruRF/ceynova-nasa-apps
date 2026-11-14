@@ -36,13 +36,17 @@ export interface TimelineProps {
   data: TimelineData | null;
   /** true while the intervals come from the mock science layer (T3.0) */
   mock: boolean;
+  /** Controls enter/exit visibility animation (defaults to true). */
+  open?: boolean;
+  /** Called when the "Show as table" toggle changes. */
+  onTableChange?: (open: boolean) => void;
 }
 
 /**
  * Timeline strips (T3.3). The chart canvas is redrawn only when the data or the width
  * changes; the clock moves a cursor on a second canvas. Dragging scrubs the clock.
  */
-export function Timeline({ clock, data, mock }: TimelineProps) {
+export function Timeline({ clock, data, mock, open = true, onTableChange }: TimelineProps) {
   const stackEl = useRef<HTMLDivElement>(null);
   const chartEl = useRef<HTMLCanvasElement>(null);
   const cursorEl = useRef<HTMLCanvasElement>(null);
@@ -92,13 +96,24 @@ export function Timeline({ clock, data, mock }: TimelineProps) {
   };
 
   return (
-    <div className="tl" data-empty={!data}>
+    <div className="tl" data-empty={!data} data-open={open} aria-hidden={!open}>
       <div className="tl-head">
         <span className="tl-head__title">Timeline</span>
         {data && <SourceTag source="derived" />}
         {data && mock && <MockBadge />}
         {data && (
-          <button type="button" className="tl-toggle" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}>
+          <button
+            type="button"
+            className="tl-toggle"
+            aria-pressed={showTable}
+            onClick={() =>
+              setShowTable((v) => {
+                const next = !v;
+                onTableChange?.(next);
+                return next;
+              })
+            }
+          >
             {showTable ? 'Hide table' : 'Show as table'}
           </button>
         )}
@@ -147,31 +162,33 @@ export function Timeline({ clock, data, mock }: TimelineProps) {
         </>
       )}
 
-      {data && showTable && (
-        <div className="tl-table">
-          <table>
-            <caption>Intervals in the window{mock ? ' (mock data)' : ''}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Row</th>
-                <th scope="col">State</th>
-                <th scope="col">Start</th>
-                <th scope="col">End</th>
-                <th scope="col">Note</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tableRows(data).map((r, i) => (
-                <tr key={i}>
-                  <td>{ROW_SHORT[r.row]}</td>
-                  <td>{r.state}</td>
-                  <td>{formatUtc(r.startMs)}</td>
-                  <td>{formatUtc(r.endMs)}</td>
-                  <td>{r.note}</td>
+      {data && (
+        <div className="tl-table-wrap" data-open={showTable} aria-hidden={!showTable}>
+          <div className="tl-table">
+            <table>
+              <caption>Intervals in the window{mock ? ' (mock data)' : ''}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Row</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Start</th>
+                  <th scope="col">End</th>
+                  <th scope="col">Note</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {tableRows(data).map((r, i) => (
+                  <tr key={i}>
+                    <td>{ROW_SHORT[r.row]}</td>
+                    <td>{r.state}</td>
+                    <td>{formatUtc(r.startMs)}</td>
+                    <td>{formatUtc(r.endMs)}</td>
+                    <td>{r.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
