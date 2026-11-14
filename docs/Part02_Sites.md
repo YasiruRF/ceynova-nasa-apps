@@ -30,7 +30,7 @@ Every pin carries its tier as a visible label.
 - Malapert massif is widely cited as having a steady view of Earth. **Unverified.** Check against the Earth-visibility map in PGDA product 69.
 - IM-2 is a real, recent mission and sits inside the 20 m product, so it is terrain-aware without a 5 m tile.
 - Apollo 11, 15 and 17 are the education hook and are spread in latitude and longitude.
-- Chang'e-4 is the "Earth never visible" case and a test for the engine. **Its coordinates are unverified and must be sourced.**
+- Chang'e-4 is the "Earth never visible" case and a test for the engine. **Sourced in T1.4:** 45.457°S, 177.589°E, plus or minus 20 m, from LROC (https://www.lroc.asu.edu/posts/1087), landed 3 January 2019. `sites.json` keeps `verified` false until P1 checks it.
 - Blue Ghost Mission 1 and IM-1 Odysseus close gap G4 (commercial and CLPS missions). Blue Ghost is an equatorial near-side site far from the centre of the disk, so Earth is probably low in its sky and sensitive to libration (**unverified**; check with the engine). IM-1 is a south-polar-region CLPS landing.
 
 ## Data sources found
@@ -41,7 +41,7 @@ Every pin carries its tier as a visible label.
 | PGDA product 90 — A New View of the Lunar South Pole from LOLA (https://pgda.gsfc.nasa.gov/products/90) | 20 m DEM for 80–90°S, and coarser versions | `LDEM_80S_20MPP_ADJ.TIF` is 2.6 GB (cloud-optimised GeoTIFF). 40 m and 80 m versions exist; their sizes were not recorded. Base URL `https://pgda.gsfc.nasa.gov/data/LOLA_20mpp/`. |
 | PGDA product 69 — Lunar Polar Illumination (https://pgda.gsfc.nasa.gov/products/69) | Independent validation | Average illumination and Earth-visibility maps at 60, 120 and 240 m, averaged hourly over 18.6 years. These are long-run averages, not date-specific values. |
 | NSSDC Apollo Landing Site Coordinates (https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html) | Apollo coordinates | Planetocentric Mean Earth/Polar Axis, DE421, LRO-derived (Wagner et al. 2017). Page last updated 2017-03-06. |
-| LROC IM-2 Landing Region (https://www.lroc.asu.edu/images/1401) | IM-2 target | About 84.78°S, 29.13°E. Another source gives about 84.79°S, 29.20°E, so the sources differ slightly. The lander came down about 250 m from its target. |
+| LROC IM-2 Landing Region (https://www.lroc.asu.edu/images/1401) | IM-2 target | About 84.78°S, 29.13°E. Another source gives about 84.79°S, 29.20°E, so the sources differ slightly. The lander came down about 250 m from its target. **T1.4 read the post-landing LROC page** (https://lroc.im-ldi.com/images/1408): touchdown at 84.7906°S, 29.1957°E, with the lander on its side in a 20 m crater; `sites.json` uses this touchdown. It lies about 0.37 km from the 84.78°S, 29.13°E intended site (derived). The 250 m figure was not found on the LROC pages read. |
 
 ### CLPS coordinates (LROC and NASA sources, degrees)
 
@@ -77,8 +77,8 @@ Sources report the candidate list shrinking from 13 regions to 9 (October 2024).
 ## Open items
 
 - The challenge page's Resources tab could not be read: the fetch tool and curl both failed on the site's TLS certificate. Someone must open the Resources tab and confirm at least one listed resource is actually used.
-- Chang'e-4 coordinates to be sourced.
+- Chang'e-4 coordinates: sourced in T1.4 (see above); waiting for P1's check.
 - Blue Ghost Mission 1: replace the target coordinates with the touchdown point once published.
 - IM-1 Odysseus: terrain-aware only after the 75°S 30 m DEM (`LDEM_75S_30MPP_ADJ.TIF`, listed on PGDA product 90; size and suitability **unverified**) is validated.
-- File sizes for the 5 m tiles and the coarser 20 m-family DEMs to be recorded.
+- 5 m tile sizes recorded so far (T1.2, T1.4): Site04 40,980,806 bytes, Site07 40,980,808 bytes, Site23 70,586,804 bytes. Sizes of the other tiles and of the coarser 20 m-family DEMs are still to be recorded.
 - SPICE kernel set for `MOON_ME` to be confirmed.
