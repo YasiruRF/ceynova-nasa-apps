@@ -61,3 +61,17 @@ export function mockEventFinder(
     return null;
   };
 }
+
+/** Every rise and set in a list of intervals, in time order. Same rule as mockNextEvents. */
+export function mockAllEvents(intervals: Interval[]): EventRange[] {
+  const out: EventRange[] = [];
+  for (let i = 1; i < intervals.length - 1; i++) {
+    const iv = intervals[i];
+    if (iv.state !== 'marginal') continue;
+    const before = intervals[i - 1].state;
+    const after = intervals[i + 1].state;
+    if (before === 'blocked' && after === 'clear') out.push({ kind: 'rise', earliestMs: iv.startMs, latestMs: iv.endMs });
+    else if (before === 'clear' && after === 'blocked') out.push({ kind: 'set', earliestMs: iv.startMs, latestMs: iv.endMs });
+  }
+  return out;
+}

@@ -13,7 +13,7 @@ export const MOCK_NOTE = 'Placeholder numbers for layout only. Not computed from
 
 export * from './types';
 export { mockClearanceDeg } from './curve';
-export { mockIntervals, mockClearanceSeries, clipIntervals, stateOf, type ClearanceSeries } from './visibility';
+export { mockIntervals, mockClearanceSeries, clipIntervals, bothIntervals, stateOf, type ClearanceSeries } from './visibility';
 export { mockMetrics } from './metrics';
-export { mockNextEvents, mockEventFinder } from './events';
+export { mockNextEvents, mockEventFinder, mockAllEvents } from './events';
 export { EXAMPLE_PROFILES, mockConstraintChecks, mockEvaluate, mockDelayExplorer } from './scoring';

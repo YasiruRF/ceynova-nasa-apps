@@ -1,0 +1,161 @@
+/* Timeline strips (T3.3). Sits inside the time controls dock. */
+
+.tl {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+}
+.tl-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tl-head__title {
+  font-size: 0.625rem;
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  color: var(--text-hud);
+}
+.tl-toggle {
+  margin-left: auto;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+  cursor: pointer;
+}
+.tl-toggle:hover,
+.tl-toggle[aria-pressed='true'] {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1);
+}
+.tl-toggle:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.tl-body {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: start;
+}
+/* Row labels line up with the canvas rows: 9 px of markers, then 13 px rows with 5 px gaps. */
+.tl-labels {
+  display: grid;
+  grid-auto-rows: 13px;
+  row-gap: 5px;
+  padding-top: 9px;
+  font-size: 0.625rem;
+  line-height: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-data);
+}
+.tl-stack {
+  position: relative;
+  height: 63px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.tl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tl[data-empty='true'] .tl-stack {
+  cursor: default;
+}
+.tl-empty {
+  position: absolute;
+  inset: 9px 0 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--border);
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+}
+
+.tl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+}
+.tl-legend .cn-swatch {
+  width: 18px;
+  height: 9px;
+  margin-right: 4px;
+}
+.tl-summary {
+  margin: 6px 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.tl-table {
+  max-height: 150px;
+  margin-top: 8px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.tl-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.625rem;
+  color: var(--text-data);
+  font-variant-numeric: tabular-nums;
+}
+.tl-table caption {
+  padding: 6px 8px;
+  text-align: left;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+}
+.tl-table th,
+.tl-table td {
+  padding: 3px 8px;
+  text-align: left;
+  white-space: nowrap;
+  border-top: 1px solid var(--border);
+}
+.tl-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-elevated);
+  color: var(--text-hud);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .tl-summary {
+    display: none; /* still read by screen readers through the chart's label */
+  }
+  .tl-body {
+    grid-template-columns: 40px 1fr;
+  }
+}

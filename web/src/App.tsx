@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MARGIN_DEG } from './core/config';
 import { createClock } from './core/clock';
 import type { Site } from './core/types';
 import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
 import { fetchSites } from './data/sites';
-import { mockEventFinder } from './mock';
+import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
+import { Timeline } from './ui/Timeline/Timeline';
+import type { TimelineData } from './ui/Timeline/timeline';
 
 const DAY_MS = 86_400_000;
 const WINDOW_START_MS = Date.now();
@@ -62,6 +64,28 @@ export function App() {
     };
   }, []);
 
+  // MOCK intervals for the selected site (T3.0), until core/visibility.ts (T2.3) exists.
+  const timeline = useMemo<TimelineData | null>(() => {
+    if (!selected) return null;
+    const scenario = {
+      siteId: selected.id,
+      landerClass: 'medium' as const,
+      startMs: WINDOW_START_MS,
+      durationMs: WINDOW_END_MS - WINDOW_START_MS,
+    };
+    const sun = mockIntervals('sun', scenario, MARGIN_DEG[selected.tier]);
+    const earth = mockIntervals('earth', scenario, MARGIN_DEG[selected.tier]);
+    return {
+      startMs: WINDOW_START_MS,
+      endMs: WINDOW_END_MS,
+      rows: { sun, earth, both: bothIntervals(sun, earth) },
+      events: [
+        ...mockAllEvents(sun).map((e) => ({ ...e, row: 'sun' as const })),
+        ...mockAllEvents(earth).map((e) => ({ ...e, row: 'earth' as const })),
+      ],
+    };
+  }, [selected]);
+
   return (
     <MoonView
       clock={clock}
@@ -71,7 +95,9 @@ export function App() {
       selectedId={selectedId}
       onSelect={setSelectedId}
     >
-      <TimeControls clock={clock} eventsAreMock />
+      <TimeControls clock={clock} eventsAreMock>
+        <Timeline clock={clock} data={timeline} mock />
+      </TimeControls>
     </MoonView>
   );
 }
