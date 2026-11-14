@@ -1,0 +1,74 @@
+# CeyNova .gitignore
+# Rules come from docs/PHASES.md (working rule 4), docs/Prerequisites.md and docs/API_KEYS.md.
+
+# ---- Secrets (never commit; .env.example is the committed template) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---- Downloaded reference data (large; re-created with docs/Prerequisites.md) ----
+data/kernels/
+data/dem/
+data/validation/
+
+# ---- Generated data ----
+# data/ephemeris/ and data/horizon/ are NOT ignored: small generated files may be committed (task T5.7).
+# If yearly ephemeris files turn out too large for git, decide in T5.7 and update this file.
+
+# ---- Large media (store outside git and link from docs/README.md) ----
+recordings/
+*.mp4
+*.mov
+*.webm
+*.mkv
+
+# ---- Node / web ----
+node_modules/
+web/dist/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Python / pipeline / backend ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.numba_cache/
+.ipynb_checkpoints/
+
+# ---- Hosting tools ----
+.vercel/
+.render/
+
+# ---- Editors and operating systems ----
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# ---- Office lock and temp files (the task tracker .xlsx IS committed) ----
+~$*.xlsx
+.~lock.*#
+
+# ---- AI tool working files (local to each person) ----
+agent-transcripts/
+.claude/settings.local.json
+.claude-mem/
+
+# ---- Logs ----
+*.log
