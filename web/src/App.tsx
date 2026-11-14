@@ -14,7 +14,7 @@ import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
 import { Timeline } from './ui/Timeline/Timeline';
-import type { TimelineData } from './ui/Timeline/timeline';
+import type { TimelineData } from './ui/Timeline/timelineLayout';
 
 const DAY_MS = 86_400_000;
 const WINDOW_START_MS = Date.now();

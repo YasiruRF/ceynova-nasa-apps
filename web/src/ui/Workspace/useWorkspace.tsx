@@ -7,7 +7,7 @@ import type { Metrics } from '../../mock';
 import { MetricCards } from '../MetricCards/MetricCards';
 import { Readouts } from '../Readouts/Readouts';
 import { TimeRemaining } from '../TimeRemaining/TimeRemaining';
-import type { TimelineData } from '../Timeline/timeline';
+import type { TimelineData } from '../Timeline/timelineLayout';
 import { Companion2D } from '../Companion2D/Companion2D';
 import { Compare } from '../Compare/Compare';
 import { MethodPanel } from '../MethodPanel/MethodPanel';

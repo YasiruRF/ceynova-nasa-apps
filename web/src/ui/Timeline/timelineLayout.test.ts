@@ -10,7 +10,7 @@ import {
   type Ctx,
   type Palette,
   type TimelineData,
-} from './timeline';
+} from './timelineLayout';
 
 const H = 3_600_000;
 const iv = (a: number, b: number, state: Interval['state'], cut = false): Interval => ({

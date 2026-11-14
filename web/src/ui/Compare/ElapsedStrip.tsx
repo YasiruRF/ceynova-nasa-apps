@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { elapsedMs, toElapsed } from '../../core/scenario';
-import { CHART_H, ROWS, ROW_LABEL, ROW_SHORT, TimelineRenderer, type Ctx, type Palette, type TimelineData } from '../Timeline/timeline';
+import { CHART_H, ROWS, ROW_LABEL, ROW_SHORT, TimelineRenderer, type Ctx, type Palette, type TimelineData } from '../Timeline/timelineLayout';
 import { useClockFrame } from '../useClock';
 import type { ScenarioResult } from './mockScenario';
 import '../Timeline/Timeline.css';

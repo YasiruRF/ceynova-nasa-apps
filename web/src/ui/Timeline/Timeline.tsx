@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { MockBadge, SourceTag } from '../components';
 import { formatUtc } from '../MoonView/labels';
-import { scrubTo } from '../TimeControls/timeControls';
+import { scrubTo } from '../TimeControls/timeControlsLogic';
 import { useClockFrame } from '../useClock';
 import {
   CHART_H,
@@ -15,7 +15,7 @@ import {
   type Ctx,
   type Palette,
   type TimelineData,
-} from './timeline';
+} from './timelineLayout';
 import './Timeline.css';
 
 function readPalette(el: HTMLElement): Palette {

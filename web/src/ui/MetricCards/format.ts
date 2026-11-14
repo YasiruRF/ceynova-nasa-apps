@@ -1,5 +1,5 @@
 import type { VisState } from '../../core/types';
-import { EVENT_LABEL } from '../TimeControls/timeControls';
+import { EVENT_LABEL } from '../TimeControls/timeControlsLogic';
 import type { EventRange, MetricRange, Metrics } from '../../mock';
 
 /**

@@ -13,7 +13,7 @@ import {
   stateLine,
   stepMessage,
   windowFraction,
-} from './timeControls';
+} from './timeControlsLogic';
 import './TimeControls.css';
 
 const SCRUB_STEPS = 10_000;
