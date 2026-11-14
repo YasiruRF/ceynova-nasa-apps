@@ -8,6 +8,7 @@ export const WORKSPACE_PANELS = [
   { id: 'sites', title: 'Sites', nav: 'Sites', width: 340 },
   { id: 'readouts', title: 'Metrics', nav: 'Metrics', width: 360 },
   { id: 'chart', title: 'Clearance', nav: 'Clearance', width: 380 },
+  { id: 'compare', title: 'Compare', nav: 'Compare', width: 400 },
   { id: 'method', title: 'Method and sources', nav: 'Method', width: 380 },
 ] as const;
 

@@ -92,7 +92,7 @@ function lead(c: ScenarioChange): string {
   }
 }
 
-const arrow = (x: string, y: string) => (x === y ? `${x} (no change)` : `${x} → ${y}`);
+const arrow = (x: string, y: string) => (x === y ? `${x}, unchanged` : `${x} → ${y}`);
 
 /**
  * Difference chips: one sentence per theme, the cautious value first, both ends labelled "cautious".

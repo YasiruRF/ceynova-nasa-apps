@@ -8,6 +8,7 @@ import { MetricCards } from '../MetricCards/MetricCards';
 import { Readouts } from '../Readouts/Readouts';
 import { TimeRemaining } from '../TimeRemaining/TimeRemaining';
 import type { TimelineData } from '../Timeline/timeline';
+import { Compare } from '../Compare/Compare';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
 import type { PanelItem } from '../PanelManager';
 import { SitePicker, type SitePickerProps } from '../SitePicker/SitePicker';
@@ -22,6 +23,8 @@ export interface WorkspaceContext {
   timeline: TimelineData | null;
   metrics: Metrics | null;
   ephemerisReady: boolean;
+  /** Start of the clock window: scenario A starts here. */
+  windowStartMs: number;
   sites: Site[] | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -45,7 +48,8 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
     [],
   );
 
-  const { clock, clearance, timeline, metrics, ephemerisReady, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock } = ctx;
+  const { clock, clearance, timeline, metrics, ephemerisReady, windowStartMs, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock } = ctx;
+  const selectedSite = sites?.find((s) => s.id === selectedId) ?? null;
   const items = useMemo<PanelItem[]>(() => {
     const content = (id: WorkspacePanelId): ReactNode => {
       switch (id) {
@@ -65,12 +69,14 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           );
         case 'chart':
           return <ClearanceChart clock={clock} data={clearance} mock={mock} />;
+        case 'compare':
+          return <Compare clock={clock} sites={sites ?? []} siteA={selectedSite} startMs={windowStartMs} mock={mock} />;
         case 'method':
           return <MethodPanel site={activeSite} horizon={horizon} mock={mock} />;
       }
     };
     return WORKSPACE_PANELS.filter((p) => open.has(p.id)).map((p) => ({ id: p.id, width: p.width, content: content(p.id) }));
-  }, [open, clock, clearance, timeline, metrics, ephemerisReady, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock]);
+  }, [open, clock, clearance, timeline, metrics, ephemerisReady, windowStartMs, selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mock]);
 
   return { open, toggle, items };
 }

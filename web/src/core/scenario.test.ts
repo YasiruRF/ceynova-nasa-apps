@@ -71,7 +71,7 @@ describe('difference chips', () => {
     );
   });
   it('says no change instead of inventing a difference', () => {
-    expect(chips[1]).toContain('(no change)');
+    expect(chips[1]).toContain(', unchanged');
   });
   it('never uses comparative judgement or the forbidden words', () => {
     const text = chips.join(' ').toLowerCase();

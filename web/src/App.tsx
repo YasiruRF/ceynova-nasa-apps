@@ -163,6 +163,7 @@ export function App() {
     timeline,
     metrics,
     ephemerisReady,
+    windowStartMs: WINDOW_START_MS,
     sites,
     selectedId,
     onSelect: setSelectedId,
