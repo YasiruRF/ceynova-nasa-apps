@@ -145,7 +145,7 @@ An array. Each entry:
 }
 ```
 
-- `elevation_deg[i]` is the horizon elevation at azimuth `i · 0.5°`. `valid[i]` is 0 where a ray leaves the DEM before `max_range_km` (the **DEM-edge rule**, `Part03`); such a profile has `partial = true`. Never fill invalid azimuths with 0.
+- `elevation_deg[i]` is the horizon elevation at azimuth `i · 0.5°`. `valid[i]` is 0 where a ray leaves the DEM before `max_range_km` (the **DEM-edge rule**, `Part03`); such a profile has `partial = true`. Never fill invalid azimuths with 0. At an invalid azimuth `elevation_deg[i]` is the largest angle found before the ray left the DEM, a **lower bound** on the true horizon. It is still a normal number, so no consumer ever receives NaN or `null` (JavaScript turns `null` into 0 in a numeric array, which would be exactly the flat horizon this rule forbids). `valid[i] = 0` is the only signal that the number is unreliable: consumers must treat that azimuth as **unknown**, never as clear, and must not use the number as the horizon. A site for which any azimuth has no sample at all (the ray left the DEM before its first step) gets no horizon file, and the backend returns `outside_dem` (section 5).
 
 ### Algorithm (per azimuth `θ`)
 
