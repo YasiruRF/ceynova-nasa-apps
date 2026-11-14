@@ -3,8 +3,10 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 // @ts-ignore
 import * as path from 'node:path';
-import { parseEphemeris } from './ephemeris';
-import { AU_KM, cosIncidence, irradianceWm2, panelPowerW, SOLAR_CONSTANT_W_M2, type PanelSpec } from './power';
+import { clearEphemerisCache, loadEphemeris, parseEphemeris, sampleAt } from './ephemeris';
+import { skyOf } from './geometry';
+import { AU_KM, cosIncidence, energyWh, irradianceWm2, panelPowerW, SOLAR_CONSTANT_W_M2, type PanelSpec } from './power';
+import type { Interval } from './types';
 
 declare const __dirname: string;
 
@@ -64,5 +66,81 @@ describe('power model: irradiance and orientation (T2.7, Part10)', () => {
     expect(panelPowerW(p, atOneAu(10))).toBeCloseTo(1361 * 3 * 0.25, 9);
     expect(() => panelPowerW({ ...p, efficiency: 1.5 }, atOneAu(10))).toThrow(RangeError);
     expect(() => panelPowerW({ ...p, areaM2: -1 }, atOneAu(10))).toThrow(RangeError);
+  });
+});
+
+describe('power model: energy over a window (T2.7, Part10)', () => {
+  const H = 3_600_000;
+  const T0 = Date.UTC(2026, 0, 1);
+  const iv = (startH: number, endH: number, state: Interval['state']): Interval => ({
+    startMs: T0 + startH * H, endMs: T0 + endH * H, state, startsBeforeWindow: false, endsAfterWindow: false,
+  });
+  const pointed: PanelSpec = { areaM2: 1, efficiency: 0.2, orientation: { kind: 'two_axis' } };
+
+  it('cautious counts clear only, optimistic adds marginal, blocked adds nothing', () => {
+    const sky = () => atOneAu(5);
+    const r = energyWh(pointed, [iv(0, 2, 'clear'), iv(2, 3, 'marginal'), iv(3, 8, 'blocked')], sky);
+    const p = 1361 * 0.2;
+    expect(r.cautiousWh).toBeCloseTo(p * 2, 6);
+    expect(r.optimisticWh).toBeCloseTo(p * 3, 6);
+    expect(r.cautiousWhPerM2).toBeCloseTo(r.cautiousWh, 9);
+  });
+
+  it('matches the exact integral for a Sun rising steadily from 0 to 10 degrees (horizontal panel)', () => {
+    // el(t) = 10 deg x t / 10 h, so the integral of sin(el) over 10 h is 10 h x (1 - cos 10 deg) / (10 deg in radians).
+    const rad = (10 * Math.PI) / 180;
+    const sky = (t: number) => atOneAu((10 * (t - T0)) / (10 * H));
+    const r = energyWh({ ...pointed, orientation: { kind: 'horizontal' } }, [iv(0, 10, 'clear')], sky);
+    const exact = 1361 * 0.2 * 10 * (1 - Math.cos(rad)) / rad;
+    expect(Math.abs(r.cautiousWh - exact) / exact).toBeLessThan(1e-9);
+  });
+
+  it('scales total energy with area but not the per-m2 figure', () => {
+    const sky = () => atOneAu(20);
+    const one = energyWh(pointed, [iv(0, 4, 'clear')], sky);
+    const four = energyWh({ ...pointed, areaM2: 4 }, [iv(0, 4, 'clear')], sky);
+    expect(four.cautiousWh).toBeCloseTo(4 * one.cautiousWh, 6);
+    expect(four.cautiousWhPerM2).toBeCloseTo(one.cautiousWhPerM2, 9);
+  });
+
+  it('handles no intervals, zero-length intervals, intervals shorter than one step, and bad intervals', () => {
+    const sky = () => atOneAu(5);
+    expect(energyWh(pointed, [], sky).optimisticWh).toBe(0);
+    expect(energyWh(pointed, [iv(1, 1, 'clear')], sky).cautiousWh).toBe(0);
+    expect(energyWh(pointed, [iv(0, 1 / 60, 'clear')], sky).cautiousWh).toBeCloseTo(1361 * 0.2 / 60, 9);
+    expect(() => energyWh(pointed, [iv(2, 1, 'clear')], sky)).toThrow(RangeError);
+  });
+
+  it('uses the Sun distance at each time (inverse square)', () => {
+    const far = energyWh(pointed, [iv(0, 1, 'clear')], () => ({ elDeg: 5, azDeg: 0, distKm: 2 * AU_KM }));
+    expect(far.cautiousWh).toBeCloseTo(1361 * 0.2 / 4, 9);
+  });
+});
+
+describe('power model with real ephemeris and geometry (T2.7)', () => {
+  it('a 10-minute step agrees with a 1-minute step over a week at the Shackleton rim point', () => {
+    const load = (y: number) => {
+      const b = fs.readFileSync(path.resolve(__dirname, `../../../data/ephemeris/${y}.bin`));
+      loadEphemeris(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+    };
+    clearEphemerisCache();
+    load(2026);
+    const sites = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../data/sites.json'), 'utf8')) as
+      { id: string; lat_deg: number; lon_deg_east: number }[];
+    const s = sites.find((x) => x.id === 'shackleton_rim')!;
+    const site = { latDeg: s.lat_deg, lonDegEast: s.lon_deg_east };
+    const sky = (t: number) => skyOf('sun', sampleAt(t), site, 2);
+    // Pretend the whole week is clear: this checks only the integration step, not visibility.
+    const start = Date.UTC(2026, 2, 1);
+    const week: Interval[] = [{ startMs: start, endMs: start + 7 * 86_400_000, state: 'clear', startsBeforeWindow: false, endsAfterWindow: false }];
+    // In this week the Sun is roughly south of the site (azimuth about 155 to 191 degrees), so the fixed panel faces south.
+    // A horizontal panel is left out: the Sun's centre stays just below the flat plane (about -0.3 degrees), so it gets 0.
+    for (const orientation of [{ kind: 'vertical_tracking' }, { kind: 'vertical_fixed', facingAzDeg: 180 }] as const) {
+      const panel: PanelSpec = { areaM2: 1, efficiency: 0.2, orientation };
+      const coarse = energyWh(panel, week, sky).cautiousWh;
+      const fine = energyWh(panel, week, sky, 60_000).cautiousWh;
+      expect(fine).toBeGreaterThan(0);
+      expect(Math.abs(coarse - fine) / fine).toBeLessThan(1e-4);
+    }
   });
 });

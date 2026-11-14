@@ -7,7 +7,7 @@
  * being partly blocked at the horizon; electrical losses, loads and thermal limits.
  */
 
-import type { Sky } from './types';
+import type { Interval, Sky } from './types';
 
 /**
  * Total solar irradiance at 1 AU, W/m2. NASA data: 1361 W/m2 (SORCE), and 1361.6 +/- 0.3 W/m2 for
@@ -85,4 +85,64 @@ export function panelPowerW(panel: PanelSpec, sun: Pick<Sky, 'elDeg' | 'azDeg' |
   checkPanel(panel);
   return irradianceWm2(sun.distKm, panel.baseWm2) * panel.areaM2 * panel.efficiency *
     cosIncidence(panel.orientation, sun.elDeg, sun.azDeg);
+}
+
+/** Energy as a range from the same Sun intervals (Part10 Visibility). */
+export interface EnergyRange {
+  /** Clear Sun intervals only. */
+  cautiousWh: number;
+  /** Clear plus marginal Sun intervals. */
+  optimisticWh: number;
+  /** The same per square metre of panel: "Illustrative solar energy input, Wh per m2 of panel". */
+  cautiousWhPerM2: number;
+  optimisticWhPerM2: number;
+}
+
+/** Largest time step for the energy integral. The Sun moves well under 1 degree in this time at the pole. */
+export const ENERGY_STEP_MS = 10 * 60_000;
+
+const MS_PER_HOUR = 3_600_000;
+
+/** Simpson's rule over [a, b] with an even number of steps no longer than maxStepMs. Result in W x ms. */
+function integrate(f: (tMs: number) => number, a: number, b: number, maxStepMs: number): number {
+  const span = b - a;
+  if (span <= 0) return 0;
+  let n = Math.ceil(span / maxStepMs);
+  if (n % 2 === 1) n++;
+  const h = span / n;
+  let sum = f(a) + f(b);
+  for (let i = 1; i < n; i++) sum += (i % 2 === 1 ? 4 : 2) * f(a + i * h);
+  return (sum * h) / 3;
+}
+
+/**
+ * Illustrative solar energy over the Sun intervals of a window (from core/visibility.ts, T2.3).
+ * `sunSkyAt` gives the Sun's elevation, azimuth and distance at a time (core/geometry.ts skyOf).
+ * Blocked intervals add nothing.
+ */
+export function energyWh(
+  panel: PanelSpec,
+  sunIntervals: readonly Interval[],
+  sunSkyAt: (tMs: number) => Pick<Sky, 'elDeg' | 'azDeg' | 'distKm'>,
+  maxStepMs: number = ENERGY_STEP_MS,
+): EnergyRange {
+  checkPanel(panel);
+  if (!(maxStepMs > 0)) throw new RangeError(`Step must be > 0 ms, got ${maxStepMs}`);
+  const perM2 = { ...panel, areaM2: 1 };
+  const powerPerM2 = (t: number) => panelPowerW(perM2, sunSkyAt(t));
+  let clear = 0;
+  let marginal = 0;
+  for (const iv of sunIntervals) {
+    if (!(iv.endMs >= iv.startMs)) throw new RangeError(`Interval ends before it starts: ${iv.startMs} .. ${iv.endMs}`);
+    if (iv.state === 'blocked') continue;
+    const e = integrate(powerPerM2, iv.startMs, iv.endMs, maxStepMs) / MS_PER_HOUR;
+    if (iv.state === 'clear') clear += e;
+    else marginal += e;
+  }
+  return {
+    cautiousWhPerM2: clear,
+    optimisticWhPerM2: clear + marginal,
+    cautiousWh: clear * panel.areaM2,
+    optimisticWh: (clear + marginal) * panel.areaM2,
+  };
 }
