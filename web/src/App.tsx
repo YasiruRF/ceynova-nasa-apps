@@ -8,8 +8,8 @@ import { fetchSites } from './data/sites';
 import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
-import { TimeControls } from './ui/TimeControls/TimeControls';
-import { Timeline } from './ui/Timeline/Timeline';
+import { TimeControls } from './ui/TimeControls/TimeControls.tsx';
+import { Timeline } from './ui/Timeline/Timeline.tsx';
 import type { TimelineData } from './ui/Timeline/timeline';
 
 const DAY_MS = 86_400_000;
