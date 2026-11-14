@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SPEED_PRESETS, createClock, type ClockScheduler } from '../../core/clock';
-import { elapsedLabel, neighbourSpeed, scrubTo, speedLabel, stateLine, stepMessage, windowFraction } from './timeControls';
+import { elapsedLabel, neighbourSpeed, scrubTo, speedLabel, stateLine, stepMessage, windowFraction } from './timeControlsLogic';
 
 /** A scheduler that never fires on its own, so the test controls time. */
 function manualScheduler(): ClockScheduler {

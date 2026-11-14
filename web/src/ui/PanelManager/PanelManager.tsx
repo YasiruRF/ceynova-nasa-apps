@@ -1,11 +1,16 @@
-import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import '../components/components.css';
+import { smoothly } from '../smooth';
 import './PanelManager.css';
 import type { PanelManagerController } from './usePanelManager';
 
 export interface PanelItem {
   id: string;
+  /** Pixels this panel must leave free below it; defaults to the manager's own value. */
+  reservedBottom?: number;
   content: ReactNode;
+  /** Preferred width in px on desktop; capped to the viewport. */
+  width?: number;
 }
 
 export interface PanelManagerProps {
@@ -27,6 +32,29 @@ interface DragSession {
 }
 
 /**
+ * Panels that were just removed stay on screen for the length of their exit animation, so closing is as
+ * smooth as opening and never pops. Returns those leaving panels (with their last content).
+ */
+const EXIT_MS = 360;
+function useLeaving(items: readonly PanelItem[]): PanelItem[] {
+  const [leaving, setLeaving] = useState<PanelItem[]>([]);
+  const previous = useRef<readonly PanelItem[]>([]);
+  useLayoutEffect(() => {
+    const present = new Set(items.map((i) => i.id));
+    const gone = previous.current.filter((p) => !present.has(p.id));
+    previous.current = items;
+    setLeaving((cur) => {
+      const kept = cur.filter((c) => !present.has(c.id) && !gone.some((g) => g.id === c.id));
+      return gone.length || kept.length !== cur.length ? [...kept, ...gone] : cur;
+    });
+    if (gone.length) {
+      window.setTimeout(() => setLeaving((cur) => cur.filter((c) => !gone.some((g) => g === c))), EXIT_MS);
+    }
+  }, [items]);
+  return leaving;
+}
+
+/**
  * Renders floating, draggable, z-ordered panels on desktop and a tabbed
  * bottom sheet above the scrubber safe zone at 640 px and below.
  */
@@ -36,6 +64,14 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const dragRef = useRef<DragSession | null>(null);
   const panelRefs = useRef<Record<string, HTMLElement | null>>({});
+  const leaving = useLeaving(items);
+
+  // On a phone the tab bar scrolls sideways; keep the selected tab in view when it changes.
+  const activeTab = state.activeTab;
+  useEffect(() => {
+    if (!isMobile) return;
+    document.querySelector('.cn-sheet__tab[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [isMobile, activeTab, state.sheetOpen]);
 
   const layerStyle = {
     '--cn-reserved-bottom': `${reservedBottom}px`,
@@ -68,7 +104,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
                   role="tab"
                   className="cn-sheet__tab"
                   aria-selected={selected}
-                  onClick={() => selectTab(item.id)}
+                  onClick={() => smoothly(() => selectTab(item.id))}
                 >
                   {record.title}
                 </button>
@@ -80,7 +116,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
             className="cn-sheet__toggle"
             aria-expanded={state.sheetOpen}
             aria-label={state.sheetOpen ? 'Collapse panel sheet' : 'Expand panel sheet'}
-            onClick={toggleSheet}
+            onClick={() => smoothly(toggleSheet)}
           >
             {state.sheetOpen ? '–' : '+'}
           </button>
@@ -128,6 +164,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
       id,
       { x: drag.originX + dx, y: drag.originY + dy },
       { width: drag.width, height: drag.height },
+      items.find((i) => i.id === id)?.reservedBottom,
     );
   };
 
@@ -143,9 +180,12 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
 
   return (
     <div className="cn-panel-layer" data-open={open} aria-hidden={!open} style={layerStyle}>
-      {items.map((item) => {
+      {[...items, ...leaving.filter((l) => !items.some((i) => i.id === l.id))].map((item) => {
         const record = state.panels[item.id];
         if (!record) return null;
+        const exiting = !items.some((i) => i.id === item.id);
+        // Never taller than the free space below the panel's own top edge, so it is only as small as it must be.
+        const room = item.reservedBottom ?? reservedBottom;
         return (
           <section
             key={item.id}
@@ -155,8 +195,13 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
             className="cn-floating-panel"
             data-collapsed={record.collapsed}
             data-dragging={draggingId === item.id}
+            data-exiting={exiting}
+            aria-hidden={exiting}
             style={{
+              maxHeight: `calc(100dvh - ${room}px - ${Math.round(record.y)}px - 8px)`,
               transform: `translate3d(${record.x}px, ${record.y}px, 0)`,
+              viewTransitionName: `panel-${item.id}`,
+              width: item.width ? `min(${item.width}px, calc(100vw - 16px))` : undefined,
               zIndex: getZIndex(item.id),
             }}
             onPointerDown={() => focus(item.id)}
@@ -174,7 +219,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
                 className="cn-panel__toggle"
                 aria-expanded={!record.collapsed}
                 aria-label={record.collapsed ? `Expand ${record.title}` : `Collapse ${record.title}`}
-                onClick={() => toggle(item.id)}
+                onClick={() => smoothly(() => toggle(item.id))}
               >
                 {record.collapsed ? '+' : '–'}
               </button>

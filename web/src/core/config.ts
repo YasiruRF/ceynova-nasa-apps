@@ -10,6 +10,27 @@ export const MARGIN_DEG: Record<Tier, number> = {
   geometric: 0.05,
 };
 
+/**
+ * Northernmost latitude the terrain backend serves; a custom point north of this is outside the
+ * DEM (`outside_dem`, docs/CONTRACTS.md section 5) and is computed geometrically instead.
+ */
+export const BACKEND_MAX_LAT_DEG = -80;
+
+/** A custom point this close to a pole (degrees of latitude) gets a warning: longitude loses meaning. */
+export const POLE_WARNING_DEG = 0.05;
+
+/**
+ * Years that have an ephemeris file (docs/CONTRACTS.md section 2). A scenario whose window leaves
+ * this range cannot be computed, so the compare view disables it with a message (Part 8, warnings).
+ */
+export const EPHEMERIS_COVERAGE_YEARS = { first: 2024, last: 2034 } as const;
+
+/**
+ * The 2D companion shows a south polar inset only for a site at or south of this latitude
+ * (T4.6, Part 7): the rest of the Moon is shown by the main disc.
+ */
+export const POLAR_INSET_MAX_LAT_DEG = -80;
+
 /** Numerical resolution, not scientific margins. See docs/T2.3_Visibility_Intervals.md. */
 export const INTERVAL_LIMITS = {
   bracketMs: 600_000,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   MOBILE_BREAKPOINT_PX,
   createInitialPanelState,
@@ -16,6 +16,8 @@ export interface UsePanelManagerOptions {
   reservedBottom?: number;
   /** Starting z-index for the lowest floating panel. */
   baseZIndex?: number;
+  /** Per panel: the lowest its top may go (clear of the header or readouts) and its real width. */
+  layout?: Record<string, { minY?: number; width?: number }>;
 }
 
 function readViewport(): ViewportSize {
@@ -36,11 +38,25 @@ export function usePanelManager({
   panels: configs,
   reservedBottom = 0,
   baseZIndex = 20,
+  layout,
 }: UsePanelManagerOptions) {
   const [state, dispatch] = useReducer(panelReducer, undefined, () =>
     createInitialPanelState(configs, readViewport(), reservedBottom),
   );
   const [isMobile, setIsMobile] = useState<boolean>(readIsMobile);
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const clampExtras = () => {
+    const l = layoutRef.current;
+    if (!l) return {};
+    const minY: Record<string, number> = {};
+    const sizes: Record<string, PanelSize> = {};
+    for (const [id, v] of Object.entries(l)) {
+      if (v.minY !== undefined) minY[id] = v.minY;
+      if (v.width !== undefined) sizes[id] = { width: v.width, height: 200 };
+    }
+    return { minY, sizes };
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -52,32 +68,33 @@ export function usePanelManager({
     const handleMedia = () => setIsMobile(mq ? mq.matches : readViewport().width <= MOBILE_BREAKPOINT_PX);
     const handleResize = () => {
       handleMedia();
-      dispatch({ type: 'clampAll', viewport: readViewport(), reservedBottom });
+      dispatch({ type: 'clampAll', viewport: readViewport(), reservedBottom, ...clampExtras() });
     };
 
     handleMedia();
-    dispatch({ type: 'clampAll', viewport: readViewport(), reservedBottom });
+    dispatch({ type: 'clampAll', viewport: readViewport(), reservedBottom, ...clampExtras() });
     mq?.addEventListener('change', handleMedia);
     window.addEventListener('resize', handleResize);
     return () => {
       mq?.removeEventListener('change', handleMedia);
       window.removeEventListener('resize', handleResize);
     };
-  }, [reservedBottom]);
+  }, [reservedBottom, layout]);
 
   const focus = useCallback((id: string) => {
     dispatch({ type: 'focus', id });
   }, []);
 
   const move = useCallback(
-    (id: string, position: PanelPosition, panelSize?: PanelSize) => {
+    (id: string, position: PanelPosition, panelSize?: PanelSize, reservedOverride?: number) => {
       dispatch({
         type: 'move',
         id,
         position,
         panelSize,
         viewport: readViewport(),
-        reservedBottom,
+        reservedBottom: reservedOverride ?? reservedBottom,
+        minY: layoutRef.current?.[id]?.minY,
       });
     },
     [reservedBottom],

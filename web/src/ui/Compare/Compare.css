@@ -1,0 +1,163 @@
+.cmp {
+  gap: 16px;
+}
+.cmp-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cmp-name {
+  font-weight: 500;
+  font-size: var(--text-sm);
+}
+.cmp-seg {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.cmp-seg__btn {
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  border: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.3s var(--ease-praxis),
+    color 0.3s var(--ease-praxis);
+}
+.cmp-seg__btn + .cmp-seg__btn {
+  border-left: 1px solid var(--border);
+}
+.cmp-seg__btn[aria-checked='true'] {
+  background: var(--text-primary);
+  color: var(--bg);
+}
+.cmp-seg__btn:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -2px;
+}
+.cmp-num {
+  text-align: center;
+  max-width: 110px;
+}
+.cmp-select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-hud) 50%), linear-gradient(135deg, var(--text-hud) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
+}
+.cmp-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cmp-strip__label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+}
+.cmp-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: var(--text-xs);
+  color: var(--text-data);
+}
+.cmp-legend .cn-swatch {
+  width: 28px;
+  margin-right: 4px;
+}
+.cmp-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cmp-chip {
+  padding: 8px 12px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  color: var(--text-data);
+  animation: cmp-in 0.45s var(--ease-praxis) both;
+}
+.cmp-cons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cmp-con {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.cmp-con__label {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.cmp-con__limit {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  margin-left: 6px;
+}
+.cmp-con__res {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-data);
+}
+.cmp-con__who {
+  font-family: var(--font-mono);
+  color: var(--text-hud);
+  width: 1.2em;
+}
+/* Pass is a filled square and Fail an empty one, next to the word, so it never depends on colour. */
+.cmp-con__mark {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--text-primary);
+}
+.cmp-con__res[data-pass='true'] .cmp-con__mark {
+  background: var(--text-primary);
+}
+.cmp-con__val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes cmp-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp-chip {
+    animation: none;
+  }
+}

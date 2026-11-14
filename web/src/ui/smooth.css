@@ -1,0 +1,47 @@
+/* Shared motion for view transitions (ui/smooth.ts). Same curve as the design language. */
+
+/* The page itself is not cross-faded: the WebGL canvas must never flash. Only the named elements move. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Things that morph. Each name must be unique on the page at any moment. */
+.tc {
+  view-transition-name: time-controls;
+}
+.tl {
+  view-transition-name: timeline;
+}
+.mv-hint {
+  view-transition-name: hint;
+}
+.mv-credit {
+  view-transition-name: credit;
+}
+.mv-ntsl {
+  view-transition-name: scale-note;
+}
+.cn-sheet {
+  view-transition-name: sheet;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01s;
+  }
+}

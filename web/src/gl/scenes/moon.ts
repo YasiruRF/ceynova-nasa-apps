@@ -29,7 +29,25 @@ export interface OrbitState {
 export const DEFAULT_ORBIT: OrbitState = { lonDeg: 0, latDeg: 0, distance: 3.4 };
 export const MIN_DISTANCE = 1.35;
 export const MAX_DISTANCE = 9;
+/** System scale (T4.4, true scale): how far the camera sits to see the Moon and Earth at their real size and distance. */
+export const SYSTEM_DISTANCE = 330;
+export const SYSTEM_MAX_DISTANCE = 700;
+export const SYSTEM_VIEW: { lonDeg: number; latDeg: number } = { lonDeg: 80, latDeg: 20 };
 const MAX_LAT = 85;
+
+/**
+ * Where to put the camera for the system view: looking down on the plane that holds the Moon, Earth and
+ * the Sun, with lunar north up, so both Earth and the Sun are in frame. When Earth and the Sun are in
+ * line (full or new Moon) that plane is undefined, so the camera looks from above 60 degrees north.
+ */
+export function systemViewpoint(earthDir: Vec3, sunDir: Vec3): { lonDeg: number; latDeg: number } {
+  let n = cross(normalize(earthDir), normalize(sunDir));
+  if (Math.hypot(n[0], n[1], n[2]) < 0.2) return { lonDeg: SYSTEM_VIEW.lonDeg, latDeg: 60 };
+  n = normalize(n);
+  if (n[2] < 0) n = [-n[0], -n[1], -n[2]];
+  const ll = latLonFromUnit(n);
+  return { lonDeg: ll.lonDegEast, latDeg: Math.min(ll.latDeg, 70) };
+}
 
 /** Unit vector in MOON_ME for a latitude and east longitude (CONTRACTS section 1). */
 export function unitFromLatLon(latDeg: number, lonDegEast: number): Vec3 {
@@ -44,18 +62,19 @@ export function latLonFromUnit(v: Vec3): { latDeg: number; lonDegEast: number } 
   return { latDeg: Math.asin(v[2] / r) / DEG, lonDegEast: Math.atan2(v[1], v[0]) / DEG };
 }
 
-export function clampOrbit(o: OrbitState): OrbitState {
+export function clampOrbit(o: OrbitState, maxDistance = MAX_DISTANCE): OrbitState {
   return {
     lonDeg: ((((o.lonDeg + 180) % 360) + 360) % 360) - 180,
     latDeg: Math.max(-MAX_LAT, Math.min(MAX_LAT, o.latDeg)),
-    distance: Math.max(MIN_DISTANCE, Math.min(MAX_DISTANCE, o.distance)),
+    distance: Math.max(MIN_DISTANCE, Math.min(maxDistance, o.distance)),
   };
 }
 
-export function orbitCamera(o: OrbitState): Camera {
+/** `focus` is the point the camera looks at, the Moon's centre unless the system view centres on the Moon and Earth. */
+export function orbitCamera(o: OrbitState, focus: Vec3 = [0, 0, 0]): Camera {
   const dir = unitFromLatLon(o.latDeg, o.lonDeg);
-  const eye: Vec3 = [dir[0] * o.distance, dir[1] * o.distance, dir[2] * o.distance];
-  return lookAt(eye, [0, 0, 0], [0, 0, 1], TAN_HALF_FOV);
+  const eye: Vec3 = [focus[0] + dir[0] * o.distance, focus[1] + dir[1] * o.distance, focus[2] + dir[2] * o.distance];
+  return lookAt(eye, focus, [0, 0, 1], TAN_HALF_FOV);
 }
 
 /** Blend between two orbits, taking the short way round in longitude. k = 0 is `a`, 1 is `b`. */
@@ -225,6 +244,11 @@ export class MoonScene {
     onDone?: () => void;
   } | null = null;
   private frame: FrameInputs | null = null;
+  /** 0 is the Moon-scale view, 1 the true-scale system view; the camera path blends between them. */
+  private systemMix = 0;
+  private mixTarget: 0 | 1 = 0;
+  private mixAnim: { from: number; to: number; startMs: number; durMs: number } | null = null;
+  private maxDistance = MAX_DISTANCE;
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private readonly cleanup: Array<() => void> = [];
 
@@ -251,6 +275,31 @@ export class MoonScene {
 
   getOrbit(): OrbitState {
     return this.orbit;
+  }
+
+  /** 0 at Moon scale, 1 at system scale, between while the camera travels. */
+  getSystemMix(): number {
+    return this.systemMix;
+  }
+
+  /**
+   * One continuous camera path between the Moon and the system view: the camera dollies out, at true scale,
+   * until the Moon and Earth are both in frame. Nothing moves except the camera, so the lighting never jumps.
+   */
+  setScale(scale: 'moon' | 'system', durMs = 2000): void {
+    const to = scale === 'system' ? 1 : 0;
+    if (to === this.mixTarget) return;
+    this.mixTarget = to;
+    this.descent = null;
+    this.mixAnim = { from: this.systemMix, to, startMs: performance.now(), durMs };
+    if (to === 1) {
+      this.maxDistance = SYSTEM_MAX_DISTANCE;
+      const view = this.frame ? systemViewpoint(this.frame.earthPosKm, this.frame.sunDir) : SYSTEM_VIEW;
+      this.animateTo({ ...view, distance: SYSTEM_DISTANCE }, durMs);
+    } else {
+      this.animateTo(clampOrbit({ ...this.orbit, distance: 7.5 }), durMs);
+    }
+    this.loop.setContinuous(true);
   }
 
   /** Glide the camera over a point on the Moon. */
@@ -321,7 +370,7 @@ export class MoonScene {
   private stopAnim(): void {
     if (!this.anim) return;
     this.anim = null;
-    this.loop.setContinuous(false);
+    if (!this.mixAnim) this.loop.setContinuous(false);
   }
 
   private render(): void {
@@ -347,7 +396,21 @@ export class MoonScene {
           this.stopAnim();
         }
       }
-      cam = orbitCamera(this.orbit);
+      // In the system view the camera looks at the midpoint between the Moon and Earth, so both are in frame.
+      const e = this.frame?.earthPosKm ?? [0, 0, 0];
+      const half = (this.systemMix * 0.5) / 1737.4;
+      cam = orbitCamera(this.orbit, [e[0] * half, e[1] * half, e[2] * half]);
+    }
+    if (this.mixAnim) {
+      const m = this.mixAnim;
+      const k = Math.min(1, (t0 - m.startMs) / m.durMs);
+      this.systemMix = m.from + (m.to - m.from) * smoothstep(0, 1, k);
+      if (k >= 1) {
+        this.systemMix = m.to;
+        this.mixAnim = null;
+        if (m.to === 0) this.maxDistance = MAX_DISTANCE;
+        if (!this.anim && !this.descent) this.loop.setContinuous(false);
+      }
     }
     const dpr = this.quality.effectiveDpr(window.devicePixelRatio || 1);
     const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
@@ -358,7 +421,10 @@ export class MoonScene {
     }
     this.post.resize(w, h);
     this.post.beginScene();
-    if (this.frame) this.bodies.draw(cam, this.frame, w, h, ['moon', 'sun']);
+    if (this.frame) {
+      // Earth is drawn only once the camera starts to leave the Moon; at Moon scale it is a speck far away.
+      this.bodies.draw(cam, this.frame, w, h, this.systemMix > 0 ? ['moon', 'earth', 'sun'] : ['moon', 'sun']);
+    }
     this.post.render({
       exposure: 1,
       bloomStrength: 0.9,
@@ -401,8 +467,8 @@ export class MoonScene {
         return;
       }
       // Degrees per pixel shrink as the camera closes in, so the surface tracks the finger.
-      const k = (0.36 * (this.orbit.distance - 1)) / 2.4;
-      this.orbit = clampOrbit({
+      const k = Math.min(0.5, (0.36 * (this.orbit.distance - 1)) / 2.4);
+      this.orbit = this.clamp({
         ...this.orbit,
         lonDeg: this.orbit.lonDeg - (e.clientX - prev.x) * k,
         latDeg: this.orbit.latDeg + (e.clientY - prev.y) * k,
@@ -430,9 +496,13 @@ export class MoonScene {
     this.cleanup.push(() => document.removeEventListener('visibilitychange', onVisibility));
   }
 
+  private clamp(o: OrbitState): OrbitState {
+    return clampOrbit(o, this.maxDistance);
+  }
+
   private zoomBy(factor: number): void {
     // Scale the height above the surface, not the distance, so zoom feels even near the Moon.
-    this.orbit = clampOrbit({ ...this.orbit, distance: 1 + (this.orbit.distance - 1) * factor });
+    this.orbit = this.clamp({ ...this.orbit, distance: 1 + (this.orbit.distance - 1) * factor });
     this.loop.invalidate();
   }
 }

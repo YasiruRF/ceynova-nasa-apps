@@ -1,16 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MARGIN_DEG } from './core/config';
 import { createClock } from './core/clock';
 import type { HorizonProfile, Site } from './core/types';
 import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
 import { fetchHorizon } from './data/horizon';
 import { fetchSites } from './data/sites';
-import { bothIntervals, mockAllEvents, mockEventFinder, mockIntervals } from './mock';
+import { profileOutcomes } from './ui/SitePicker/outcomes';
+import { CUSTOM_ID, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
+import { mockClearanceData } from './ui/ClearanceChart/mockData';
+import { useWorkspace } from './ui/Workspace/useWorkspace';
+import { smoothly } from './ui/smooth';
+import './ui/smooth.css';
+import { EXAMPLE_PROFILES, bothIntervals, mockAllEvents, mockEventFinder, mockIntervals, mockMetrics } from './mock';
 import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
-import { TimeControls } from './ui/TimeControls/TimeControls.tsx';
-import { Timeline } from './ui/Timeline/Timeline.tsx';
-import type { TimelineData } from './ui/Timeline/timeline';
+import { TimeControls } from './ui/TimeControls/TimeControls';
+import { Timeline } from './ui/Timeline/Timeline';
+import type { TimelineData } from './ui/Timeline/timelineLayout';
 
 const DAY_MS = 86_400_000;
 const WINDOW_START_MS = Date.now();
@@ -27,12 +33,17 @@ const clock = createClock({
 });
 
 export function App() {
-  const [sites, setSites] = useState<Site[] | null>(null);
+  const [catalogue, setCatalogue] = useState<Site[] | null>(null);
+  const [customState, setCustomState] = useState<{ status: 'idle' | 'loading' | 'done'; result: CustomSiteResult | null }>({
+    status: 'idle',
+    result: null,
+  });
   const [ephemerisReady, setEphemerisReady] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [entered, setEntered] = useState(false);
   const [scale, setScale] = useState<'moon' | 'site'>('moon');
+  const [systemScale, setSystemScale] = useState(false);
   const [horizon, setHorizon] = useState<HorizonProfile | null>(null);
   const [horizonLoading, setHorizonLoading] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -40,11 +51,22 @@ export function App() {
 
   // "Step to next event" needs a site. Until T2.3 and T2.4 land it runs on the mock
   // science layer (T3.0) and the controls show the Mock data badge.
+  // The custom point (T3.9) joins the catalogue so it gets a pin, a tier badge and a timeline like any site.
+  const sites = useMemo(
+    () => (catalogue ? (customState.result ? [...catalogue, customState.result.site] : catalogue) : null),
+    [catalogue, customState.result],
+  );
   const selected = sites?.find((s) => s.id === selectedId) ?? null;
   const activeSite = selected ?? sites?.[0] ?? null;
 
   useEffect(() => {
     if (scale !== 'site' || !activeSite) return;
+    if (activeSite.id === CUSTOM_ID) {
+      // A custom terrain point already carries the profile the backend computed; geometric has none.
+      setHorizon(customState.result?.profile ?? null);
+      setHorizonLoading(false);
+      return;
+    }
     if (activeSite.tier === 'geometric') {
       setHorizon(null);
       setHorizonLoading(false);
@@ -66,7 +88,7 @@ export function App() {
     return () => {
       alive = false;
     };
-  }, [scale, activeSite]);
+  }, [scale, activeSite, customState.result]);
   useEffect(() => {
     clock.setEventFinder(
       selected
@@ -91,7 +113,7 @@ export function App() {
       })
       .catch((err: Error) => alive && setDataError(`Sun and Earth positions could not be loaded: ${err.message}`));
     fetchSites(base)
-      .then((list) => alive && setSites(list))
+      .then((list) => alive && setCatalogue(list))
       .catch((err: Error) => alive && setDataError(err.message));
     return () => {
       alive = false;
@@ -120,6 +142,52 @@ export function App() {
     };
   }, [selected]);
 
+  // MOCK metrics (T3.0) over the whole window, from the same mock intervals the timeline draws.
+  const metrics = useMemo(
+    () => (timeline ? mockMetrics(timeline.rows.sun, timeline.rows.earth, WINDOW_END_MS - WINDOW_START_MS) : null),
+    [timeline],
+  );
+  // MOCK clearance series (T3.0) for the Clearance panel.
+  const clearance = useMemo(
+    () => (selected ? mockClearanceData(selected, WINDOW_START_MS, WINDOW_END_MS) : null),
+    [selected],
+  );
+
+  // Picking or clearing a site changes the layout (side card, full bar, hint): do it as a smooth morph.
+  const selectSite = useCallback((id: string | null) => smoothly(() => setSelectedId(id)), []);
+  const onCustom = useCallback((coords: { latDeg: number; lonDegEast: number }) => {
+    setCustomState((s) => ({ ...s, status: 'loading' }));
+    resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL).then((result) => {
+      setCustomState({ status: 'done', result });
+      smoothly(() => setSelectedId(CUSTOM_ID));
+    });
+  }, []);
+  // Outcome of an example profile at every site, shown on the Moon pins (T4.7). MOCK until T2.6.
+  const [outcomeProfileId, setOutcomeProfileId] = useState<string | null>(null);
+  const outcomes = useMemo(() => {
+    const profile = EXAMPLE_PROFILES.find((p) => p.id === outcomeProfileId);
+    return profile && sites ? profileOutcomes(sites, profile, WINDOW_START_MS) : null;
+  }, [outcomeProfileId, sites]);
+  const sitePicker = useMemo(
+    () => ({ onCustom, custom: customState, outcomeProfileId, onOutcomeProfile: setOutcomeProfileId, outcomes }),
+    [onCustom, customState, outcomeProfileId, outcomes],
+  );
+  const workspace = useWorkspace({
+    clock,
+    clearance,
+    timeline,
+    metrics,
+    ephemerisReady,
+    windowStartMs: WINDOW_START_MS,
+    sites,
+    selectedId,
+    onSelect: selectSite,
+    sitePicker,
+    activeSite,
+    horizon,
+    mock: true,
+  });
+
   const openSiteSky = () => {
     if (!selectedId && sites?.[0]) setSelectedId(sites[0].id);
     setScale('site');
@@ -133,17 +201,21 @@ export function App() {
         ephemerisReady={ephemerisReady}
         dataError={dataError}
         selectedId={selectedId}
-        onSelect={setSelectedId}
+        onSelect={selectSite}
         entered={entered}
         onEnter={() => setEntered(true)}
         showTimeline={showTimeline}
-        onToggleTimeline={() => setShowTimeline((v) => !v)}
+        onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
         timelineTableOpen={timelineTableOpen}
         active={scale === 'moon'}
         onOpenSiteSky={openSiteSky}
+        workspace={workspace}
+        systemScale={systemScale}
+        onSystemScale={(on) => smoothly(() => setSystemScale(on))}
+        outcomes={outcomes}
       >
-        <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
-        <TimeControls clock={clock} eventsAreMock />
+        <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
+        <TimeControls clock={clock} eventsAreMock bar={Boolean(selected)} />
       </MoonView>
       {scale === 'site' && activeSite && (
         <SiteView
@@ -155,10 +227,10 @@ export function App() {
           dataError={dataError}
           onBackToMoon={() => setScale('moon')}
           showTimeline={showTimeline}
-          onToggleTimeline={() => setShowTimeline((v) => !v)}
+          onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
         >
-          <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} />
-          <TimeControls clock={clock} eventsAreMock />
+          <Timeline clock={clock} data={timeline} mock open={showTimeline} onTableChange={setTimelineTableOpen} bar />
+          <TimeControls clock={clock} eventsAreMock bar />
         </SiteView>
       )}
     </>

@@ -13,7 +13,7 @@ import {
   stateLine,
   stepMessage,
   windowFraction,
-} from './timeControls';
+} from './timeControlsLogic';
 import './TimeControls.css';
 
 const SCRUB_STEPS = 10_000;
@@ -28,6 +28,8 @@ export interface TimeControlsProps {
   clock: ClockStore;
   /** True while "step to next event" runs on the mock science layer (T3.0). */
   eventsAreMock: boolean;
+  /** A site is picked: the controls become one full-width bar along the bottom. */
+  bar?: boolean;
   /** Drawn between the buttons and the scrubber (the timeline strips, T3.3). */
   children?: ReactNode;
 }
@@ -37,7 +39,7 @@ export interface TimeControlsProps {
  * event and a scrubber. Everything drives the one clock. The playing state and the
  * speed are always on screen. The scrubber thumb is moved every frame outside React.
  */
-export function TimeControls({ clock, eventsAreMock, children }: TimeControlsProps) {
+export function TimeControls({ clock, eventsAreMock, bar = false, children }: TimeControlsProps) {
   const s = useClock(clock);
   const rangeEl = useRef<HTMLInputElement>(null);
   const fillEl = useRef<HTMLDivElement>(null);
@@ -75,7 +77,7 @@ export function TimeControls({ clock, eventsAreMock, children }: TimeControlsPro
   };
 
   return (
-    <section className="tc" aria-label="Time controls">
+    <section className="tc" data-bar={bar} aria-label="Time controls">
       <div className="tc-row">
         <button
           type="button"

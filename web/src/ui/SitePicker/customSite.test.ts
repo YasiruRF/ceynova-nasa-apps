@@ -1,0 +1,35 @@
+// @ts-ignore
+import * as fs from 'node:fs';
+// @ts-ignore
+import * as path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { resolveCustomSite } from './customSite';
+
+declare const __dirname: string;
+const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../tests/fixtures/horizon_v2_synthetic.json'), 'utf8'));
+const ok = (async () => ({ ok: true, status: 200, json: async () => fixture }) as Response) as typeof fetch;
+const down = (async () => { throw new TypeError('down'); }) as typeof fetch;
+
+describe('resolveCustomSite', () => {
+  it('uses the backend inside the DEM and labels the tier it returned', async () => {
+    const r = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, 'http://b', { fetchFn: ok });
+    expect(r.site.tier).toBe('terrain_20m');
+    expect(r.profile?.siteId).toBe('custom');
+    expect(r.note).toMatch(/20 m/);
+  });
+  it('is geometric north of the DEM without calling the backend', async () => {
+    let called = false;
+    const spy = (async () => ((called = true), ok)) as unknown as typeof fetch;
+    const r = await resolveCustomSite({ latDeg: -60, lonDegEast: 0 }, 'http://b', { fetchFn: spy });
+    expect(called).toBe(false);
+    expect(r.site.tier).toBe('geometric');
+    expect(r.profile).toBeNull();
+  });
+  it('falls back to geometric with a visible label when the backend is down or absent', async () => {
+    const a = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, 'http://b', { fetchFn: down });
+    expect(a.site.tier).toBe('geometric');
+    expect(a.note).toMatch(/Terrain data unavailable/);
+    const b = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, undefined);
+    expect(b.site.tier).toBe('geometric');
+  });
+});

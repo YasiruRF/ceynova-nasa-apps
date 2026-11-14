@@ -183,7 +183,7 @@ First real result (Gate G1), ephemeris files, site catalogue, horizon engine, ba
 
 ### T1.7 — Backend skeleton and deploy
 
-**Owner:** P3 · **Depends on:** T1.5 · Cut order: 7 · **Specs:** Part03; Part04; CONTRACTS section 5; API_KEYS
+**Owner:** P4 · **Depends on:** T1.5 · Cut order: 7 · **Specs:** Part03; Part04; CONTRACTS section 5; API_KEYS
 
 - **Do:** Create backend/ with FastAPI: GET /horizon and GET /health per CONTRACTS section 5, using the 80 m DEM, LRU cache, CORS from ALLOWED_ORIGINS, error codes. Add a Dockerfile. Deploy to Render. Check free-tier RAM and disk before choosing how the DEM is stored.
 - **Deliverable:** Deployed service URL, backend/README.md.
@@ -306,7 +306,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 ### T3.4 — Clearance chart
 
-**Owner:** P2 · **Depends on:** T2.3; T3.1 · Core · **Specs:** Part07
+**Owner:** P4 · **Depends on:** T2.3; T3.1 · Core · **Specs:** Part07
 
 - **Do:** Canvas 2D chart of clearance for Sun and Earth with a zero line and a shaded margin band.
 - **Deliverable:** ui/ClearanceChart.
@@ -314,7 +314,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 ### T3.5 — Metric cards, readouts, time-remaining chip
 
-**Owner:** P2 · **Depends on:** T2.4; T3.1 · Core · **Specs:** Part06; Part07
+**Owner:** P4 · **Depends on:** T2.4; T3.1 · Core · **Specs:** Part06; Part07
 
 - **Do:** Cards for the Part 6 metrics led by the cautious value with ranges on demand. Live readouts of Sun and Earth elevation, azimuth, clearance and state. The prominent time-remaining chip in the red accent. Source tags on every number.
 - **Deliverable:** ui/MetricCards, ui/Readouts, ui/TimeRemaining.
@@ -322,7 +322,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 ### T3.6 — Time controls
 
-**Owner:** P2 · **Depends on:** T2.5; T3.1 · Core · **Specs:** Part07
+**Owner:** P4 · **Depends on:** T2.5; T3.1 · Core · **Specs:** Part07
 
 - **Do:** Play and pause, speed presets (1 minute, 10 minutes, 1 hour, 6 hours, 1 day per real second), step to next event, loop, visible playing state and speed.
 - **Deliverable:** ui/TimeControls.
@@ -330,7 +330,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 ### T3.7 — Scenarios and compare view
 
-**Owner:** P2 · **Depends on:** T2.4; T3.3 · Core · **Specs:** Part08
+**Owner:** P4 · **Depends on:** T2.4; T3.3 · Core · **Specs:** Part08
 
 - **Do:** Scenario state (site, start, duration, lander class). A and B scenarios aligned by elapsed time. Difference chips generated from templates with computed values only. Fidelity-mismatch warning. Constraint pass or fail.
 - **Deliverable:** ui/Compare and core/scenario.
@@ -338,7 +338,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 ### T3.8 — Delay explorer strip
 
-**Owner:** P2 · **Depends on:** T2.6; T3.7 · Core · **Specs:** Part08
+**Owner:** P4 · **Depends on:** T2.6; T3.7 · Core · **Specs:** Part08
 
 - **Do:** A strip across a year showing the cautious Sun fraction and longest darkness for every start date. Dragging it changes scenario B's start.
 - **Deliverable:** ui/DelayExplorer.
@@ -346,7 +346,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 ### T3.9 — Site picker and custom coordinates
 
-**Owner:** P2 · **Depends on:** T0.6; T1.4; T3.1 · Core · **Specs:** Part02; Part05; CONTRACTS section 5
+**Owner:** P4 · **Depends on:** T0.6; T1.4; T3.1 · Core · **Specs:** Part02; Part05; CONTRACTS section 5
 
 - **Do:** Site list with tier badges. Custom lat and lon input (east-positive, paste support, pole warning within 0.05 degrees of a pole). For custom points inside the DEM call the backend, otherwise geometric. On any failure fall back to geometric with a visible label.
 - **Deliverable:** ui/SitePicker, data/backendClient.
@@ -354,7 +354,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 ### T3.10 — Method and sources panel
 
-**Owner:** P1 · **Depends on:** T3.1 · Core · **Specs:** Part07; Part04
+**Owner:** P4 · **Depends on:** T3.1 · Core · **Specs:** Part07; Part04
 
 - **Do:** Panel listing tier, DEM resolution, kernel names, margins, assumptions and limits, the Horizons validation table, and a text-alternative data table for every chart.
 - **Deliverable:** ui/MethodPanel and data-table toggles.
@@ -393,7 +393,7 @@ Shaders, site sky view, Moon and system scenes, 2D companion, phone pass.
 
 **Owner:** P4 · **Depends on:** T4.3 · Cut order: 10 · **Specs:** Part01; CONTRACTS section 8
 
-- **Do:** Not-to-scale Sun, Earth and Moon scene with its scale constants in gl/scales.ts and a visible label. One continuous camera path system to Moon to site, with a descent that cross-fades into the sky view. Keep the Sun direction consistent across scales.
+- **Do:** True-scale Moon and Earth scene (the Sun is too far to fit, so its direction is shown) with a visible label. One continuous camera path system to Moon to site, with a descent that cross-fades into the sky view. Keep the Sun direction consistent across scales.
 - **Deliverable:** gl/scenes/system.ts and gl/camera.ts.
 - **Done when:** The transitions are continuous and the lighting direction never jumps.
 

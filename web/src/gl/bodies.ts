@@ -42,7 +42,7 @@ export interface Body {
   boundRadius: number;
 }
 
-/** World positions and sizes of the three bodies. The Moon is the origin of MOON_ME. */
+/** World positions and sizes of the three bodies, at true scale. The Moon is the origin of MOON_ME. */
 export function placeBodies(inputs: FrameInputs): Body[] {
   return [
     { kind: 'moon', pos: [0, 0, 0], radius: MOON_RADIUS, boundRadius: MOON_RADIUS },

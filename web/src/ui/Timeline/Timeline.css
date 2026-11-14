@@ -221,3 +221,21 @@
     grid-template-columns: 40px 1fr;
   }
 }
+
+/* Above the full-width time bar. */
+@media (min-width: 641px) {
+  .tl[data-bar='true'] {
+    bottom: 76px;
+  }
+}
+
+/* From 641 px up the timeline stays in the left column at its own width, so it never runs under the panels
+   on the right (the 900 px rule above is for the old stacked dock). */
+@media (min-width: 641px) and (max-width: 900px) {
+  .tl {
+    left: 24px;
+    right: auto;
+    width: min(540px, 44vw);
+    bottom: 76px;
+  }
+}

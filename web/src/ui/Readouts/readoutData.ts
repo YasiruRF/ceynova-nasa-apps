@@ -1,0 +1,39 @@
+import { clearanceDeg } from '../../core/horizon';
+import { skyOf } from '../../core/geometry';
+import type { BodyName, EphemerisSample, HorizonProfile, Site, VisState } from '../../core/types';
+import { stateOf } from '../../mock';
+
+/**
+ * Live readouts at the clock time (T3.5, Part 6): elevation, azimuth, clearance above the terrain
+ * horizon at that azimuth, and the visibility state beside each. Angles to 0.1 degree. All the
+ * arithmetic is in core/geometry and core/horizon; this only joins them and formats the result.
+ */
+
+export interface BodyReadout {
+  azDeg: number;
+  elDeg: number;
+  /** Null where the horizon profile has no reliable value at this azimuth. */
+  clearanceDeg: number | null;
+  state: VisState | 'unknown';
+}
+
+export type Readout = Record<BodyName, BodyReadout>;
+
+export function computeReadout(
+  sample: EphemerisSample,
+  site: Pick<Site, 'latDeg' | 'lonDegEast'>,
+  altitudeM: number,
+  horizon: Pick<HorizonProfile, 'azStepDeg' | 'n' | 'elevationDeg' | 'valid'>,
+  marginDeg: number,
+): Readout {
+  const one = (body: BodyName): BodyReadout => {
+    const sky = skyOf(body, sample, site, altitudeM);
+    const c = clearanceDeg(sky.elDeg, sky.azDeg, horizon);
+    return { azDeg: sky.azDeg, elDeg: sky.elDeg, clearanceDeg: c, state: c === null ? 'unknown' : stateOf(c, marginDeg) };
+  };
+  return { sun: one('sun'), earth: one('earth') };
+}
+
+/** "+1.6°" with an explicit sign for elevations and clearances; 0.1 degree as Part 6 asks. */
+export const formatSigned = (deg: number): string => `${deg >= 0 ? '+' : '−'}${Math.abs(deg).toFixed(1)}°`;
+export const formatAz = (deg: number): string => `${deg.toFixed(1)}°`;

@@ -12,6 +12,9 @@ import {
 import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
+import { useDockReserve } from '../useDockReserve';
+import type { Outcome } from '../../mock';
+import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import {
   TIER_LABEL,
   coordKindLabel,
@@ -45,8 +48,15 @@ export interface MoonViewProps {
   timelineTableOpen?: boolean;
   /** Whether MoonView is the active visible scale (false while Site Sky is open). */
   active?: boolean;
+  /** True at the system scale (true size and distance) (T4.4). The camera travels there and back in one continuous path. */
+  systemScale?: boolean;
+  onSystemScale?: (on: boolean) => void;
   /** Switch to first-person Site Sky view (T4.2) after descent. */
   onOpenSiteSky?: () => void;
+  /** Outcome per site id for the active profile (T4.7). Pins show it by ring style and text. */
+  outcomes?: Record<string, Outcome> | null;
+  /** Workspace panels (sites, metrics, clearance, compare, method) opened from the header. */
+  workspace?: WorkspaceBinding;
   /** Extra interface drawn over the scene (time controls and later panels). */
   children?: ReactNode;
 }
@@ -58,7 +68,12 @@ const PANEL_CONFIGS = [
     defaultPosition: { x: 24, y: 74 },
     size: { width: 310, height: 410 },
   },
-] as const;
+  ...WORKSPACE_PANELS.map((p, i) => ({
+    id: p.id,
+    title: p.title,
+    defaultPosition: { x: 350 + i * 28, y: 74 + i * 28 },
+  })),
+];
 
 /**
  * Moon-scale view (T4.3): the lit Moon, a pin for every catalogue site with its tier
@@ -79,8 +94,13 @@ export function MoonView({
   timelineTableOpen = false,
   active = true,
   onOpenSiteSky,
+  systemScale = false,
+  onSystemScale,
+  workspace,
+  outcomes,
   children,
 }: MoonViewProps) {
+  const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<MoonScene | null>(null);
   const pinEls = useRef(new Map<string, HTMLButtonElement>());
@@ -197,30 +217,75 @@ export function MoonView({
     });
   };
 
+  // A selection made outside the Moon view (the site list) also moves the camera to the pin.
+  useEffect(() => {
+    const s = sitesRef.current.find((x) => x.id === selectedId);
+    if (s && !systemScale) sceneRef.current?.flyTo(s.latDeg, s.lonDegEast);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
+
+  // Moon scale and system scale are one camera path (T4.4): the scene dollies and blends between them.
+  useEffect(() => {
+    sceneRef.current?.setScale(systemScale ? 'system' : 'moon');
+  }, [systemScale, texturesReady]);
+
   const select = (site: Site) => {
     onSelect(site.id);
     sceneRef.current?.flyTo(site.latDeg, site.lonDegEast);
   };
 
   const ready = texturesReady && ephemerisReady && sites !== null;
-  const [displayedSite, setDisplayedSite] = useState<Site | null>(selected);
-  useEffect(() => {
-    if (selected) setDisplayedSite(selected);
-  }, [selected]);
-
-  const panelSite = selected ?? displayedSite;
+  const panelSite = selected;
   const tag = panelSite ? coordSourceTag(panelSite) : null;
 
+  // Desktop panels float, so a fixed margin is enough; on phones the sheet sits above the measured dock.
+  const reserve = useDockReserve(
+    rootRef,
+    { left: selected ? (showTimeline ? (timelineTableOpen ? 450 : 230) : 124) : showTimeline ? (timelineTableOpen ? 450 : 265) : 100, right: selected ? 124 : 240 },
+    `${showTimeline}${entered}${Boolean(selected)}${timelineTableOpen}`,
+  );
+  // Where each panel may sit: the site card clears the header, the right-hand panels clear the readouts.
+  const panelLayout = useMemo(
+    () => ({
+      site: { minY: 74, width: 320 },
+      ...Object.fromEntries(WORKSPACE_PANELS.map((p) => [p.id, { minY: 160, width: p.width }])),
+    }),
+    [],
+  );
   const panelManager = usePanelManager({
     panels: PANEL_CONFIGS,
-    reservedBottom: showTimeline ? (timelineTableOpen ? 450 : 265) : 100,
+    reservedBottom: reserve.left,
+    layout: panelLayout,
   });
 
+  // A panel that was just opened comes to the front, so it is never hidden under an older one.
+  const openIds = workspace?.open;
+  const prevOpen = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!openIds) return;
+    for (const id of openIds) {
+      if (prevOpen.current.has(id)) continue;
+      panelManager.focus(id);
+      panelManager.selectTab(id); // on a phone the new panel becomes the visible tab
+      // On a desktop it opens at the right edge, in the empty space beside the Moon, never in the middle.
+      const w = Math.min(WORKSPACE_PANELS.find((p) => p.id === id)?.width ?? 340, window.innerWidth - 16);
+      // Start just under the time and sun-position readouts so no text is covered.
+      const metaBottom = rootRef.current?.querySelector('.mv-meta')?.getBoundingClientRect().bottom ?? 120;
+      panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
+    }
+    prevOpen.current = openIds;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openIds]);
+
+  const workspaceItems = workspace?.items;
   const panelItems = useMemo<PanelItem[]>(() => {
-    if (!panelSite) return [];
+    // Workspace panels sit on the right, so only the bar and the credit limit their height.
+    const extra = (workspaceItems ?? []).map((i) => ({ ...i, reservedBottom: reserve.right }));
+    if (!panelSite) return extra;
     return [
       {
         id: 'site',
+        reservedBottom: reserve.left,
         content: (
           <div className="mv-card__body">
             <p className="mv-card__name">{panelSite.name}</p>
@@ -247,7 +312,7 @@ export function MoonView({
               </details>
             )}
             <div className="mv-card__actions">
-              {onOpenSiteSky && (
+              {onOpenSiteSky && !systemScale && (
                 <Chip onClick={() => startDescent(panelSite)}>
                   {descending ? 'Descending…' : 'Enter Site Sky'}
                 </Chip>
@@ -265,8 +330,9 @@ export function MoonView({
           </div>
         ),
       },
+      ...extra,
     ];
-  }, [panelSite, tag, onSelect]);
+  }, [panelSite, selected, tag, onSelect, workspaceItems, reserve.left, reserve.right]);
 
   if (glError) {
     return (
@@ -281,8 +347,11 @@ export function MoonView({
 
   return (
     <main
+      ref={rootRef}
       className="mv"
       data-ready={ready}
+      data-bar={Boolean(selected)}
+      data-system={systemScale}
       data-chrome={chrome && !descending}
       data-entered={entered}
       aria-hidden={!active}
@@ -299,9 +368,10 @@ export function MoonView({
             tabIndex={entered ? 0 : -1}
             data-tier={s.tier === 'geometric' ? 'geometric' : 'terrain'}
             data-selected={s.id === selectedId}
+            data-outcome={outcomes?.[s.id]}
             data-hidden="true"
             aria-pressed={s.id === selectedId}
-            aria-label={`${s.name}. ${TIER_LABEL[s.tier]}`}
+            aria-label={`${s.name}. ${TIER_LABEL[s.tier]}.${outcomes?.[s.id] ? ` ${outcomes[s.id]} for the example profile.` : ''}`}
             ref={(el) => {
               if (el) pinEls.current.set(s.id, el);
               else pinEls.current.delete(s.id);
@@ -312,6 +382,7 @@ export function MoonView({
             <span className="mv-pin__label" aria-hidden="true">
               <span className="mv-pin__name">{shortName(s.name)}</span>
               <span className="mv-pin__tier">{TIER_LABEL[s.tier]}</span>
+              {outcomes?.[s.id] && <span className="mv-pin__outcome">{outcomes[s.id]}</span>}
             </span>
           </button>
         ))}
@@ -337,13 +408,25 @@ export function MoonView({
           <nav className="mv-header" aria-label="Systems and panels">
             <span className="mv-header__brand">
               <span className="mv-header__dot" aria-hidden="true" />
-              CeyNova
+              <span className="mv-header__name">CeyNova</span>
             </span>
             <div className="mv-header__group" role="group" aria-label="3D scales">
-              <button type="button" className="mv-nav" aria-current="page">
+              <button
+                type="button"
+                className="mv-nav"
+                aria-current={systemScale ? undefined : 'page'}
+                disabled={!onSystemScale}
+                onClick={() => onSystemScale?.(false)}
+              >
                 Moon
               </button>
-              <button type="button" className="mv-nav" disabled title="Planned (T4.4)">
+              <button
+                type="button"
+                className="mv-nav"
+                aria-current={systemScale ? 'page' : undefined}
+                disabled={!onSystemScale}
+                onClick={() => onSystemScale?.(true)}
+              >
                 System
               </button>
             </div>
@@ -359,17 +442,23 @@ export function MoonView({
                   Timeline
                 </button>
               )}
-              <button type="button" className="mv-nav" disabled title="Planned (T3.7)">
-                Compare
-              </button>
+              {workspace &&
+                WORKSPACE_PANELS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="mv-nav"
+                    aria-pressed={workspace.open.has(p.id)}
+                    onClick={() => workspace.toggle(p.id)}
+                  >
+                    {p.nav}
+                  </button>
+                ))}
               <button type="button" className="mv-nav" disabled title="Planned (T5.1)">
                 Find Sites
               </button>
               <button type="button" className="mv-nav" disabled title="Planned (T5.4)">
                 Power
-              </button>
-              <button type="button" className="mv-nav" disabled title="Planned (T3.10)">
-                Method
               </button>
             </div>
           </nav>
@@ -393,12 +482,18 @@ export function MoonView({
             </div>
             <div>
               <dt>Scale</dt>
-              <dd>Moon scale</dd>
+              <dd>{systemScale ? 'System scale' : 'Moon scale'}</dd>
             </div>
           </dl>
         )}
 
-        {entered && (
+        {entered && systemScale && (
+          <p className="mv-ntsl" role="note">
+            To scale: the Moon and Earth are drawn at their real size and distance. The Sun is far beyond the frame; its direction and the lighting are real.
+          </p>
+        )}
+
+        {entered && !selected && !systemScale && (
           <p className="mv-hint">Drag to orbit · Scroll or pinch to zoom · Select a pin · Space plays or pauses · H hides the interface</p>
         )}
 
@@ -406,8 +501,8 @@ export function MoonView({
           Moon imagery: NASA Scientific Visualization Studio, CGI Moon Kit (LROC, LOLA). Lighting is illustrative.
         </p>
 
-        {entered && panelItems.length > 0 && (
-          <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected)} />
+        {entered && (
+          <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
 
         {entered && children}
