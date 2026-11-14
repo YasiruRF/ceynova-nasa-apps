@@ -98,3 +98,22 @@ def test_main_writes_file_and_missing_input_fails(tmp_path):
     assert bp.main(["--out", str(out)]) == 0
     assert out.read_text(encoding="utf-8").startswith("<!DOCTYPE html>")
     assert bp.main(["--out", str(out), "--sites", str(tmp_path / "none.json")]) == 1
+
+
+HOSTED = bp.ROOT / "web" / "public" / "progress.html"
+
+
+@pytest.mark.skipif(not HOSTED.exists(), reason="hosted page web/public/progress.html not present")
+def test_hosted_page_matches_tracker():
+    """Warn (never fail) when the committed page is out of date (task T0.8)."""
+    import warnings
+
+    tasks, phases, people = bp.load_tasks()
+    done = sum(1 for t in tasks if t["status"] == "Done")
+    expected = f"{done}<small> / {len(tasks)} tasks done"
+    if expected not in HOSTED.read_text(encoding="utf-8"):
+        warnings.warn(
+            "web/public/progress.html is out of date: run "
+            "python tools/build_progress.py --out web/public/progress.html",
+            UserWarning,
+        )
