@@ -26,7 +26,7 @@ The Sun's and Earth's positions relative to the Moon's centre, in the `MOON_ME` 
 
 - **Contents per sample:** Sun unit vector and distance; Earth position vector in km. Both are Moon-centre vectors in `MOON_ME`, with light-time and stellar aberration corrections.
 - **Cadence:** 30 minutes, with cubic interpolation in the browser. Test interpolation against direct SPICE; if the error exceeds about 0.01°, use 10-minute cadence. Test whether 60-minute cadence also passes for later years (it would halve the size).
-- **Files:** one per year (about 420 KB each at 30 minutes), loaded on demand and cached. A window of one year touches at most two files.
+- **Files:** one per year (491 KB each at 30 minutes, 492 KB in a leap year; measured in T1.3), loaded on demand and cached. A window of one year touches at most two files.
 - **Time range:** see `Part05_Time_and_Coordinates.md`.
 - **Time convention:** timestamps stored in UTC and converted to SPICE ephemeris time offline.
 - **Surface model:** the Moon is a sphere of radius 1737.4 km, and "up" is radial. This matches the LOLA DEM and the PGDA illumination products and avoids ellipsoid ambiguity.

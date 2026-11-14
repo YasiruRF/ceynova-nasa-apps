@@ -36,7 +36,7 @@ The project folder is **not** a git repository yet. Initialising one is a step t
 
 ## Hosting
 
-- **Frontend and data files:** static hosting. Vercel is the default, since the design reference is already hosted there. Cloudflare Pages is the alternative. **Unverified:** current file-count and size limits for about 76 MB of yearly ephemeris files. Check before choosing; until then the default stands.
+- **Frontend and data files:** static hosting. Vercel is the default, since the design reference is already hosted there. Cloudflare Pages is the alternative. **Unverified:** current file-count and size limits for about 89 MB of yearly ephemeris files. Check before choosing; until then the default stands.
 - **Backend:** Render (see Part 4 for cold-start and memory caveats).
 - **Deploys:** push to GitHub, automatic preview URLs, and a tagged release (`v1.0-hackathon`) for the submission.
 
