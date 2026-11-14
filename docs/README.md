@@ -1,6 +1,6 @@
 # CeyNova — Lunar Landing Site Navigator
 
-NASA Space Apps Challenge 2026, Colombo. Nothing is built yet. These documents are the plan and the specification. Decisions are final unless the team lead reopens them.
+NASA Space Apps Challenge 2026, Colombo. Building is under way (live status in `CeyNova_Tasks.xlsx`). These documents are the plan and the specification. Decisions are final unless the team lead reopens them.
 
 ## Start here (humans and AI agents)
 
@@ -14,7 +14,7 @@ NASA Space Apps Challenge 2026, Colombo. Nothing is built yet. These documents a
 
 | File | What it is |
 |---|---|
-| `PHASES.md` | 61 tasks in 8 phases, owners, dependencies, acceptance, cut order, open items |
+| `PHASES.md` | 66 tasks in 8 phases, owners, dependencies, acceptance, cut order, open items |
 | `CeyNova_Tasks.xlsx` | Task tracker (Tasks, By person, Phases, People, Cut order, Keys and accounts, Open items) |
 | `CONTRACTS.md` | Conventions, ephemeris format, site and horizon formats, backend API, TypeScript interfaces, clock store, shader contract |
 | `../CLAUDE.md` and folder `CLAUDE.md` files | Rules for AI agents: follow the phases, check these docs, small tracked commits |

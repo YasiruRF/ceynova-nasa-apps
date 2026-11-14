@@ -2,7 +2,7 @@
 
 An interactive, 3D, gamified web app for comparing lunar landing sites and dates by when the **Sun** and **Earth** are above the local horizon, terrain included. Built for the **NASA Space Apps Challenge 2026** (Colombo) by team CeyNova.
 
-> **Status: planning complete, nothing built yet.** The specification, contracts and task list are in [`docs/`](docs/). Features described here are the plan, not working software.
+> **Status: in development.** Gate G1 has passed (SPICE matches Horizons). Built so far: the ephemeris and site catalogue, the horizon engine and four terrain-aware horizon files, the TypeScript ephemeris, geometry, clock and power modules, the sphere shaders, the design system and the floating panel manager. Not built yet: visibility and metrics, scoring, the timeline, charts and comparison views, the 3D scenes and the site sky view. Live status is in [`docs/CeyNova_Tasks.xlsx`](docs/CeyNova_Tasks.xlsx). The specification, contracts and task list are in [`docs/`](docs/); features described here beyond that list are the plan, not working software.
 
 ## What it will do
 
