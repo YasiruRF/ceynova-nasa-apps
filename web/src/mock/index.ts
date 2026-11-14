@@ -15,5 +15,5 @@ export * from './types';
 export { mockClearanceDeg } from './curve';
 export { mockIntervals, mockClearanceSeries, clipIntervals, stateOf, type ClearanceSeries } from './visibility';
 export { mockMetrics } from './metrics';
-export { mockNextEvents } from './events';
+export { mockNextEvents, mockEventFinder } from './events';
 export { EXAMPLE_PROFILES, mockConstraintChecks, mockEvaluate, mockDelayExplorer } from './scoring';

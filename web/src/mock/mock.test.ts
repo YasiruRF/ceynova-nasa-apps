@@ -8,6 +8,7 @@ import {
   mockConstraintChecks,
   mockDelayExplorer,
   mockEvaluate,
+  mockEventFinder,
   mockIntervals,
   mockMetrics,
   mockNextEvents,
@@ -167,6 +168,28 @@ describe('mock events', () => {
       rise: null,
       set: null,
     });
+  });
+});
+
+describe('mock event finder', () => {
+  const site = { siteId: 'site-a', landerClass: 'medium' as const, marginDeg: MARGIN };
+  const end = START + 200 * DAY; // long enough for more than four monthly sunrises
+  const find = mockEventFinder(site, START, end);
+
+  it('always steps forward, and lands on a real state boundary', () => {
+    let t = START;
+    for (let i = 0; i < 4; i++) {
+      const next = find('sun', 'rise', t, end);
+      expect(next).not.toBeNull();
+      expect(next!).toBeGreaterThan(t);
+      expect(stateOf(mockClearanceDeg('sun', 'site-a', next! - 2000), MARGIN)).toBe('blocked');
+      expect(stateOf(mockClearanceDeg('sun', 'site-a', next! + 2000), MARGIN)).toBe('marginal');
+      t = next!;
+    }
+  });
+
+  it('returns null when nothing is left before the limit', () => {
+    expect(find('sun', 'rise', START, START + 60_000)).toBeNull();
   });
 });
 

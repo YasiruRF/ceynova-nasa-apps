@@ -1,5 +1,7 @@
-import type { Interval } from '../core/types';
+import type { NextEventFinder } from '../core/clock';
+import type { Interval, LanderClass } from '../core/types';
 import type { EventRange } from './types';
+import { mockIntervals } from './visibility';
 
 /**
  * MOCK stand-in for core/events.ts (T2.4). CONTRACTS section 6 gives
@@ -31,4 +33,31 @@ export function mockNextEvents(
     }
   }
   return { rise, set };
+}
+
+/**
+ * MOCK event finder for the clock's "step to next event" (CONTRACTS section 7).
+ * Steps to the start of the event's range. If the clock is already inside that
+ * range it looks for the one after, so a step always moves forward or reports none.
+ */
+export function mockEventFinder(
+  site: { siteId: string; landerClass: LanderClass; marginDeg: number },
+  windowStartMs: number,
+  windowEndMs: number,
+): NextEventFinder {
+  const scenario = { siteId: site.siteId, landerClass: site.landerClass, startMs: windowStartMs, durationMs: windowEndMs - windowStartMs };
+  const lists = {
+    sun: mockIntervals('sun', scenario, site.marginDeg),
+    earth: mockIntervals('earth', scenario, site.marginDeg),
+  };
+  return (body, kind, fromMs, limitMs) => {
+    let from = fromMs;
+    for (let guard = 0; guard < 2; guard++) {
+      const ev = mockNextEvents(lists[body], from, limitMs - from)[kind];
+      if (!ev) return null;
+      if (ev.earliestMs > fromMs) return ev.earliestMs;
+      from = ev.latestMs;
+    }
+    return null;
+  };
 }
