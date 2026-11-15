@@ -104,6 +104,26 @@
   border-radius: 4px;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
+  color-scheme: dark;
+}
+.mp-date-row {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 0.85fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.mp-dur-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mp-dur-input {
+  max-width: 110px;
+}
+.mp-dur-unit {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-hud);
 }
 .mp-input::placeholder {
   color: var(--text-hud);
