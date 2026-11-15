@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodePermalink, encodePermalink, parseCustomId } from './permalink';
 import type { Scenario } from './types';
@@ -24,5 +26,27 @@ describe('permalinks (CONTRACTS section 9)', () => {
     expect(parseCustomId('custom:-85.3:31.2')).toEqual({ latDeg: -85.3, lonDegEast: 31.2 });
     expect(parseCustomId('custom:-95:10')).toBeNull();
     expect(parseCustomId('shackleton_rim')).toBeNull();
+  });
+});
+
+describe('service worker (web/public/sw.js)', () => {
+  const swPath = resolve(__dirname, '../../public/sw.js');
+  const sw = readFileSync(swPath, 'utf8');
+
+  it('defines a versioned cache and removes stale caches on activate', () => {
+    expect(sw).toMatch(/const CACHE_NAME\s*=\s*'ceynova-v\d+'/);
+    expect(sw).toContain("'install'");
+    expect(sw).toContain("'activate'");
+    expect(sw).toContain('caches.delete');
+  });
+
+  it('caches app shell and handles ephemeris, horizon, font, and texture assets offline', () => {
+    expect(sw).toContain("'/index.html'");
+    expect(sw).toContain("'/sites.json'");
+    expect(sw).toContain("'/ephemeris/'");
+    expect(sw).toContain("'/horizon/'");
+    expect(sw).toContain("'/fonts/'");
+    expect(sw).toContain("'/textures/'");
+    expect(sw).toContain("'fetch'");
   });
 });

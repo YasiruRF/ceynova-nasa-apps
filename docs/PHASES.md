@@ -636,7 +636,7 @@ These are not decided or not confirmed. Resolve them in the task named, and writ
 |---|---|---|
 | Event timetable and rules | Start of hacking and the submission deadline (2026-11-15 23:59) are confirmed by the team lead (T0.3, `README.md`). The pitch slot and the rule about building early are still `unverified`. | T0.3 |
 | Chang'e-4 coordinates and date | **Sourced in T1.4** from LROC (45.457 S, 177.589 E, 3 January 2019). P1 still has to check them before `verified` becomes true. | T1.4 |
-| Apollo landing dates | From memory only. Check mission records. | T5.5 |
+| Apollo landing dates | **Resolved in T5.5:** Apollo 11 (`1969-07-20`), Apollo 15 (`1971-07-30`), and Apollo 17 (`1972-12-11`) landing dates verified against NASA NSSDC (`apollo.html`, `apolloland.html`); quick-jumps start at 00:00 UTC in `web/src/ui/QuickJumps/QuickJumps.tsx`. | T5.5 |
 | Blue Ghost touchdown point | Only the LROC target was found. T1.4 searched the LROC pages and found no touchdown coordinates, so the site stays a target. | T1.4 |
 | Kernel coverage and de440s substitution | **Resolved in T1.1:** `de440s.bsp` covers 1849-12-25 to 2150-01-21 UTC for the Sun, Earth and Moon, enough for every planned year; see Part04 and `pipeline/reports/kernel_check.md`. | T1.1 |
 | LT+S correction in a rotating frame | **Settled in T1.2:** spkezr straight into MOON_ME with LT+S matches Horizons to 0.000021 degrees; see pipeline/reports/first_result.md. CONTRACTS section 2 has been updated with this result. | T1.2 |
