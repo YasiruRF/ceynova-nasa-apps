@@ -71,7 +71,15 @@ export function FindSites({ sites, selectedId, onSelect, mode, onMode, profileId
         <>
           <div className="ws-field">
             <label className="ws-label" htmlFor={`${uid}-profile`}>Mission profile</label>
-            <select id={`${uid}-profile`} className="ws-input sp-select" value={profileId ?? ''} onChange={(e) => smoothly(() => onProfile(e.target.value || null))}>
+            <select
+              id={`${uid}-profile`}
+              className="ws-input sp-select"
+              value={profileId ?? ''}
+              onChange={(e) => {
+                const id = e.target.value || null;
+                smoothly(() => onProfile(id));
+              }}
+            >
               <option value="">Choose an example profile</option>
               {EXAMPLE_PROFILES.map((p) => (
                 <option key={p.id} value={p.id}>{p.name} (example profile)</option>

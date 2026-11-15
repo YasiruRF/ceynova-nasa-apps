@@ -111,7 +111,10 @@ export function SitePicker({ sites, selectedId, onSelect, onCustom, custom, outc
             id={`${uid}-profile`}
             className="ws-input sp-select"
             value={outcomeProfileId ?? ''}
-            onChange={(e) => smoothly(() => onOutcomeProfile(e.target.value || null))}
+            onChange={(e) => {
+              const id = e.target.value || null;
+              smoothly(() => onOutcomeProfile(id));
+            }}
           >
             <option value="">Off</option>
             {EXAMPLE_PROFILES.map((p) => (
