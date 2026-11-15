@@ -1,12 +1,14 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { EPHEMERIS_COVERAGE_YEARS } from '../../core/config';
 import type { Site } from '../../core/types';
-import { SourceTag } from '../components';
-import { formatUtc } from '../MoonView/labels';
 import '../workspace.css';
 import '../Compare/Compare.css';
 
 const DAY_MS = 86_400_000;
+const MIN_DATE = '1969-01-01';
+const MAX_DATE = '2040-12-01';
+const MIN_DAYS = 1;
+const MAX_DAYS = 365;
 
 /**
  * Apollo landing dates (T5.5). Checked against the NASA NSSDC mission records on 2026-11-15:
@@ -62,10 +64,15 @@ export interface QuickJumpsProps {
  * the landing date of every site that has a sourced one. A date outside the generated ephemeris
  * years is refused with a message; nothing is extrapolated.
  */
-export function QuickJumps({ sites, windowStartMs, windowDurationMs, onWindow, error, busy, onCopyLink }: QuickJumpsProps) {
+export function QuickJumps({ windowStartMs, windowDurationMs, onWindow, error, onCopyLink }: Omit<QuickJumpsProps, 'sites' | 'busy'> & Partial<Pick<QuickJumpsProps, 'sites' | 'busy'>>) {
   const uid = useId();
   const [copied, setCopied] = useState(false);
-  const jumps = quickJumps(sites);
+  // The fields keep what the user is typing; the window only moves once the value is a complete, valid one.
+  // They are never disabled while a window loads, so typing is never interrupted.
+  const [dateDraft, setDateDraft] = useState(isoDate(windowStartMs));
+  const [lenDraft, setLenDraft] = useState(String(windowDurationMs / DAY_MS));
+  useEffect(() => setDateDraft(isoDate(windowStartMs)), [windowStartMs]);
+  useEffect(() => setLenDraft(String(windowDurationMs / DAY_MS)), [windowDurationMs]);
   const years = EPHEMERIS_COVERAGE_YEARS.map(({ first, last }) => (first === last ? `${first}` : `${first} to ${last}`)).join(', ');
   return (
     <div className="ws-stack">
@@ -75,27 +82,46 @@ export function QuickJumps({ sites, windowStartMs, windowDurationMs, onWindow, e
           id={`${uid}-d`}
           className="ws-input"
           type="date"
-          min="1969-01-01"
-          max="2040-12-01"
-          value={isoDate(windowStartMs)}
-          disabled={busy}
+          min={MIN_DATE}
+          max={MAX_DATE}
+          value={dateDraft}
           onChange={(e) => {
-            const ms = Date.parse(`${e.target.value}T00:00:00Z`);
-            if (Number.isFinite(ms)) onWindow(ms, windowDurationMs);
+            const v = e.target.value;
+            setDateDraft(v);
+            const ms = Date.parse(`${v}T00:00:00Z`);
+            if (Number.isFinite(ms) && v >= MIN_DATE && v <= MAX_DATE && ms !== windowStartMs) onWindow(ms, windowDurationMs);
           }}
         />
       </div>
       <div className="ws-field">
-        <span className="ws-label" id={`${uid}-len`}>Window length (one lunar day and night is 29.5 days)</span>
-        <div className="cmp-seg" role="radiogroup" aria-labelledby={`${uid}-len`}>
+        <label className="ws-label" htmlFor={`${uid}-len`}>Window length in Earth days (one lunar day and night is 29.5 days)</label>
+        <input
+          id={`${uid}-len`}
+          className="ws-input"
+          type="number"
+          inputMode="decimal"
+          min={MIN_DAYS}
+          max={MAX_DAYS}
+          step={0.5}
+          value={lenDraft}
+          onChange={(e) => {
+            const v = e.target.value;
+            setLenDraft(v);
+            const days = Number(v);
+            if (v.trim() !== '' && Number.isFinite(days) && days >= MIN_DAYS && days <= MAX_DAYS && days * DAY_MS !== windowDurationMs) {
+              onWindow(windowStartMs, Math.round(days * DAY_MS));
+            }
+          }}
+        />
+        <div className="cmp-seg" role="group" aria-label="Common window lengths">
           {DURATIONS.map((d) => (
-            <button key={d.days} type="button" role="radio" disabled={busy} aria-checked={Math.abs(windowDurationMs - d.days * DAY_MS) < 1000} className="cmp-seg__btn" onClick={() => onWindow(windowStartMs, d.days * DAY_MS)}>
+            <button key={d.days} type="button" aria-pressed={Math.abs(windowDurationMs - d.days * DAY_MS) < 1000} className="cmp-seg__btn" onClick={() => onWindow(windowStartMs, d.days * DAY_MS)}>
               {d.label}
             </button>
           ))}
         </div>
       </div>
-      <button type="button" className="ws-btn ws-btn--quiet" disabled={busy} onClick={() => onWindow(Date.now(), windowDurationMs)}>
+      <button type="button" className="ws-btn ws-btn--quiet" onClick={() => onWindow(Date.now(), windowDurationMs)}>
         Back to today
       </button>
       {onCopyLink && (
@@ -112,23 +138,6 @@ export function QuickJumps({ sites, windowStartMs, windowDurationMs, onWindow, e
       )}
       {error && <p className="ws-note" data-tone="warn" role="alert">{error}</p>}
       <p className="ws-summary">Sun and Earth positions are available for {years}. Times are UTC.</p>
-
-      <section aria-label="Quick-jumps to landing dates">
-        <h3 className="ws-h">Jump to a landing date</h3>
-        <ul className="ws-stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 6 }}>
-          {jumps.map((j) => (
-            <li key={j.siteId}>
-              <button type="button" className="ws-btn ws-btn--quiet ws-btn--wrap" disabled={busy} title={`Date source: ${j.source}`} onClick={() => onWindow(j.startMs, windowDurationMs, j.siteId)}>
-                {j.label} · {isoDate(j.startMs)}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="ws-row"><SourceTag source="nasa" /></div>
-        <p className="ws-summary">
-          Dates come from the mission records cited for each site (hover a button). A jump selects the site and starts the window at 00:00 UTC on that date; the time of day of landing is not used. Now showing {formatUtc(windowStartMs)}.
-        </p>
-      </section>
     </div>
   );
 }
