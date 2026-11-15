@@ -850,5 +850,5 @@
   }
 }
 
-/* Phones: stray wide children must not let focus scroll the whole view sideways. */
-.mv { overflow-x: clip; }
+/* Phones: focus must never scroll the clipped view (it left the sheet floating above the bottom edge). */
+.mv { overflow: clip; }
