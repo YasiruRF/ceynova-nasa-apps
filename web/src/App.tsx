@@ -370,6 +370,11 @@ export function App() {
     planner: plannerCtx,
   });
   uiRef.current = { panel: [...workspace.open][0], detail: workspace.detail };
+  // The guided path never starts empty: with no site chosen yet, the prepared example is pre-selected.
+  useEffect(() => {
+    if (workspace.screen && !selectedId && sites?.some((s) => s.id === EXAMPLE_SITE_ID)) selectSite(EXAMPLE_SITE_ID);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the guide opens or the site list arrives
+  }, [workspace.screen, sites]);
   useEffect(() => {
     if (!entered) return;
     window.history.replaceState(null, '', `${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`);
