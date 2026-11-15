@@ -324,7 +324,7 @@ Design system and the data views. A demoable product exists at the end of this p
 
 **Owner:** P4 · **Depends on:** T2.5; T3.1 · Core · **Specs:** Part07
 
-- **Do:** Play and pause, speed presets (1 minute, 10 minutes, 1 hour, 6 hours, 1 day per real second), step to next event, loop, visible playing state and speed.
+- **Do:** Play and pause, speed presets (1 minute, 10 minutes, 1 hour, 6 hours, 1 day per real second), step to next event, loop, visible playing state and speed. Also: reverse playback, go to a UTC date and time, Live (follow the real clock), and a past, now or future chip with the NASA data source tag.
 - **Deliverable:** ui/TimeControls.
 - **Done when:** Dragging the scrubber pauses playback. The speed is always shown on screen.
 
