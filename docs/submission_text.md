@@ -33,7 +33,7 @@ CeyNova answers four core mission-planning and educational questions for lunar s
 
 ### Tools & Software Stack
 
-- **Data & Pipeline:** Python 3, `spiceypy`, `numpy`, `scipy`, `tifffile`, `rasterio`, `fastapi`, `uvicorn`, `pytest`.
+- **Data & Pipeline:** Python 3, `spiceypy`, `numpy`, `rasterio`, `numba`, `fastapi`, `uvicorn`, `pytest`.
 - **Frontend & 3D:** React 19, TypeScript 5, Vite 6, Vitest, Web Workers, raw WebGL2 / GLSL ES 3.0 shaders, Canvas 2D charts, Service Worker (`web/public/sw.js`).
 - **Build & QA Tools:** `tools/update_task.py`, `tools/check_plan.py`, `tools/build_progress.py` (generating `dist/progress.html` and `web/public/progress.html`).
 
