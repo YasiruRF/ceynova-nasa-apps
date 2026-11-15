@@ -28,6 +28,9 @@ export interface WorkspaceBinding {
   /** Ids of the panels the user has opened. */
   open: ReadonlySet<string>;
   toggle: (id: string) => void;
+  /** Simple hides the specialist panels (2D view, Power) from the menu; Science lists them. */
+  detail: 'simple' | 'science';
+  setDetail: (d: 'simple' | 'science') => void;
   /** Opens one panel on its own (closing any other). */
   show: (id: string) => void;
   /** The planner page: a separate mode where Plan, Evaluate, Compare and More work side by side with the answer. */

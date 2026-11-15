@@ -252,5 +252,5 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   const enterPlan = useCallback(() => { setOpen(new Set()); setPageTab('plan'); setPage(true); }, [setPage]);
   const exitPlan = useCallback(() => setPage(false), [setPage]);
   const planOpen = useMemo<ReadonlySet<string>>(() => new Set(['pagemain', 'advisor']), []);
-  return { open: planPage ? planOpen : open, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels };
+  return { open: planPage ? planOpen : open, detail, setDetail, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels };
 }
