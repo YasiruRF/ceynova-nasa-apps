@@ -358,9 +358,20 @@ export function MoonView({
         // The planner's working panel opens at the left edge, under the header.
         const headBottom = rootRef.current?.querySelector('.mv-header')?.getBoundingClientRect().bottom ?? 64;
         panelManager.move(id, { x: 16, y: Math.ceil(headBottom) + 12 }, { width: w, height: 160 }, reserve.left);
+      } else if (id === 'summary') {
+        // The summary takes the right edge and pushes the advisor aside, left of it, never under the planner.
+        panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
+        const aw = Math.min(WORKSPACE_PANELS.find((p) => p.id === 'advisor')?.width ?? 420, window.innerWidth - 16);
+        const planW = WORKSPACE_PANELS.find((p) => p.id === 'pagemain')?.width ?? 460;
+        panelManager.move('advisor', { x: Math.max(16 + planW + 12, window.innerWidth - w - 16 - aw - 12), y: Math.ceil(metaBottom) + 12 }, { width: aw, height: 160 }, reserve.right);
       } else {
         panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
       }
+    }
+    if (prevOpen.current.has('summary') && !openIds.has('summary') && openIds.has('advisor')) {
+      const aw = Math.min(WORKSPACE_PANELS.find((p) => p.id === 'advisor')?.width ?? 420, window.innerWidth - 16);
+      const mb = rootRef.current?.querySelector('.mv-meta')?.getBoundingClientRect().bottom ?? 120;
+      panelManager.move('advisor', { x: window.innerWidth - aw - 16, y: Math.ceil(mb) + 12 }, { width: aw, height: 160 }, reserve.right);
     }
     prevOpen.current = openIds;
     // eslint-disable-next-line react-hooks/exhaustive-deps

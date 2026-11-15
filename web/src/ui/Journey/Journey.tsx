@@ -47,7 +47,10 @@ export function Journey({ workspace, hasSite }: { workspace: WorkspaceBinding; h
       body = (
         <>
           {render('sites')}
-          <button type="button" className="jr-link" onClick={() => go('find')}>Help me find a site</button>
+          <div className="jr-links">
+            <button type="button" className="jr-link" onClick={() => go('find')}>Help me find a site</button>
+            <button type="button" className="jr-link" onClick={() => go('learn')}>Learn how the Moon works</button>
+          </div>
         </>
       );
       footer = <button type="button" className="jr-primary" disabled={!hasSite} onClick={() => go('date')}>{hasSite ? 'Next: choose a date' : 'Choose a site to continue'}</button>;

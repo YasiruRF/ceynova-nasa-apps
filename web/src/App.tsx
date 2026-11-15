@@ -56,7 +56,7 @@ export function App() {
   const [ephemerisReady, setEphemerisReady] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(LINK.a && !LINK_CUSTOM ? LINK.a.siteId : null);
-  const [entered, setEntered] = useState(Boolean(LINK.a || LINK.plan));
+  const [entered, setEntered] = useState(Boolean(LINK.a || LINK.plan || LINK.panel));
   const [mode, setMode] = useState<Mode>(LINK.mode ?? 'planner');
   // Mission planner state (core/planner.ts); the planner page is a mode of the Moon view.
   const [plan, setPlan] = useState<PlannerState>(() => decodePlan(LINK.plan, TODAY_UTC_MS) ?? defaultPlanner(TODAY_UTC_MS));
@@ -369,7 +369,8 @@ export function App() {
     dataError,
     planner: plannerCtx,
   });
-  uiRef.current = { panel: [...workspace.open][0], detail: workspace.detail };
+  // A guided screen is stored as the panel 'g' + its name (letters only, as the link format requires).
+  uiRef.current = { panel: workspace.screen ? `g${workspace.screen}` : [...workspace.open][0], detail: workspace.detail };
   // The guided path never starts empty: with no site chosen yet, the prepared example is pre-selected.
   useEffect(() => {
     if (workspace.screen && !selectedId && sites?.some((s) => s.id === EXAMPLE_SITE_ID)) selectSite(EXAMPLE_SITE_ID);
@@ -379,7 +380,7 @@ export function App() {
     if (!entered) return;
     window.history.replaceState(null, '', `${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the open panel and detail level are part of the link
-  }, [workspace.open, workspace.detail]);
+  }, [workspace.open, workspace.detail, workspace.screen]);
 
 
   const openSiteSky = () => {

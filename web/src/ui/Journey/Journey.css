@@ -61,3 +61,4 @@
 }
 /* Simple mode hides the specialist outcome overlay selector; Science keeps it. */
 .jr[data-detail='simple'] .sp-outcome { display: none; }
+.jr-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }

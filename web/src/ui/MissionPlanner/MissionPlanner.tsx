@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import type { SummaryData } from './MissionSummary';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { EPHEMERIS_COVERAGE_YEARS } from '../../core/config';
 import {
@@ -73,6 +74,9 @@ export interface MissionPlannerProps {
   loadedStartMs: number;
   /** A shareable link to the current plan. */
   permalink: () => string;
+  /** Pushes the data the mission summary panel draws, and opens that panel. */
+  onSummaryData?: (d: SummaryData | null) => void;
+  onReview?: () => void;
 }
 
 /**
@@ -86,7 +90,7 @@ const AVAILABLE_YEARS: number[] = EPHEMERIS_COVERAGE_YEARS.flatMap(({ first, las
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 const daysInUtcMonth = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
 
-export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, clock, sitePanel, onLoadWindow, loadedStartMs, permalink }: MissionPlannerProps) {
+export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, clock, sitePanel, onLoadWindow, loadedStartMs, permalink, onSummaryData, onReview }: MissionPlannerProps) {
   const [step, setStep] = useState(0);
   const [zone, setZone] = useState<Zone>('utc');
   const [changeSite, setChangeSite] = useState(false);
@@ -155,6 +159,23 @@ export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, cl
     );
     (navigator.clipboard?.writeText(md) ?? Promise.reject()).then(() => setCopied('Mission brief copied.'), () => setCopied('Copy was blocked by the browser. Select the schedule table and copy it instead.'));
   };
+
+  // The summary panel's data. Pushed only when its inputs change, so the parent never loops on a fresh object.
+  const slipDays = windows.find((w) => w.startEpochUtc === windowMs)?.slipBufferDays ?? null;
+  const summary: SummaryData | null = site && windowMs !== null && opsRes
+    ? {
+        siteName: site.name, tierLabel: TIER_LABEL[opsRes.r.tier], geometric: opsRes.r.tier === 'geometric', startMs: windowMs, endMs: windowMs + dur,
+        reading: opsRes.reading, sun: opsRes.r.sun, earth: opsRes.r.earth, both: opsRes.r.both, slipBufferDays: slipDays,
+        transitDays: plan.transitDays, comms: plan.comms, earthChecked: earthChecked(plan), onCopyBrief: schedule && opsRes.reading ? copyBrief : undefined,
+      }
+    : null;
+  const summaryKey = summary ? `${summary.siteName}|${summary.startMs}|${summary.endMs}|${opsRes?.reading?.outcome}|${slipDays}|${plan.transitDays}|${plan.comms}|${plan.minSunPct}|${plan.maxDarknessHrs}|${plan.minEarthPct}|${version}` : 'none';
+  const summaryRef = useRef(summary);
+  summaryRef.current = summary;
+  useEffect(() => {
+    onSummaryData?.(summaryRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- summaryKey stands for the summary's inputs
+  }, [summaryKey]);
 
   return (
     <div className="ws-stack mp">
@@ -424,8 +445,8 @@ export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, cl
 
       <footer className="mp-foot">
         <button type="button" className="ws-toggle" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
-        <button type="button" className="ef-next" onClick={() => setStep(step === STEPS.length - 1 ? 0 : step + 1)}>
-          {step === STEPS.length - 1 ? 'Review limits' : 'Next step'}
+        <button type="button" className="ef-next" onClick={() => (step === STEPS.length - 1 ? onReview?.() : setStep(step + 1))}>
+          {step === STEPS.length - 1 ? 'Review the mission' : 'Next step'}
         </button>
       </footer>
     </div>
