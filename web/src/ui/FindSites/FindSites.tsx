@@ -2,6 +2,8 @@ import { useId } from 'react';
 import type { Mode } from '../../core/permalink';
 import { EXAMPLE_PROFILES } from '../../core/scoring';
 import type { Outcome, Site } from '../../core/types';
+import { requestFailure } from '../../data/science';
+import { ScienceRetry } from '../ScienceRetry';
 import { Challenges, type ChallengesProps } from '../Challenges/Challenges';
 import { Chip, SourceTag } from '../components';
 import { Help } from '../Learn/Learn';
@@ -53,6 +55,14 @@ export function FindSites({ sites, selectedId, onSelect, mode, onMode, profileId
   const uid = useId();
   const profile = EXAMPLE_PROFILES.find((p) => p.id === profileId) ?? null;
   const { groups, pending } = groupByOutcome(sites, outcomes ?? {});
+  const unavailable = profile ? pending.flatMap((site) => {
+    const scenario = { siteId: site.id, landerClass: challenges.landerClass ?? 'medium' as const,
+      startMs: challenges.startMs, durationMs: profile.durationMs };
+    const result = challenges.science.scenario(scenario);
+    const error = requestFailure(challenges.science, scenario);
+    return result || error ? [{ site, scenario, error }] : [];
+  }) : [];
+  const computingCount = pending.length - unavailable.length;
   const tiers = new Set(sites.map((s) => s.tier));
 
   return (
@@ -121,7 +131,11 @@ export function FindSites({ sites, selectedId, onSelect, mode, onMode, profileId
                   )}
                 </section>
               ))}
-              {pending.length > 0 && <p className="ws-summary" role="status">Computing {pending.length} more {pending.length === 1 ? 'site' : 'sites'}…</p>}
+              {computingCount > 0 && <p className="ws-summary" role="status">Computing {computingCount} more {computingCount === 1 ? 'site' : 'sites'}…</p>}
+              {unavailable.map(({ site, scenario, error }) => <div key={site.id}>
+                {error ? <ScienceRetry science={challenges.science} scenario={scenario} />
+                  : <p role="status">{site.name}: incomplete coverage; full-window outcome unavailable.</p>}
+              </div>)}
             </>
           )}
         </>

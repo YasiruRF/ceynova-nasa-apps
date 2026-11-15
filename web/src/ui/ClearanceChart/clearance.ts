@@ -52,6 +52,7 @@ export function yRange(d: ClearanceData): { min: number; max: number } {
   for (const s of [d.sun, d.earth]) {
     for (let i = 0; i < s.clearanceDeg.length; i++) {
       const v = s.clearanceDeg[i];
+      if (!Number.isFinite(v)) continue;
       if (v < min) min = v;
       if (v > max) max = v;
     }
@@ -163,11 +164,14 @@ export function drawChart(ctx: Ctx, d: ClearanceData, width: number, dpr: number
     ctx.lineWidth = 1.75;
     ctx.setLineDash(dash);
     ctx.beginPath();
+    let penDown = false;
     for (let i = 0; i < s.tMs.length; i++) {
       const x = xOf(s.tMs[i], d, l);
       const y = yOf(s.clearanceDeg[i], r, l);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) { penDown = false; continue; }
+      if (penDown) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+      penDown = true;
     }
     ctx.stroke();
   };
@@ -252,6 +256,8 @@ function at(s: ClearanceSeriesData, tMs: number): number {
     if (s.tMs[m] <= tMs) lo = m;
     else hi = m;
   }
+  if (tMs === s.tMs[lo]) return s.clearanceDeg[lo];
+  if (tMs === s.tMs[hi]) return s.clearanceDeg[hi];
   const f = (tMs - s.tMs[lo]) / (s.tMs[hi] - s.tMs[lo]);
   return s.clearanceDeg[lo] + f * (s.clearanceDeg[hi] - s.clearanceDeg[lo]);
 }
@@ -264,10 +270,13 @@ export function summaryLine(d: ClearanceData): string {
     let lo = Infinity;
     let hi = -Infinity;
     for (let i = 0; i < s.clearanceDeg.length; i++) {
+      if (!Number.isFinite(s.clearanceDeg[i])) continue;
       lo = Math.min(lo, s.clearanceDeg[i]);
       hi = Math.max(hi, s.clearanceDeg[i]);
     }
-    return `${lo.toFixed(1)}° to ${hi.toFixed(1)}°`;
+    if (!Number.isFinite(lo)) return 'data unavailable';
+    const missing = Array.from(s.clearanceDeg).some((v) => !Number.isFinite(v));
+    return `${missing ? 'known samples only (gaps unavailable): ' : ''}${lo.toFixed(1)}° to ${hi.toFixed(1)}°`;
   };
   return (
     `Clearance above the terrain horizon over the window: Sun ${range(d.sun)}, line of sight to Earth ${range(d.earth)}. ` +

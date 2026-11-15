@@ -2,7 +2,7 @@ import { ShellNav } from '../ShellNav/ShellNav';
 import '../ShellNav/ShellNav.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
-import { sampleAt } from '../../core/ephemeris';
+import { availableSample } from '../../data/ephemerisYears';
 import type { Site } from '../../core/types';
 import {
   MoonScene,
@@ -39,6 +39,8 @@ export interface MoonViewProps {
   sites: Site[] | null;
   /** true once the ephemeris for the clock window is in memory */
   ephemerisReady: boolean;
+  horizonLoading?: boolean;
+  horizonReason?: string | null;
   /** plain-language problem with the data, or null */
   dataError: string | null;
   selectedId: string | null;
@@ -97,6 +99,8 @@ export function MoonView({
   clock,
   sites,
   ephemerisReady,
+  horizonLoading = false,
+  horizonReason = null,
   dataError,
   selectedId,
   onSelect,
@@ -239,12 +243,11 @@ export function MoonView({
 
   /** Feed the renderer and the clock readouts. Runs outside React. */
   const push = (tMs: number) => {
-    if (!ephemerisReady) return;
-    let sample;
-    try {
-      sample = sampleAt(tMs);
-    } catch {
-      return; // outside the loaded range: keep the last frame, invent nothing
+    if (timeEl.current) timeEl.current.textContent = formatUtc(tMs);
+    const sample = ephemerisReady ? availableSample(tMs) : null;
+    if (!sample) {
+      if (sunEl.current) sunEl.current.textContent = ephemerisReady ? 'Data unavailable at this time' : 'Loading scientific data...';
+      return;
     }
     sceneRef.current?.setFrame(frameInputsFromSample(sample, performance.now() / 1000));
     if (timeEl.current) timeEl.current.textContent = formatUtc(tMs);
@@ -377,9 +380,10 @@ export function MoonView({
           <div className="mv-card__body">
             <p className="mv-card__name">{panelSite.name}</p>
             <div className="mv-card__chips">
-              <Chip>{TIER_LABEL[panelSite.tier]}</Chip>
+              <Chip>{horizonLoading ? 'Loading selected horizon...' : TIER_LABEL[panelSite.tier]}</Chip>
               {!panelSite.verified && <Chip>Coordinates not yet double-checked</Chip>}
             </div>
+            {horizonReason && !horizonLoading && <p className="ws-note">{horizonReason}</p>}
             <dl className="mv-card__grid">
               <dt>Latitude</dt>
               <dd>{formatLat(panelSite.latDeg)}</dd>
@@ -422,7 +426,7 @@ export function MoonView({
       },
       ...extra,
     ];
-  }, [panelSite, selected, tag, onSelect, workspaceItems, reserve.left, reserve.right, workspace?.planPage]);
+  }, [panelSite, selected, tag, horizonLoading, horizonReason, onSelect, workspaceItems, reserve.left, reserve.right, workspace?.planPage]);
 
   if (glError) {
     return (

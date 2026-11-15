@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MARGIN_DEG } from './core/config';
 import { createClock } from './core/clock';
 import type { HorizonProfile, Site } from './core/types';
-import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
-import { fetchHorizon } from './data/horizon';
+import { availableSample, createYearLoader, httpFetchYear } from './data/ephemerisYears';
 import { fetchSites } from './data/sites';
 import { profileOutcomes } from './ui/SitePicker/outcomes';
 import { CUSTOM_ID, MAX_USER_PINS, buildCustomSite, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
@@ -11,10 +10,8 @@ import { useWorkspace } from './ui/Workspace/useWorkspace';
 import { smoothly } from './ui/smooth';
 import './ui/smooth.css';
 import { allEvents, eventFinder } from './core/events';
-import { sampleAt } from './core/ephemeris';
 import { EXAMPLE_PROFILES } from './core/scoring';
 import { decodePermalink, encodePermalink, parseCustomId, type Mode } from './core/permalink';
-import type { EphemerisSample } from './core/types';
 import { clearanceSeries, skyAt, skyTrack, tierOf } from './data/science';
 import { useScience } from './data/scienceClient';
 import { decodePlan, defaultPlanner, encodePlan, type Outcome, type PlannerState } from './core/planner';
@@ -22,7 +19,7 @@ import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
 import { Timeline } from './ui/Timeline/Timeline';
-import type { TimelineData } from './ui/Timeline/timelineLayout';
+import { scenarioGaps, type TimelineData } from './ui/Timeline/timelineLayout';
 
 const DAY_MS = 86_400_000;
 // A permalink (CONTRACTS section 9) restores scenario A, the mode and the clock time; otherwise the
@@ -33,13 +30,7 @@ const TODAY_UTC_MS = Math.floor(Date.now() / DAY_MS) * DAY_MS;
 const INITIAL_WINDOW = { startMs: LINK.a?.startMs ?? Date.now(), durationMs: LINK.a?.durationMs ?? 29.5 * DAY_MS };
 const yearLoader = createYearLoader(httpFetchYear(import.meta.env.BASE_URL));
 /** Ephemeris sample on the main thread, or null when that time is not loaded. */
-const sampleOrNull = (tMs: number): EphemerisSample | null => {
-  try {
-    return sampleAt(tMs);
-  } catch {
-    return null;
-  }
-};
+const sampleOrNull = availableSample;
 
 // One clock for the app (CONTRACTS section 7), created outside React so StrictMode's
 // double effects cannot dispose it. It starts at the current time and runs at 1 hour
@@ -77,14 +68,18 @@ export function App() {
   const WINDOW_END_MS = win.startMs + win.durationMs;
   const [scale, setScale] = useState<'moon' | 'site'>('moon');
   const [systemScale, setSystemScale] = useState(false);
-  const [horizon, setHorizon] = useState<HorizonProfile | null>(null);
-  const [horizonLoading, setHorizonLoading] = useState(false);
+  const landerClass = LINK.a?.landerClass ?? 'medium';
+  const customRequest = useRef(0);
+  const windowRequest = useRef(0);
   const [showTimeline, setShowTimeline] = useState(false);
   const [timelineTableOpen, setTimelineTableOpen] = useState(false);
 
   // The custom point (T3.9) joins the catalogue so it gets a pin, a tier badge and a timeline like any site.
   const science = useScience();
   const scienceVersion = science.version();
+  useEffect(() => {
+    if (catalogue) science.setSites(customState.result ? [...catalogue, customState.result.site] : catalogue);
+  }, [catalogue, customState.result, science]);
   const sites = useMemo(() => {
     if (!catalogue) return null;
     const all = [
@@ -95,53 +90,32 @@ export function App() {
     science.setSites(all);
     // The tier badge is the tier actually computed: a terrain site with no usable horizon file says geometric.
     return all.map((s) => {
-      const h = science.horizon(s.id, 'medium');
+      const h = science.horizon(s.id, landerClass);
       return h && tierOf(h) !== s.tier ? { ...s, tier: tierOf(h) } : s;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scienceVersion changes when a horizon arrives
-  }, [catalogue, customState.result, userPins, science, scienceVersion]);
+  }, [catalogue, customState.result, userPins, science, scienceVersion, landerClass]);
   const selected = sites?.find((s) => s.id === selectedId) ?? null;
-  const activeSite = selected ?? sites?.[0] ?? null;
+  const activeSite = selectedId ? selected : sites?.[0] ?? null;
   // Real intervals and metrics for the selected site over the clock window; null while the worker computes.
   const result = selectedId
-    ? science.scenario({ siteId: selectedId, landerClass: 'medium', startMs: WINDOW_START_MS, durationMs: WINDOW_END_MS - WINDOW_START_MS })
+    ? science.scenario({ siteId: selectedId, landerClass, startMs: WINDOW_START_MS, durationMs: WINDOW_END_MS - WINDOW_START_MS })
     : null;
 
-  useEffect(() => {
-    if (scale !== 'site' || !activeSite) return;
-    if (activeSite.id === CUSTOM_ID) {
-      // A custom terrain point already carries the profile the backend computed; geometric has none.
-      setHorizon(customState.result?.profile ?? null);
-      setHorizonLoading(false);
-      return;
-    }
-    if (userPinProfiles.current.has(activeSite.id)) {
-      setHorizon(userPinProfiles.current.get(activeSite.id) ?? null);
-      setHorizonLoading(false);
-      return;
-    }
-    if (activeSite.tier === 'geometric') {
-      setHorizon(null);
-      setHorizonLoading(false);
-      return;
-    }
-    let alive = true;
-    setHorizonLoading(true);
-    fetchHorizon(import.meta.env.BASE_URL, { site: activeSite, landerClass: 'medium', observerHeightM: 2 })
-      .then((profile) => {
-        if (!alive) return;
-        setHorizon(profile);
-        setHorizonLoading(false);
-      })
-      .catch(() => {
-        if (!alive) return;
-        setHorizon(null);
-        setHorizonLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [scale, activeSite, customState.result]);
+  const horizonState = activeSite ? science.horizonState(activeSite.id, landerClass) : null;
+  const horizon = horizonState?.status === 'ready' ? horizonState.profile : null;
+  const horizonLoading = !!activeSite && (!horizonState || horizonState.status === 'loading');
+  const horizonReason = horizonState?.status === 'ready' ? horizonState.reason : null;
+  const retryData = useCallback(() => {
+    const request = windowRequest.current;
+    setDataError(null);
+    yearLoader.availableWindow(WINDOW_START_MS, WINDOW_END_MS).then(() => {
+      if (request !== windowRequest.current) return;
+      setEphemerisReady(true);
+      // Main-thread charts/readouts must resample after the loader cache changes too.
+      setWin((w) => ({ ...w }));
+    }).catch((err: Error) => { if (request === windowRequest.current) setDataError(err.message); });
+  }, [WINDOW_START_MS, WINDOW_END_MS]);
   useEffect(() => {
     clock.setEventFinder(result ? eventFinder({ sun: result.sunResult, earth: result.earthResult }, result.marginDeg) : null);
   }, [result]);
@@ -150,13 +124,13 @@ export function App() {
     let alive = true;
     const base = import.meta.env.BASE_URL;
     yearLoader
-      .ensureWindow(INITIAL_WINDOW.startMs, INITIAL_WINDOW.startMs + INITIAL_WINDOW.durationMs)
+      .availableWindow(INITIAL_WINDOW.startMs, INITIAL_WINDOW.startMs + INITIAL_WINDOW.durationMs)
       .then(() => {
         if (!alive) return;
         setEphemerisReady(true);
         clock.play();
       })
-      .catch((err: Error) => alive && setDataError(`Sun and Earth positions could not be loaded: ${err.message}`));
+      .catch((err: Error) => { if (alive) { setDataError(`Sun and Earth positions could not be loaded: ${err.message}`); setEphemerisReady(true); } });
     fetchSites(base)
       .then((list) => alive && setCatalogue(list))
       .catch((err: Error) => alive && setDataError(err.message));
@@ -172,6 +146,7 @@ export function App() {
       startMs: WINDOW_START_MS,
       endMs: WINDOW_END_MS,
       rows: { sun: result.sun, earth: result.earth, both: result.both },
+      gaps: scenarioGaps(result),
       events: [
         ...allEvents(result.sun).map((e) => ({ ...e, row: 'sun' as const })),
         ...allEvents(result.earth).map((e) => ({ ...e, row: 'earth' as const })),
@@ -180,47 +155,53 @@ export function App() {
   }, [result, WINDOW_START_MS, WINDOW_END_MS]);
   const metrics = result?.metrics ?? null;
   // Clearance series for the chart, from the same horizon and ephemeris the intervals use.
-  const scienceHorizon = selectedId && ephemerisReady ? science.horizon(selectedId, 'medium') : null;
+  const scienceHorizon = selectedId && ephemerisReady ? science.horizon(selectedId, landerClass) : null;
   const clearance = useMemo(() => {
     if (!scienceHorizon) return null;
     const series = (body: 'sun' | 'earth') => clearanceSeries(body, scienceHorizon, WINDOW_START_MS, WINDOW_END_MS, 30 * 60_000, sampleOrNull);
     return { startMs: WINDOW_START_MS, endMs: WINDOW_END_MS, marginDeg: MARGIN_DEG[tierOf(scienceHorizon)], sun: series('sun'), earth: series('earth') };
-  }, [scienceHorizon, WINDOW_START_MS, WINDOW_END_MS]);
+  }, [scienceHorizon, WINDOW_START_MS, WINDOW_END_MS, win]);
   // Sky tracks for the sky path plot (T4.5) and live sky positions for the explainers and the solar panel.
   const skyPath = useMemo(() => {
     if (!scienceHorizon) return null;
     const track = (body: 'sun' | 'earth') => skyTrack(body, scienceHorizon, WINDOW_START_MS, WINDOW_END_MS, 60 * 60_000, sampleOrNull);
     return { horizon: scienceHorizon, sun: track('sun'), earth: track('earth') };
-  }, [scienceHorizon, WINDOW_START_MS, WINDOW_END_MS]);
-  const sunSkyAt = useMemo(() => (scienceHorizon ? skyAt('sun', scienceHorizon, sampleOrNull) : null), [scienceHorizon]);
-  const earthSkyAt = useMemo(() => (scienceHorizon ? skyAt('earth', scienceHorizon, sampleOrNull) : null), [scienceHorizon]);
+  }, [scienceHorizon, WINDOW_START_MS, WINDOW_END_MS, win]);
+  const sunSkyAt = useMemo(() => (scienceHorizon ? skyAt('sun', scienceHorizon, sampleOrNull) : null), [scienceHorizon, win]);
+  const earthSkyAt = useMemo(() => (scienceHorizon ? skyAt('earth', scienceHorizon, sampleOrNull) : null), [scienceHorizon, win]);
 
-  // Move the mission window (date panel, quick-jumps). The ephemeris years are loaded first; a year with
-  // no file is refused with its message and the window stays where it was. Nothing is extrapolated.
+  // Move the mission window after loading available years; missing years stay explicit gaps.
   const changeWindow = useCallback((startMs: number, durationMs: number, siteId?: string) => {
+    const request = ++windowRequest.current;
     setWindowBusy(true);
     setWindowError(null);
     yearLoader
-      .ensureWindow(startMs, startMs + durationMs)
+      .availableWindow(startMs, startMs + durationMs)
       .then(() => {
+        if (request !== windowRequest.current) return;
         clock.pause();
         clock.setWindow(startMs, startMs + durationMs);
         clock.setTime(startMs);
         setWin({ startMs, durationMs });
-        if (siteId) setSelectedId(siteId);
+        setDataError(null);
+        if (siteId) { ++customRequest.current; setSelectedId(siteId); }
       })
-      .catch((err: Error) => setWindowError(err.message))
-      .finally(() => setWindowBusy(false));
+      .catch((err: Error) => { if (request === windowRequest.current) setWindowError(err.message); })
+      .finally(() => { if (request === windowRequest.current) setWindowBusy(false); });
   }, []);
   // "Go to a date and time" and Live (time controls). The window is moved so that a quarter of it lies
-  // before the chosen moment, which leaves room to run time backwards. The ephemeris years load first;
-  // a date with no data rejects with its message and nothing moves.
+  // before the chosen moment, which leaves room to run time backwards. Available years load first;
+  // missing periods stay unavailable, while network/corrupt-file errors reject with their details.
   const goTo = useCallback(async (tMs: number, live: boolean) => {
+    const request = ++windowRequest.current;
+    setWindowBusy(false);
+    setWindowError(null);
     const { windowStartMs, windowEndMs } = clock.getState();
     const durationMs = windowEndMs - windowStartMs;
     if (tMs < windowStartMs || tMs > windowEndMs) {
       const startMs = tMs - durationMs / 4;
-      await yearLoader.ensureWindow(startMs, startMs + durationMs);
+      await yearLoader.availableWindow(startMs, startMs + durationMs);
+      if (request !== windowRequest.current) return;
       clock.pause();
       clock.setWindow(startMs, startMs + durationMs);
       setWin({ startMs, durationMs });
@@ -246,7 +227,7 @@ export function App() {
     const c = customState.result?.site;
     const siteId = selectedId === CUSTOM_ID && c ? `custom:${c.latDeg}:${c.lonDegEast}` : selectedId;
     return encodePermalink({
-      a: siteId ? { siteId, startMs: win.startMs, durationMs: win.durationMs, landerClass: 'medium' } : undefined,
+      a: siteId ? { siteId, startMs: win.startMs, durationMs: win.durationMs, landerClass } : undefined,
       mode,
       tMs,
       plan: planPage ? encodePlan(plan) : undefined,
@@ -259,16 +240,22 @@ export function App() {
   }, [entered, selectedId, win, mode, customState.result, plan, planPage]);
 
   // Picking or clearing a site changes the layout (side card, full bar, hint): do it as a smooth morph.
-  const selectSite = useCallback((id: string | null) => smoothly(() => setSelectedId(id)), []);
+  const selectSite = useCallback((id: string | null) => {
+    ++customRequest.current; // A later explicit site selection wins over a pending custom response.
+    setCustomState((s) => s.status === 'loading' ? { ...s, status: s.result ? 'done' : 'idle' } : s);
+    smoothly(() => setSelectedId(id));
+  }, []);
   const onCustom = useCallback((coords: { latDeg: number; lonDegEast: number }) => {
+    const request = ++customRequest.current;
     setCustomState((s) => ({ ...s, status: 'loading' }));
-    resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL).then((result) => {
+    resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL, {}, landerClass).then((result) => {
+      if (request !== customRequest.current) return;
       science.setSites([result.site]);
-      science.setProfile(CUSTOM_ID, result.profile ?? null);
+      science.setProfile(CUSTOM_ID, result.profile ?? null, result.note);
       setCustomState({ status: 'done', result });
       smoothly(() => setSelectedId(CUSTOM_ID));
     });
-  }, [science]);
+  }, [science, landerClass]);
   const userPinIds = useMemo(() => new Set(userPins.map((p) => p.id)), [userPins]);
   const onAddUserPin = useCallback(
     (coords: { latDeg: number; lonDegEast: number }): boolean => {
@@ -282,17 +269,17 @@ export function App() {
       science.setProfile(id, null);
       setUserPins((prev) => [...prev, immediate]);
       smoothly(() => setSelectedId(id));
-      void resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL, { id, name }).then((res) => {
+      void resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL, { id, name }, landerClass).then((res) => {
         if (!userPinProfiles.current.has(id)) return; // removed before backend responded
         const nextSite = { ...res.site, coordNote: res.note };
         userPinProfiles.current.set(id, res.profile ?? null);
         science.setSites([nextSite]);
-        science.setProfile(id, res.profile ?? null);
+        science.setProfile(id, res.profile ?? null, res.note);
         setUserPins((prev) => prev.map((p) => (p.id === id ? nextSite : p)));
       });
       return true;
     },
-    [science, userPins.length],
+    [science, userPins.length, landerClass],
   );
   const onRemoveUserPin = useCallback(
     (id: string) => {
@@ -314,13 +301,18 @@ export function App() {
   useEffect(() => {
     if (LINK_CUSTOM) onCustom(LINK_CUSTOM);
   }, [onCustom]);
+  const retryScientificData = useCallback(() => {
+    retryData();
+    const custom = customState.result;
+    if (selectedId === CUSTOM_ID && custom) onCustom({ latDeg: custom.site.latDeg, lonDegEast: custom.site.lonDegEast });
+  }, [retryData, customState.result, selectedId, onCustom]);
   // Outcome of an example profile at every site, shown on the Moon pins (T4.7).
   const [outcomeProfileId, setOutcomeProfileId] = useState<string | null>(null);
   const outcomes = useMemo(() => {
     const profile = EXAMPLE_PROFILES.find((p) => p.id === outcomeProfileId);
-    return profile && sites ? profileOutcomes(sites, profile, WINDOW_START_MS, science) : null;
+    return profile && sites ? profileOutcomes(sites, profile, WINDOW_START_MS, science, landerClass) : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scienceVersion changes when a result arrives
-  }, [outcomeProfileId, sites, science, scienceVersion, WINDOW_START_MS]);
+  }, [outcomeProfileId, sites, science, scienceVersion, WINDOW_START_MS, landerClass]);
   const sitePicker = useMemo(
     () => ({ onCustom, custom: customState, outcomeProfileId, onOutcomeProfile: setOutcomeProfileId, outcomes }),
     [onCustom, customState, outcomeProfileId, outcomes],
@@ -365,6 +357,9 @@ export function App() {
     sitePicker,
     activeSite,
     horizon,
+    landerClass,
+    onRetryData: retryScientificData,
+    dataError,
     planner: plannerCtx,
   });
 
@@ -379,6 +374,8 @@ export function App() {
         clock={clock}
         sites={sites}
         ephemerisReady={ephemerisReady}
+        horizonLoading={Boolean(selected) && horizonLoading}
+        horizonReason={horizonReason}
         dataError={dataError}
         selectedId={selectedId}
         onSelect={selectSite}
@@ -408,6 +405,7 @@ export function App() {
           site={activeSite}
           horizon={horizon}
           horizonLoading={horizonLoading}
+          horizonReason={horizonReason}
           ephemerisReady={ephemerisReady}
           dataError={dataError}
           onBackToMoon={() => setScale('moon')}

@@ -6,7 +6,7 @@
  * works for them afterwards. A failed fetch is not cached, so it can be retried.
  */
 
-import { cachedEphemerisCoverage, hasEphemerisForYear, parseEphemeris, setEphemerisForYear } from '../core/ephemeris';
+import { cachedEphemerisCoverage, hasEphemerisForYear, parseEphemeris, sampleAt, setEphemerisForYear } from '../core/ephemeris';
 import { normalizeCoverage } from '../core/visibility';
 import type { CoverageRange } from '../core/types';
 
@@ -135,4 +135,11 @@ export function httpFetchYear(baseUrl: string): FetchYear {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.arrayBuffer();
   };
+}
+
+/** No extrapolation; programming/parse errors are not disguised as missing coverage. */
+export function availableSample(tMs: number) {
+  if (tMs < COVERAGE_START_MS || tMs > COVERAGE_END_MS
+      || !cachedEphemerisCoverage().some((r) => tMs >= r.startMs && tMs < r.endMs)) return null;
+  return sampleAt(tMs);
 }

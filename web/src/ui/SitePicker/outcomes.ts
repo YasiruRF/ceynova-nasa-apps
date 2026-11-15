@@ -1,5 +1,5 @@
 import { evaluate } from '../../core/scoring';
-import type { MissionProfile, Outcome, Site } from '../../core/types';
+import type { LanderClass, MissionProfile, Outcome, Site } from '../../core/types';
 import type { ScienceStore } from '../../data/science';
 
 /**
@@ -12,10 +12,11 @@ export function profileOutcomes(
   profile: Pick<MissionProfile, 'constraints' | 'durationMs'>,
   startMs: number,
   science: Pick<ScienceStore, 'scenario'>,
+  landerClass: LanderClass = 'medium',
 ): Record<string, Outcome> {
   const out: Record<string, Outcome> = {};
   for (const s of sites) {
-    const r = science.scenario({ siteId: s.id, landerClass: 'medium', startMs, durationMs: profile.durationMs });
+    const r = science.scenario({ siteId: s.id, landerClass, startMs, durationMs: profile.durationMs });
     if (r) {
       const res = evaluate(profile, r.metrics);
       if (res.status === 'complete') out[s.id] = res.outcome;

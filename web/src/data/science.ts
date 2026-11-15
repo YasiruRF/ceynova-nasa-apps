@@ -14,6 +14,7 @@
 import { MARGIN_DEG, OBSERVER_HEIGHT_M } from '../core/config';
 import { bothIntervals, clipIntervalsResult, metrics } from '../core/metrics';
 import { skyOf } from '../core/geometry';
+import { partitionIntervals } from '../core/intervalPartition';
 import { createGeometricHorizon, resolveObserverAltitudeM } from '../core/observer';
 import { clearance } from '../core/visibility';
 import type { BodyName, EphemerisSample, HorizonProfile, Interval, IntervalsResult, LanderClass, MetricsResult, Scenario, Site, Sky, Tier, VisibilityContext } from '../core/types';
@@ -46,21 +47,39 @@ export function tierOf(horizon: Pick<HorizonProfile, 'resolutionM'>): Tier {
   return horizon.resolutionM <= 60 ? 'terrain_60m' : 'terrain_80m'; // SLDEM2015 patches are 59.2 m (T5.11)
 }
 
-interface Job { startMs: number; endMs: number; result: IntervalsResult | null; }
+export type BodyState =
+  | { status: 'ready'; result: IntervalsResult }
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'unavailable'; message: string };
+export type HorizonState =
+  | { status: 'loading' }
+  | { status: 'unavailable'; message: string }
+  | { status: 'ready'; profile: HorizonProfile; reason: string | null };
+interface Job { startMs: number; endMs: number; state: BodyState; }
 
 export interface ScienceStore {
   subscribe(cb: () => void): () => void;
-  /** Changes whenever a horizon or a result arrives. */
   version(): number;
   setSites(sites: readonly Site[]): void;
-  /** A custom point's backend profile (or null for geometric). Clears that site's cached results. */
-  setProfile(siteId: string, profile: HorizonProfile | null): void;
-  /** The horizon the numbers use: terrain, or the flat geometric fallback. Null while loading. */
+  setProfile(siteId: string, profile: HorizonProfile | null, reason?: string): void;
   horizon(siteId: string, landerClass: LanderClass): HorizonProfile | null;
-  /** Cached result, or null while it is being computed (the computation is started). */
+  horizonState(siteId: string, landerClass: LanderClass): HorizonState;
+  bodyState(s: Scenario, body: BodyName): BodyState;
   scenario(s: Scenario, bodies?: readonly BodyName[]): ScenarioResult | null;
-  /** Message of the last failed computation, or null. */
+  /** Explicit retry also reloads a failed/missing horizon and ephemeris request. */
+  retry(s: Scenario): void;
   error(): string | null;
+}
+
+/** Current request failures, rather than a global error belonging to a different site/window. */
+export function requestFailure(science: Partial<Pick<ScienceStore, 'bodyState'>>, scenario: Scenario,
+  bodies: readonly BodyName[] = ['sun', 'earth']): string | null {
+  const errors = bodies.flatMap((body) => {
+    const state = science.bodyState?.(scenario, body);
+    return state?.status === 'error' ? [`${body === 'sun' ? 'Sun' : 'Earth'}: ${state.message}`] : [];
+  });
+  return errors.length ? errors.join('; ') : null;
 }
 
 export function createScienceStore(deps: { compute: ComputeFn; fetchHorizonJson: FetchHorizonJson }): ScienceStore {
@@ -68,126 +87,137 @@ export function createScienceStore(deps: { compute: ComputeFn; fetchHorizonJson:
   let version = 0;
   let lastError: string | null = null;
   const sites = new Map<string, Site>();
-  const overrides = new Map<string, HorizonProfile | null>();
-  const horizons = new Map<string, HorizonProfile | 'loading'>();
-  const jobs = new Map<string, Job[]>(); // key: site|class|body
+  const overrides = new Map<string, { profile: HorizonProfile | null; reason?: string }>();
+  const horizons = new Map<string, HorizonState>();
+  const jobs = new Map<string, Job[]>();
   const results = new Map<string, ScenarioResult>();
-
-  const bump = () => {
-    version++;
+  const bump = () => { version++; results.clear(); for (const cb of listeners) cb(); };
+  function invalidate(siteId: string, cls?: LanderClass) {
+    const prefix = `${siteId}|${cls ? `${cls}` : ''}`;
+    for (const key of horizons.keys()) if (key.startsWith(prefix)) horizons.delete(key);
+    for (const key of jobs.keys()) if (key.startsWith(prefix)) jobs.delete(key);
     results.clear();
-    for (const cb of listeners) cb();
-  };
-
-  function loadHorizon(site: Site, cls: LanderClass): HorizonProfile | null {
+  }
+  function loadHorizon(site: Site, cls: LanderClass): HorizonState {
     const key = `${site.id}|${cls}`;
     const hit = horizons.get(key);
-    if (hit) return hit === 'loading' ? null : hit;
-    const flat = () => createGeometricHorizon(site, cls, OBSERVER_HEIGHT_M[cls]);
-    if (overrides.has(site.id)) {
-      const p = overrides.get(site.id);
-      const h = p && p.landerClass === cls ? p : flat();
-      horizons.set(key, h);
-      return h;
+    if (hit) return hit;
+    const flat = (reason: string): Extract<HorizonState, { status: 'ready' }> => ({ status: 'ready',
+      profile: createGeometricHorizon(site, cls, OBSERVER_HEIGHT_M[cls]),
+      reason: `${reason} Geometric flat horizon; ground elevation assumed 0 m above the reference sphere; observer height ${OBSERVER_HEIGHT_M[cls]} m.`,
+    });
+    const override = overrides.get(site.id);
+    if (override || site.tier === 'geometric') {
+      let state: HorizonState;
+      if (override?.profile) {
+        try {
+          if (override.profile.landerClass !== cls) throw new Error('profile class does not match selection');
+          resolveObserverAltitudeM(site, override.profile, OBSERVER_HEIGHT_M[cls]);
+          state = override.profile.resolutionM === null
+            ? { ...flat(override.reason ?? 'Intentional geometric calculation.'), profile: override.profile }
+            : { status: 'ready', profile: override.profile, reason: override.reason ?? null };
+        } catch (err) { state = flat(`Terrain unavailable: ${String(err)}.`); }
+      } else state = flat(override?.reason ?? 'Intentional geometric calculation.');
+      horizons.set(key, state);
+      return state;
     }
-    if (site.tier === 'geometric') {
-      const h = flat();
-      horizons.set(key, h);
-      return h;
-    }
-    horizons.set(key, 'loading');
-    deps.fetchHorizonJson(site.id, cls)
-      .then((json) => {
-        const height = (json as { observer_height_m?: unknown } | null)?.observer_height_m;
-        const parsed = json === null || typeof height !== 'number'
-          ? null
-          : parseHorizonProfile(json, { site, landerClass: cls, observerHeightM: height });
-        return parsed?.ok ? parsed.profile : flat(); // terrain data unavailable: geometric, labelled as such
-      })
-      .catch(() => flat())
-      .then((h) => {
-        horizons.set(key, h);
-        bump();
+    const pending: HorizonState = { status: 'loading' };
+    horizons.set(key, pending);
+    Promise.resolve().then(() => deps.fetchHorizonJson(site.id, cls)).then((json): HorizonState => {
+      if (json === null) return flat('Terrain unavailable: horizon file missing.');
+      const parsed = parseHorizonProfile(json, { site, landerClass: cls, observerHeightM: OBSERVER_HEIGHT_M[cls] });
+      return parsed.ok ? { status: 'ready', profile: parsed.profile, reason: null }
+        : flat(`Terrain unavailable: ${parsed.detail}.`);
+    }).catch((err: unknown) => flat(`Terrain request failed: ${err instanceof Error ? err.message : String(err)}.`))
+      .then((state) => {
+        // An invalidated request cannot overwrite newer coordinates/profile/retry inputs.
+        if (horizons.get(key) !== pending) return;
+        horizons.set(key, state); bump();
       });
-    return null;
+    return pending;
   }
-
-  /** Intervals and gaps of one body over [startMs, endMs), from the cache; null while computing. */
-  function body(site: Site, horizon: HorizonProfile, s: Scenario, b: BodyName): IntervalsResult | null {
+  function body(s: Scenario, b: BodyName): BodyState {
+    const site = sites.get(s.siteId);
+    if (!site) return { status: 'unavailable', message: 'No scientific provider for this site.' };
+    if (!Number.isFinite(s.startMs) || !Number.isFinite(s.durationMs) || s.durationMs <= 0)
+      return { status: 'error', message: 'Invalid scenario window.' };
+    const h = loadHorizon(site, s.landerClass);
+    if (h.status !== 'ready') return h.status === 'loading' ? h : { status: 'unavailable', message: h.message };
     const key = `${site.id}|${s.landerClass}|${b}`;
     const list = jobs.get(key) ?? [];
     jobs.set(key, list);
     const endMs = s.startMs + s.durationMs;
     const cover = list.find((j) => j.startMs <= s.startMs && j.endMs >= endMs);
-    if (cover) return cover.result && clipIntervalsResult(cover.result, s.startMs, endMs);
-    const job: Job = { startMs: s.startMs, endMs, result: null };
+    if (cover) return cover.state.status === 'ready'
+      ? { status: 'ready', result: clipIntervalsResult(cover.state.result, s.startMs, endMs) } : cover.state;
+    const job: Job = { startMs: s.startMs, endMs, state: { status: 'loading' } };
     list.push(job);
-    deps.compute(s, horizon, MARGIN_DEG[tierOf(horizon)], {
-      site: { id: site.id, latDeg: horizon.latDeg, lonDegEast: horizon.lonDegEast },
-      observerHeightM: horizon.observerHeightM,
-    }, b).then(
-      (r) => {
-        job.result = r;
-        bump();
-      },
-      (err: Error) => {
-        list.splice(list.indexOf(job), 1); // not cached, so it can be retried
-        lastError = err.message;
-        bump();
-      },
-    );
-    return null;
+    Promise.resolve().then(() => deps.compute(s, h.profile, MARGIN_DEG[tierOf(h.profile)], {
+      site: { id: site.id, latDeg: h.profile.latDeg, lonDegEast: h.profile.lonDegEast },
+      observerHeightM: h.profile.observerHeightM,
+    }, b)).then((result) => {
+      if (jobs.get(key) !== list) return;
+      partitionIntervals(result, { startMs: s.startMs, endMs });
+      job.state = { status: 'ready', result }; bump();
+    }).catch((err: unknown) => {
+      if (jobs.get(key) !== list) return;
+      lastError = err instanceof Error ? err.message : String(err);
+      job.state = { status: 'error', message: lastError }; bump();
+    });
+    return job.state;
   }
-
   return {
-    subscribe(cb) {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
+    subscribe(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     version: () => version,
     error: () => lastError,
     setSites(list) {
-      for (const s of list) sites.set(s.id, s);
-    },
-    setProfile(siteId, profile) {
-      overrides.set(siteId, profile);
-      for (const k of [...horizons.keys(), ...jobs.keys()]) {
-        if (k.startsWith(`${siteId}|`)) {
-          horizons.delete(k);
-          jobs.delete(k);
+      let changed = false;
+      for (const s of list) {
+        const old = sites.get(s.id);
+        if (!old) changed = true;
+        if (old && (old.latDeg !== s.latDeg || old.lonDegEast !== s.lonDegEast || old.tier !== s.tier)) {
+          invalidate(s.id); overrides.delete(s.id); changed = true;
         }
+        sites.set(s.id, s);
       }
-      bump();
+      if (changed) bump();
     },
-    horizon(siteId, landerClass) {
+    setProfile(siteId, profile, reason) {
+      overrides.set(siteId, { profile, reason }); invalidate(siteId); bump();
+    },
+    horizonState(siteId, cls) {
       const site = sites.get(siteId);
-      return site ? loadHorizon(site, landerClass) : null;
+      return site ? loadHorizon(site, cls) : { status: 'unavailable', message: 'No site selected.' };
     },
+    horizon(siteId, cls) {
+      const site = sites.get(siteId);
+      const state = site && loadHorizon(site, cls);
+      return state?.status === 'ready' ? state.profile : null;
+    },
+    bodyState: body,
+    retry(s) { invalidate(s.siteId, s.landerClass); lastError = null; bump(); },
     scenario(s, bodies = ['sun', 'earth']) {
       const site = sites.get(s.siteId);
       if (!site || !(s.durationMs > 0)) return null;
       const key = `${s.siteId}|${s.landerClass}|${s.startMs}|${s.durationMs}|${bodies.join()}`;
       const hit = results.get(key);
       if (hit) return hit;
-      const horizon = loadHorizon(site, s.landerClass);
-      if (!horizon) return null;
-      // Start every body before returning, so they compute in parallel.
-      const uncomputed: IntervalsResult = {
-        intervals: [],
-        gaps: [{ startMs: s.startMs, endMs: s.startMs + s.durationMs, reason: 'ephemeris_gap' }],
-      };
-      const [sunResult, earthResult] = (['sun', 'earth'] as const).map((b) => (bodies.includes(b) ? body(site, horizon, s, b) : uncomputed));
-      if (!sunResult || !earthResult) return null;
-      const tier = tierOf(horizon);
+      const h = loadHorizon(site, s.landerClass);
+      if (h.status !== 'ready') return null;
+      // An explicitly unrequested body remains unavailable, never invented clear/blocked.
+      const uncomputed: BodyState = { status: 'ready', result: { intervals: [],
+        gaps: [{ startMs: s.startMs, endMs: s.startMs + s.durationMs, reason: 'ephemeris_gap' }] } };
+      const [sun, earth] = (['sun', 'earth'] as const).map((b) => bodies.includes(b) ? body(s, b) : uncomputed);
+      if (sun.status !== 'ready' || earth.status !== 'ready') return null;
+      const sunResult = sun.result, earthResult = earth.result;
+      const tier = tierOf(h.profile);
       const result: ScenarioResult = {
         scenario: s, tier, marginDeg: MARGIN_DEG[tier],
-        sun: sunResult.intervals, earth: earthResult.intervals,
-        sunResult, earthResult,
+        sun: sunResult.intervals, earth: earthResult.intervals, sunResult, earthResult,
         both: bothIntervals(sunResult.intervals, earthResult.intervals),
         metrics: metrics(sunResult, earthResult, { startMs: s.startMs, endMs: s.startMs + s.durationMs }),
       };
-      results.set(key, result);
-      return result;
+      results.set(key, result); return result;
     },
   };
 }

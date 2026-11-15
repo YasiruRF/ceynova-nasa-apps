@@ -66,7 +66,7 @@ describe('science store', () => {
     expect(store.scenario(s)!.tier).toBe('geometric');
   });
 
-  it('does not cache a failed computation and reports the error', async () => {
+  it('retains a computation error until explicit retry', async () => {
     let fail = true;
     const store = createScienceStore({
       compute: (...a) => (fail ? Promise.reject(new Error('boom')) : half(...a)),
@@ -78,6 +78,8 @@ describe('science store', () => {
     await tick();
     expect(store.error()).toBe('boom');
     fail = false;
+    expect(store.bodyState(s, 'sun')).toMatchObject({ status: 'error', message: 'boom' });
+    store.retry(s);
     store.scenario(s);
     await tick();
     expect(store.scenario(s)).not.toBeNull();

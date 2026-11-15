@@ -7,7 +7,9 @@ import {
 } from '../../core/planner';
 import { delayExplorer } from '../../core/scoring';
 import { coverageMessage } from '../../core/scenario';
-import type { Site } from '../../core/types';
+import type { LanderClass, Site } from '../../core/types';
+import { requestFailure } from '../../data/science';
+import { ScienceRetry } from '../ScienceRetry';
 import { useScience } from '../../data/scienceClient';
 import { SourceTag } from '../components';
 import { DataTable } from '../DataTable';
@@ -58,6 +60,7 @@ function Slider({ label, unit, min, max, step, value, onChange, note }: { label:
 }
 
 export interface MissionPlannerProps {
+  landerClass?: LanderClass;
   plan: PlannerState;
   onPlan: (p: PlannerState) => void;
   sites: Site[];
@@ -83,7 +86,7 @@ const AVAILABLE_YEARS: number[] = EPHEMERIS_COVERAGE_YEARS.flatMap(({ first, las
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 const daysInUtcMonth = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
 
-export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWindow, loadedStartMs, permalink }: MissionPlannerProps) {
+export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, clock, sitePanel, onLoadWindow, loadedStartMs, permalink }: MissionPlannerProps) {
   const [step, setStep] = useState(0);
   const [zone, setZone] = useState<Zone>('utc');
   const [changeSite, setChangeSite] = useState(false);
@@ -94,7 +97,7 @@ export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWi
   }, [plan.durationDays]);
   const science = useScience();
   const version = science.version();
-  const picks = usePicks(plan, sites);
+  const picks = usePicks(plan, sites, landerClass);
   const set = (patch: Partial<PlannerState>) => onPlan({ ...plan, ...patch });
   const limit = (patch: Partial<PlannerState>) => onPlan(edit(plan, patch));
 
@@ -103,9 +106,10 @@ export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWi
   const dur = durationMs(plan);
 
   // One year of Sun intervals for the target site, computed once in the worker; every start date is an overlap query.
-  const yearSc = siteId ? { siteId, landerClass: 'medium' as const, startMs: plan.startMs, durationMs: 364 * DAY_MS + dur } : null;
+  const yearSc = siteId ? { siteId, landerClass, startMs: plan.startMs, durationMs: 364 * DAY_MS + dur } : null;
   const yearCoverage = yearSc ? coverageMessage(yearSc) : null;
   const year = yearSc && !yearCoverage ? science.scenario(yearSc, ['sun']) : null;
+  const yearError = yearSc ? requestFailure(science, yearSc, ['sun']) : null;
   const points = useMemo(
     () => (year ? delayExplorer(year.sunResult, { candidateStarts: { startMs: plan.startMs, endMs: plan.startMs + 365 * DAY_MS }, durationMs: dur, stepMs: DAY_MS }).points : []),
     [year, plan.startMs, dur],
@@ -115,15 +119,15 @@ export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWi
     () =>
       siteId && points.length
         ? findTopLaunchWindows(points, { ...limits, minEarthPct: plan.minEarthPct, comms: plan.comms }, 3, (t) => {
-            const r = science.scenario({ siteId, landerClass: 'medium', startMs: t, durationMs: dur });
+            const r = science.scenario({ siteId, landerClass, startMs: t, durationMs: dur });
             return r ? readMetrics(r.metrics)?.earthPct : undefined;
           })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` changes when a result arrives
-    [points, siteId, plan.minSunPct, plan.maxDarknessHrs, plan.minEarthPct, plan.comms, dur, science, version],
+    [points, siteId, plan.minSunPct, plan.maxDarknessHrs, plan.minEarthPct, plan.comms, dur, science, version, landerClass],
   );
   const reading = (startMs: number) => {
-    const r = siteId ? science.scenario({ siteId, landerClass: 'medium', startMs, durationMs: dur }) : null;
+    const r = siteId ? science.scenario({ siteId, landerClass, startMs, durationMs: dur }) : null;
     return r ? { r, reading: classify(plan, r.metrics) } : null;
   };
 
@@ -288,7 +292,9 @@ export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWi
             <h3 className="ws-h">Launch feasibility, next 365 days</h3>
             <div className="ws-row"><SourceTag source="derived" /><SourceTag source="assumption" /></div>
             {yearCoverage && <p className="ar-warn" role="status">{yearCoverage}</p>}
-            {!yearCoverage && !year && siteId && <p className="ws-summary" role="status">Computing a year of Sun intervals…</p>}
+            {siteId && windowMs !== null && !opsRes && <ScienceRetry science={science} scenario={{ siteId, landerClass, startMs: windowMs, durationMs: dur }} />}
+            {yearSc && yearError && <ScienceRetry science={science} scenario={yearSc} bodies={['sun']} />}
+            {!yearCoverage && !year && siteId && !yearError && <p className="ws-summary" role="status">Computing a year of Sun intervals…</p>}
             {points.length > 0 && <WindowHeatmap points={points} limits={limits} startMs={plan.startMs} windows={windows} zone={zone} />}
             {points.length > 0 && (
               <>

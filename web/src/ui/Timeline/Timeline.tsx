@@ -157,6 +157,7 @@ export function Timeline({ clock, data, mock, open = true, onTableChange, bar = 
             <li>
               <span className="cn-swatch cn-swatch--blocked" /> Blocked
             </li>
+            <li><span className="cn-swatch" style={{ background: 'repeating-linear-gradient(0deg, #73737b 0 3px, #e4e4e7 3px 4px)' }} /> Data unavailable</li>
             <li>▲ rise · ▼ set</li>
           </ul>
           <p className="tl-summary">{summaryLine(data)}</p>

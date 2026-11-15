@@ -4,8 +4,10 @@ import { formatDuration, formatPercent } from '../../core/format';
 import {
   coverageMessage, differenceChips, fidelityWarning, shiftStart, withSite, type ScenarioChange,
 } from '../../core/scenario';
-import type { Scenario, Site } from '../../core/types';
+import type { LanderClass, Scenario, Site } from '../../core/types';
 import { EXAMPLE_PROFILES } from '../../core/scoring';
+import { requestFailure } from '../../data/science';
+import { ScienceRetry } from '../ScienceRetry';
 import { useScience } from '../../data/scienceClient';
 import { Chip, MockBadge, SourceTag } from '../components';
 import { DataTable } from '../DataTable';
@@ -21,6 +23,7 @@ import './Compare.css';
 const MAX_SHIFT_DAYS = 365;
 
 export interface CompareProps {
+  landerClass?: LanderClass;
   /** B starts this many days after A (set when a launch window is loaded from the planner). */
   initialShift?: number;
   clock: ClockStore;
@@ -39,7 +42,7 @@ export interface CompareProps {
  * on one elapsed-time axis, followed by difference sentences filled from computed values, a fidelity
  * warning when the tiers differ, and a pass or fail per constraint judged at the cautious end.
  */
-export function Compare({ clock, sites, siteA, startMs, mock, initialShift }: CompareProps) {
+export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, mock, initialShift }: CompareProps) {
   const uid = useId();
   const [mode, setMode] = useState<'site' | 'start'>('start');
   const [siteBId, setSiteBId] = useState<string | null>(null);
@@ -53,14 +56,15 @@ export function Compare({ clock, sites, siteA, startMs, mock, initialShift }: Co
   const version = science.version();
   const view = useMemo(() => {
     if (!siteA) return null;
-    const a: Scenario = { siteId: siteA.id, landerClass: 'medium', startMs, durationMs: profile.durationMs };
+    const a: Scenario = { siteId: siteA.id, landerClass, startMs, durationMs: profile.durationMs };
     const b = mode === 'site' ? (siteB ? withSite(a, siteB.id) : a) : shiftStart(a, shift);
     let tierB = mode === 'site' && siteB ? siteB.tier : siteA.tier;
     const coverage = coverageMessage(a) ?? coverageMessage(b);
     if (coverage) return { coverage, a, b, tierB };
     const ra = science.scenario(a);
     const rb = science.scenario(b);
-    if (!ra || !rb) return { coverage: null, a, b, tierB, computing: true as const };
+    if (!ra || !rb) return { coverage: null, a, b, tierB, computing: true as const,
+      error: requestFailure(science, a) ?? requestFailure(science, b) };
     tierB = rb.tier;
     const change: ScenarioChange =
       mode === 'site' ? { kind: 'site', fromName: siteA.name, toName: siteB?.name ?? siteA.name } : { kind: 'start', shiftDays: shift };
@@ -84,7 +88,7 @@ export function Compare({ clock, sites, siteA, startMs, mock, initialShift }: Co
       rows: constraintRows(profile, ra, rb),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` changes when a result arrives
-  }, [siteA, siteB, mode, shift, startMs, profile, science, version]);
+  }, [siteA, siteB, mode, shift, startMs, profile, science, version, landerClass]);
 
   if (!siteA) return <p className="ws-empty">Select a site on the Moon to make it scenario A, then compare it.</p>;
 
@@ -119,7 +123,7 @@ export function Compare({ clock, sites, siteA, startMs, mock, initialShift }: Co
         </div>
         {mode === 'start' ? (
           <>
-          <DelayExplorer site={siteA} startMs={startMs} durationMs={profile.durationMs} shiftDays={shift} onShift={setShift} />
+          <DelayExplorer landerClass={landerClass} site={siteA} startMs={startMs} durationMs={profile.durationMs} shiftDays={shift} onShift={setShift} />
           <div className="ws-field">
             <label className="ws-label" htmlFor={`${uid}-shift`}>
               Shift B by days (negative starts earlier)
@@ -211,7 +215,8 @@ export function Compare({ clock, sites, siteA, startMs, mock, initialShift }: Co
         </p>
       )}
 
-      {view && 'computing' in view && <p className="ws-summary" role="status">Computing intervals for both scenarios…</p>}
+      {view && 'error' in view && view.error && <><ScienceRetry science={science} scenario={view.a} /><ScienceRetry science={science} scenario={view.b} /></>}
+      {view && 'computing' in view && !view.error && <p className="ws-summary" role="status">Computing intervals for both scenarios…</p>}
       {view && view.coverage === null && 'ra' in view && view.ra && (
         <>
           <section className="cmp-sec" aria-label="Aligned timelines">

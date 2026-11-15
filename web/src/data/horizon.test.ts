@@ -4,6 +4,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchHorizon, parseHorizonProfile, type HorizonSelection } from './horizon';
+import { OBSERVER_HEIGHT_M } from '../core/config';
+import type { LanderClass } from '../core/types';
+import { parseSites } from './sites';
 
 declare const __dirname: string;
 const root = path.resolve(__dirname, '../../..');
@@ -13,6 +16,26 @@ const selection: HorizonSelection = {
   site: { id: 'synthetic_height_site', latDeg: -85, lonDegEast: 30 },
   landerClass: 'medium', observerHeightM: 2,
 };
+
+it('validates every catalogue terrain profile against its mapped site, class and configured height', () => {
+  const catalogue = JSON.parse(fs.readFileSync(path.join(root, 'data/sites.json'), 'utf8'));
+  const sites = parseSites(catalogue);
+  let terrainSites = 0, profiles = 0;
+  for (const site of sites) {
+    const mapped = catalogue.find((entry: { id: string }) => entry.id === site.id).horizon_files;
+    if (!mapped) continue;
+    terrainSites++;
+    for (const cls of ['small', 'medium', 'large'] as LanderClass[]) {
+      expect(mapped[cls]).toBe(`horizon/${site.id}_${cls}.json`);
+      const doc = JSON.parse(fs.readFileSync(path.join(root, 'data', mapped[cls]), 'utf8'));
+      const parsed = parseHorizonProfile(doc, { site, landerClass: cls, observerHeightM: OBSERVER_HEIGHT_M[cls] });
+      expect(parsed, `${site.id}/${cls}`).toMatchObject({ ok: true });
+      profiles++;
+    }
+  }
+  expect(terrainSites).toBe(27);
+  expect(profiles).toBe(81);
+});
 
 describe('horizon format 2 data boundary', () => {
   it('preserves Python JSON height precision and the validity mask', () => {

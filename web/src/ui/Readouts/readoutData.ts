@@ -1,11 +1,14 @@
-import { clearanceDeg } from '../../core/horizon';
+import { clearance, visState } from '../../core/visibility';
 import { skyOf } from '../../core/geometry';
+import { resolveObserverAltitudeM } from '../../core/observer';
+import { MARGIN_DEG } from '../../core/config';
+import { tierOf } from '../../data/science';
 import type { BodyName, EphemerisSample, HorizonProfile, Site, VisState } from '../../core/types';
 
 /**
  * Live readouts at the clock time (T3.5, Part 6): elevation, azimuth, clearance above the terrain
  * horizon at that azimuth, and the visibility state beside each. Angles to 0.1 degree. All the
- * arithmetic is in core/geometry and core/horizon; this only joins them and formats the result.
+ * arithmetic is in core/geometry and core/visibility; this only joins them and formats the result.
  */
 
 export interface BodyReadout {
@@ -18,6 +21,12 @@ export interface BodyReadout {
 
 export type Readout = Record<BodyName, BodyReadout>;
 
+/** Shared numerical view binding: use the profile's observer and actual computed tier. */
+export function readoutForProfile(sample: EphemerisSample, site: Site, horizon: HorizonProfile): Readout {
+  return computeReadout(sample, site, resolveObserverAltitudeM(site, horizon, horizon.observerHeightM),
+    horizon, MARGIN_DEG[tierOf(horizon)]);
+}
+
 export function computeReadout(
   sample: EphemerisSample,
   site: Pick<Site, 'latDeg' | 'lonDegEast'>,
@@ -27,8 +36,8 @@ export function computeReadout(
 ): Readout {
   const one = (body: BodyName): BodyReadout => {
     const sky = skyOf(body, sample, site, altitudeM);
-    const c = clearanceDeg(sky.elDeg + sky.angRadDeg, sky.azDeg, horizon) // upper limb (CONTRACTS section 1);
-    return { azDeg: sky.azDeg, elDeg: sky.elDeg, clearanceDeg: c, state: c === null ? 'unknown' : c > marginDeg ? 'clear' : c < -marginDeg ? 'blocked' : 'marginal' };
+    const c = clearance(sky, horizon); // canonical upper limb and exact-knot validity
+    return { azDeg: sky.azDeg, elDeg: sky.elDeg, clearanceDeg: c, state: visState(c, marginDeg) ?? 'unknown' };
   };
   return { sun: one('sun'), earth: one('earth') };
 }
