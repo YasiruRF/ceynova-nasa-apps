@@ -30,7 +30,7 @@ export const DEFAULT_ORBIT: OrbitState = { lonDeg: 0, latDeg: 0, distance: 3.4 }
 export const MIN_DISTANCE = 1.35;
 export const MAX_DISTANCE = 9;
 /** System scale (T4.4, true scale): how far the camera sits to see the Moon and Earth at their real size and distance. */
-export const SYSTEM_DISTANCE = 330;
+export const SYSTEM_DISTANCE = 520;
 export const SYSTEM_MAX_DISTANCE = 700;
 export const SYSTEM_VIEW: { lonDeg: number; latDeg: number } = { lonDeg: 80, latDeg: 20 };
 const MAX_LAT = 85;
