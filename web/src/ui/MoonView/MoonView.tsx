@@ -440,7 +440,7 @@ export function MoonView({
       ref={rootRef}
       className="mv"
       data-ready={ready}
-      data-bar={Boolean(selected)}
+      data-bar="true"
       data-system={systemScale}
       data-chrome={chrome && !descending}
       data-entered={entered}

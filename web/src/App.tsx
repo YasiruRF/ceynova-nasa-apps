@@ -399,8 +399,8 @@ export function App() {
         onRemoveUserPin={onRemoveUserPin}
         onClearUserPins={onClearUserPins}
       >
-        <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
-        <TimeControls clock={clock} eventsAreMock={false} bar={Boolean(selected)} onGoTo={goTo} />
+        <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
+        <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />
       </MoonView>
       {scale === 'site' && activeSite && (
         <SiteView
