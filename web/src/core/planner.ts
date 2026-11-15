@@ -63,12 +63,14 @@ export interface PlannerState {
   startMs: number;
   /** The launch window the user loaded, or null. */
   windowStartMs: number | null;
+  /** Days from launch to touchdown. An assumption: Apollo 11 took about 4 days. */
+  transitDays: number;
 }
 
 export const defaultPlanner = (startMs: number, siteId: string | null = null): PlannerState => ({
   vehicle: 'robotic', goal: 'science', region: 'any', includeFlat: true, maxSlopeDeg: null, priority: 'balanced',
   presetId: 'clps_lander_14d', minSunPct: 65, maxDarknessHrs: 48, minEarthPct: 50,
-  siteId, durationDays: 14, mastM: 2, comms: 'dte', startMs, windowStartMs: null,
+  siteId, durationDays: 14, mastM: 2, comms: 'dte', startMs, windowStartMs: null, transitDays: 4,
 });
 
 export function applyPreset(s: PlannerState, id: PresetId): PlannerState {
@@ -375,7 +377,7 @@ export function encodePlan(s: PlannerState): string {
   const kv: Array<[string, string | number]> = [
     ['v', s.vehicle], ['g', s.goal], ['r', s.region], ['f', s.includeFlat ? 1 : 0], ['pr', s.priority], ['p', s.presetId],
     ['su', s.minSunPct], ['dk', s.maxDarknessHrs], ['ea', s.minEarthPct], ['d', s.durationDays], ['m', s.mastM], ['c', s.comms],
-    ['t', new Date(s.startMs).toISOString().slice(0, 10)],
+    ['t', new Date(s.startMs).toISOString().slice(0, 10)], ['tr', s.transitDays],
   ];
   if (s.siteId) kv.push(['s', s.siteId]);
   if (s.maxSlopeDeg !== null) kv.push(['sl', s.maxSlopeDeg]);
@@ -407,5 +409,6 @@ export function decodePlan(text: string | null | undefined, fallbackStartMs: num
     minEarthPct: num('ea', 0, 100, d.minEarthPct), siteId: m.get('s') && /^[\w:.\-]+$/.test(m.get('s') as string) ? (m.get('s') as string) : null,
     durationDays: num('d', 1, 29.5, d.durationDays), mastM: num('m', 0, 20, d.mastM), comms: oneOf('c', ['dte', 'relay'] as const, d.comms),
     startMs: Number.isFinite(start) ? start : fallbackStartMs, windowStartMs: Number.isFinite(w) ? w * 1000 : null,
+    transitDays: num('tr', 1, 10, d.transitDays),
   };
 }

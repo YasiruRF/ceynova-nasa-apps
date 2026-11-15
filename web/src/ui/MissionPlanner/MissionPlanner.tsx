@@ -11,6 +11,7 @@ import { useScience } from '../../data/scienceClient';
 import { SourceTag } from '../components';
 import { DataTable } from '../DataTable';
 import { TIER_LABEL } from '../MoonView/labels';
+import { FlightPath } from './FlightPath';
 import { OpsScheduleBar } from './OpsScheduleBar';
 import { GOAL, PRIORITY, REGION, VEHICLE, WHY, type Opt } from './options';
 import { RegionSketch } from './graphics';
@@ -20,7 +21,7 @@ import '../workspace.css';
 import './MissionPlanner.css';
 
 const DAY_MS = 86_400_000;
-const STEPS = ['Spacecraft limits', 'Trade-offs and launch search', 'Surface operations'] as const;
+const STEPS = ['Spacecraft limits', 'Trade-offs and launch search', 'Surface operations', 'Flight and time path'] as const;
 const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
 const p0 = (v: number) => `${Math.round(v)}%`;
 
@@ -325,9 +326,31 @@ export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWi
         </section>
       )}
 
+      {step === 3 && (
+        <section className="mp-sec" aria-label="Flight and time path">
+          <h3 className="ws-h">Flight and time path</h3>
+          <div className="ws-row"><SourceTag source="assumption" /></div>
+          {!siteId || windowMs === null ? (
+            <p className="ws-summary">Find a Confirmed launch window in step 2 first. The flight is planned back from touchdown.</p>
+          ) : (
+            <>
+              <p className="ws-summary">
+                Earth to {site?.name}: launch {plan.transitDays} days before touchdown on {formatTime(windowMs, zone)}, then {plan.durationDays} days on the surface.
+              </p>
+              <Seg legend="Transit time, launch to touchdown" why="Your assumption. Apollo 11 took about 4 days from launch to landing. The route and phase timing below are a typical shape, not a trajectory design." options={[3, 4, 5, 6].map((d) => ({ value: d, label: `${d} d`, hint: '' }))} value={plan.transitDays as 3} onChange={(v) => set({ transitDays: v })} />
+              <Seg legend="Time zone" options={[{ value: 'utc', label: 'UTC', hint: '' }, { value: 'colombo', label: 'UTC+5:30', hint: 'Asia/Colombo' }]} value={zone} onChange={setZone} />
+              <FlightPath touchdownMs={windowMs} transitDays={plan.transitDays} surfaceDays={plan.durationDays} zone={zone} />
+              {tier === 'geometric' && <p className="ar-warn" role="note">{GEOMETRIC_WARNING}</p>}
+            </>
+          )}
+        </section>
+      )}
+
       <footer className="mp-foot">
         <button type="button" className="ws-toggle" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
-        <button type="button" className="ef-next" disabled={step === STEPS.length - 1} onClick={() => setStep(step + 1)}>Next step</button>
+        <button type="button" className="ef-next" onClick={() => setStep(step === STEPS.length - 1 ? 0 : step + 1)}>
+          {step === STEPS.length - 1 ? 'Review limits' : 'Next step'}
+        </button>
       </footer>
     </div>
   );

@@ -1,0 +1,79 @@
+import { useEffect, useRef, useState } from 'react';
+import './PathsToggle.css';
+
+type Side = 'left' | 'right';
+const BOX_W = 208;
+
+/** Which side of the screen has less panel on it, measured from the panels that are really there. */
+export function freerSide(rects: Array<{ left: number; right: number }>, viewportW: number): Side {
+  let left = 0, right = 0;
+  for (const r of rects) {
+    const w = Math.max(0, r.right - r.left);
+    if ((r.left + r.right) / 2 < viewportW / 2) left += w;
+    else right += w;
+  }
+  return left <= right ? 'left' : 'right';
+}
+
+export interface PathsToggleProps {
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  /** Anything that can move the panels; the box re-checks which side is free when it changes. */
+  watch: unknown;
+}
+
+/**
+ * The "Show paths" box. It sits on whichever side has more free space and glides across when panels open, close or
+ * move, so it never covers a panel.
+ */
+export function PathsToggle({ checked, onChange, watch }: PathsToggleProps) {
+  const [side, setSide] = useState<Side>('right');
+  const [narrow, setNarrow] = useState(false);
+  const timer = useRef(0);
+
+  useEffect(() => {
+    const measure = () => {
+      const rects = [...document.querySelectorAll<HTMLElement>('.cn-floating-panel:not([data-exiting="true"])')]
+        .filter((el) => getComputedStyle(el.parentElement as HTMLElement).visibility !== 'hidden')
+        .map((el) => el.getBoundingClientRect());
+      setSide(freerSide(rects, window.innerWidth));
+      setNarrow(window.innerWidth <= 640);
+    };
+    const soon = () => {
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(measure, 140);
+    };
+    measure();
+    // Panels glide for about half a second; look again once they have settled.
+    const settle = window.setTimeout(measure, 650);
+    window.addEventListener('resize', soon);
+    const layer = document.querySelector('.cn-panel-layer');
+    const mo = new MutationObserver(soon);
+    if (layer) mo.observe(layer, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'data-exiting', 'data-open'] });
+    return () => {
+      window.clearTimeout(settle);
+      window.clearTimeout(timer.current);
+      window.removeEventListener('resize', soon);
+      mo.disconnect();
+    };
+  }, [watch]);
+
+  const x = narrow || side === 'left' ? 12 : Math.max(12, window.innerWidth - BOX_W - 16);
+  const y = narrow ? 64 : side === 'left' ? 80 : 128;
+  return (
+    <div className="mv-paths" data-side={side} style={{ transform: `translate3d(${x}px, ${y}px, 0)`, width: BOX_W }}>
+      <label className="mv-paths__row">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        <span className="mv-paths__box" aria-hidden="true" />
+        <span className="mv-paths__label">Show paths</span>
+      </label>
+      {checked && (
+        <ul className="mv-paths__key">
+          <li><i data-b="sun" /> Sun: where it has been and will be</li>
+          <li><i data-b="earth" /> Earth</li>
+          <li><i data-b="moon" /> Moon orbit (schematic)</li>
+        </ul>
+      )}
+    </div>
+  );
+}
