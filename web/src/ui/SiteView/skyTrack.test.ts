@@ -6,8 +6,9 @@ const proj = (az: number, el: number) => ({ x: az / 360, y: 0.5 - el / 180, visi
 describe('buildPaths', () => {
   it('splits a rising path into below then above, joined at the crossing', () => {
     const p = buildPaths([{ azDeg: 10, elDeg: -5 }, { azDeg: 20, elDeg: 5 }, { azDeg: 30, elDeg: 10 }], proj, 360, 180);
-    expect(p.below.startsWith('M10.0')).toBe(true);
-    expect(p.above.startsWith('M10.0')).toBe(true); // starts from the previous (below) point
+    // el goes -5 -> 5, so the crossing is halfway between az 10 and 20 (x = 15, y = 90 = el 0).
+    expect(p.below).toBe('M10.0 95.0L15.0 90.0');
+    expect(p.above.startsWith('M15.0 90.0L20.0')).toBe(true);
     expect(p.above).toContain('L30.0');
   });
 
