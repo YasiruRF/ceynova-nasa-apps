@@ -69,6 +69,39 @@ describe('clock store (T2.5, CONTRACTS section 7)', () => {
     expect(clock.getTimeMs()).toBe(START + 360_000);
   });
 
+  it('runs backwards with a negative speed and stops at the window start', () => {
+    const { f, clock } = setup({ speedSimSecPerRealSec: -3600, tMs: START + 3600_000 });
+    clock.play();
+    f.frame(16);
+    f.frame(100); // 0.1 s real at -3600x = -360 s
+    expect(clock.getTimeMs()).toBe(START + 3600_000 - 360_000);
+    for (let i = 0; i < 5; i++) f.frame(250); // 5 x -900 s passes the start
+    expect(clock.getTimeMs()).toBe(START);
+    expect(clock.getState().playing).toBe(false);
+  });
+
+  it('loops backwards from the start to the end of the window', () => {
+    const { f, clock } = setup({ speedSimSecPerRealSec: -3600, tMs: START + 1000, loop: true });
+    clock.play();
+    f.frame(16);
+    f.frame(250); // -900 s: crosses the start
+    const t = clock.getTimeMs();
+    expect(t).toBeGreaterThan(START);
+    expect(t).toBeLessThanOrEqual(START + 7 * DAY);
+    expect(t).toBe(START + 7 * DAY - (900_000 - 1000));
+  });
+
+  it('tells the panels at once when the loop wraps', () => {
+    const { f, clock } = setup({ speedSimSecPerRealSec: 86400, tMs: START + 7 * DAY - 1000, loop: true });
+    let calls = 0;
+    clock.subscribe(() => calls++);
+    clock.play();
+    f.frame(16); // reference frame; publishes within the throttle window
+    f.frame(30); // wraps well inside PANEL_INTERVAL_MS
+    expect(clock.getState().tMs).toBe(clock.getTimeMs());
+    expect(calls).toBeGreaterThan(0);
+  });
+
   it('calls frame subscribers every frame with the live time', () => {
     const { f, clock } = setup({ speedSimSecPerRealSec: 60 });
     const seen: number[] = [];
@@ -192,6 +225,7 @@ describe('clock store (T2.5, CONTRACTS section 7)', () => {
     expect(() => setup({ windowEndMs: START })).toThrow(RangeError);
     const { clock } = setup();
     expect(() => clock.setSpeed(0)).toThrow(RangeError);
+    expect(() => clock.setSpeed(-60)).not.toThrow();
     expect(() => clock.setSpeed(Number.NaN)).toThrow(RangeError);
   });
 
