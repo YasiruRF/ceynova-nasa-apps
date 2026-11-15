@@ -239,3 +239,12 @@
     bottom: 76px;
   }
 }
+.tl-highlight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.12);
+  border-left: 1px solid var(--text-primary);
+  border-right: 1px solid var(--text-primary);
+}

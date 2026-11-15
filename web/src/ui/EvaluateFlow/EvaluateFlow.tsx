@@ -7,6 +7,7 @@ import { classify, type Outcome, type PlannerState } from '../../core/planner';
 import { metricGroups, metricsSummary } from '../MetricCards/format';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
 import { TIER_LABEL } from '../MoonView/labels';
+import { setHighlight } from '../Timeline/highlight';
 import { smoothly } from '../smooth';
 import '../workspace.css';
 import './EvaluateFlow.css';
@@ -109,6 +110,7 @@ function AnswerGrid({ metrics, result, onJump }: { metrics: MetricsResult; resul
     const iv = longestHidden(result, tone);
     if (!iv) return;
     onJump?.(iv.startMs);
+    setHighlight({ startMs: iv.startMs, endMs: iv.endMs });
     setWhy(`${tone === 'sun' ? 'The Sun' : 'Earth'} is below the terrain horizon from ${utc(iv.startMs)} to ${utc(iv.endMs)}. The clock is at the start of that period.`);
   };
   return (
@@ -123,7 +125,12 @@ function AnswerGrid({ metrics, result, onJump }: { metrics: MetricsResult; resul
           )}
         </div>
       ))}
-      {why && <p className="ef-note" role="status" style={{ gridColumn: '1 / -1' }}>{why}</p>}
+      {why && (
+        <p className="ef-note" role="status" style={{ gridColumn: '1 / -1' }}>
+          {why}{' '}
+          <button type="button" className="ef-why" onClick={() => { setWhy(null); setHighlight(null); }}>Back to answer</button>
+        </p>
+      )}
     </div>
   );
 }

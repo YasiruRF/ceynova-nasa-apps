@@ -1,3 +1,4 @@
+import { useHighlight } from './highlight';
 import { useEffect, useRef, useState } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { MockBadge, SourceTag } from '../components';
@@ -54,6 +55,7 @@ export function Timeline({ clock, data, mock, open = true, onTableChange, bar = 
   const cursorEl = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<TimelineRenderer | null>(null);
   const [showTable, setShowTable] = useState(false);
+  const hl = useHighlight();
 
   useEffect(() => {
     const stack = stackEl.current;
@@ -141,6 +143,16 @@ export function Timeline({ clock, data, mock, open = true, onTableChange, bar = 
         >
           <canvas ref={chartEl} className="tl-canvas" />
           <canvas ref={cursorEl} className="tl-canvas" />
+          {data && hl && hl.endMs > data.startMs && hl.startMs < data.endMs && (
+            <div
+              className="tl-highlight"
+              aria-hidden="true"
+              style={{
+                left: `${(Math.max(hl.startMs, data.startMs) - data.startMs) / (data.endMs - data.startMs) * 100}%`,
+                width: `${(Math.min(hl.endMs, data.endMs) - Math.max(hl.startMs, data.startMs)) / (data.endMs - data.startMs) * 100}%`,
+              }}
+            />
+          )}
           {!data && <p className="tl-empty">Select a site to see its timeline</p>}
         </div>
       </div>
