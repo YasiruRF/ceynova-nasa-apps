@@ -17,3 +17,10 @@ export const INTERVAL_LIMITS = {
   toleranceMs: 100,
   endpointInsetMs: 1,
 };
+
+/** T2.6 numerical bounds, not scientific margins. Proposed semantics: docs/T2.6_Constraints_Profiles_Scoring.md. */
+export const SCORING_LIMITS = {
+  maxMissionDurationMs: 365 * 86_400_000,
+  defaultCandidateStepMs: 86_400_000,
+  maxDelayCandidates: 10_000,
+} as const;
