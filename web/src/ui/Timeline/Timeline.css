@@ -14,10 +14,14 @@
   pointer-events: auto;
   font-family: var(--font-mono);
   transition:
+    bottom 0.25s ease,
     opacity 0.45s var(--ease-praxis),
     transform 0.45s var(--ease-praxis),
     filter 0.45s var(--ease-praxis),
     visibility 0.45s;
+}
+.mv-chrome:has(.tc[data-open='true']) .tl {
+  bottom: 216px;
 }
 .tl[data-open='false'] {
   opacity: 0;

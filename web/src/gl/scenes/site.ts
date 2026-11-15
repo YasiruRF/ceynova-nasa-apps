@@ -308,7 +308,10 @@ export class SiteScene {
   private observerHeightM = 2;
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private readonly cleanup: Array<() => void> = [];
-  private readonly inertia = new Inertia((dx, dy) => this.panBy(dx, dy));
+  private readonly inertia = new Inertia((dx, dy) => this.panBy(dx, dy), undefined, {
+    tauMs: 480,
+    stopSpeed: 0.002,
+  });
 
   private constructor(
     private readonly gl: WebGL2RenderingContext,
