@@ -74,10 +74,31 @@ def test_horizon_rejects_bad_parameters_with_400(query):
     assert isinstance(body["detail"], str) and body["detail"]
 
 
-def test_horizon_returns_422_outside_dem_north_of_minus_80():
-    r = client.get("/horizon?lat=-45.457&lon=177.589")
+def test_horizon_returns_422_outside_dem_beyond_coverage():
+    r = client.get("/horizon?lat=75.0&lon=177.589")
     assert r.status_code == 422
     assert r.json()["error"] == "outside_dem"
+
+
+def test_horizon_uses_60m_patch_for_mid_latitude(monkeypatch, tmp_path):
+    patch = tmp_path / "patch_+26.1322_+3.6339.tif"
+    patch.write_bytes(b"synthetic")
+    monkeypatch.setattr(main, "_ensure_patch", lambda _lat, _lon: (patch, "SLDEM2015"))
+    monkeypatch.setattr(
+        main,
+        "_run_engine",
+        lambda _dem, lat_r, lon_r, h, rng, step, product=None: {
+            "format": FORMAT_VERSION,
+            "lat_deg": lat_r,
+            "lon_deg_east": lon_r,
+            "observer_height_m": h,
+            "resolution_m": 59.225,
+            "dem": {"product": product, "resolution_m": 59.225},
+        },
+    )
+    r = client.get("/horizon?lat=26.1322&lon=3.6339")
+    assert r.status_code == 200
+    assert r.json()["dem"]["product"] == "SLDEM2015"
 
 
 def test_horizon_returns_503_busy_when_dem_missing(monkeypatch, tmp_path):
@@ -99,7 +120,7 @@ def test_horizon_returns_format_2_profile_and_caches_by_rounded_coords_and_heigh
 
     calls = []
 
-    def fake_run_engine(dem_file, lat_r, lon_r, height_m, max_range_km, az_step_deg):
+    def fake_run_engine(dem_file, lat_r, lon_r, height_m, max_range_km, az_step_deg, _dem_product_override=None):
         calls.append((dem_file, lat_r, lon_r, height_m, max_range_km, az_step_deg))
         n = round(360.0 / az_step_deg)
         result = SimpleNamespace(

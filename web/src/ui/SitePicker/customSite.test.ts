@@ -20,7 +20,7 @@ describe('resolveCustomSite', () => {
   it('is geometric north of the DEM without calling the backend', async () => {
     let called = false;
     const spy = (async () => ((called = true), ok)) as unknown as typeof fetch;
-    const r = await resolveCustomSite({ latDeg: -60, lonDegEast: 0 }, 'http://b', { fetchFn: spy });
+    const r = await resolveCustomSite({ latDeg: 75, lonDegEast: 0 }, 'http://b', { fetchFn: spy });
     expect(called).toBe(false);
     expect(r.site.tier).toBe('geometric');
     expect(r.profile).toBeNull();

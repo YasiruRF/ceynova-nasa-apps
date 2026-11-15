@@ -26,9 +26,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend import dem_fetch  # noqa: E402
+from pipeline.horizon import patches  # noqa: E402
 from pipeline.horizon.profile import FORMAT_VERSION, LANDER_CLASSES, build_profile  # noqa: E402
 
 BACKEND_MAX_LAT_DEG = -80.0
+PATCH_CACHE_DIR = dem_fetch.DEFAULT_DIR / "patches"
 DEFAULT_HEIGHT_M = 2.0
 DEFAULT_MAX_RANGE_KM = 150.0
 DEFAULT_AZ_STEP_DEG = 0.5
@@ -114,6 +116,7 @@ def _run_engine(
     height_m: float,
     max_range_km: float,
     az_step_deg: float,
+    dem_product_override: str | None = None,
 ) -> dict:
     """Compute a format-2 profile dict from the configured DEM. Isolated for testability."""
     from pipeline.horizon.dem import RasterioDem
@@ -134,11 +137,24 @@ def _run_engine(
         res,
         site_id=site_id,
         lander_class=lander_class_for_height(height_m),
-        dem_product=dem_p.stem,
+        dem_product=dem_product_override or dem_p.stem,
         dem_retrieved=_dem_retrieved_date(),
     )
     doc["resolution_m"] = doc["dem"]["resolution_m"]
     return doc
+
+
+def _ensure_patch(lat_r: float, lon_r: float) -> tuple[Path, str]:
+    """Build (or reuse from disk cache) a 60 m terrain patch for coordinates north of -80 deg."""
+    src = patches.source_for(lat_r)
+    site_id = f"patch_{lat_r:+.4f}_{lon_r:+.4f}"
+    out = PATCH_CACHE_DIR / f"{site_id}.tif"
+    if not out.is_file():
+        if src == "SLDEM2015":
+            patches.build_sldem_patch(site_id, lat_r, lon_r, out)
+        else:
+            patches.build_ldem60_patch(site_id, lat_r, lon_r, out)
+    return out, src
 
 
 @functools.lru_cache(maxsize=max(1, MAX_CACHE_ENTRIES))
@@ -150,10 +166,11 @@ def _cached_horizon(
     height_m: float,
     max_range_km: float,
     az_step_deg: float,
+    dem_product_override: str | None = None,
 ) -> dict:
     # format_version is part of the LRU key per CONTRACTS §5 (never serve legacy v1 entries).
     assert format_version == FORMAT_VERSION
-    return _run_engine(dem_file, lat_r, lon_r, height_m, max_range_km, az_step_deg)
+    return _run_engine(dem_file, lat_r, lon_r, height_m, max_range_km, az_step_deg, dem_product_override)
 
 
 @contextlib.asynccontextmanager
@@ -212,19 +229,23 @@ def horizon(
     if n_rays < 1 or abs(n_rays * step_val - 360.0) > 1e-9:
         return _error(400, "bad_parameters", "az_step_deg must evenly divide 360 degrees.")
 
-    if lat_val > BACKEND_MAX_LAT_DEG:
-        return _error(
-            422,
-            "outside_dem",
-            f"Latitude {lat_val:.4f} is north of {BACKEND_MAX_LAT_DEG} deg for the south-polar DEM.",
-        )
-
-    dem_file = dem_path()
-    if dem_file is None:
-        return _error(503, "busy", f"Terrain unavailable: {dem_fetch.status()}.")
-
     lat_r = _round_coord(lat_val)
     lon_r = _round_coord(lon_val)
+
+    dem_product_override: str | None = None
+    if lat_val <= BACKEND_MAX_LAT_DEG:
+        dem_file = dem_path()
+        if dem_file is None:
+            return _error(503, "busy", f"Terrain unavailable: {dem_fetch.status()}.")
+    else:
+        try:
+            patches.source_for(lat_r)
+        except ValueError as exc:
+            return _error(422, "outside_dem", str(exc))
+        try:
+            dem_file, dem_product_override = _ensure_patch(lat_r, lon_r)
+        except Exception as exc:
+            return _error(503, "busy", f"Remote terrain patch unavailable: {exc}")
 
     try:
         profile = _cached_horizon(
@@ -235,6 +256,7 @@ def horizon(
             float(height_val),
             float(range_val),
             float(step_val),
+            dem_product_override,
         )
     except Exception as exc:
         msg = str(exc)

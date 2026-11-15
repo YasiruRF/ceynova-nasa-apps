@@ -1,4 +1,4 @@
-import { BACKEND_MAX_LAT_DEG } from '../../core/config';
+import { BACKEND_SLDEM_MAX_LAT_DEG } from '../../core/config';
 import { createGeometricHorizon } from '../../core/observer';
 import type { HorizonProfile, Site, Tier } from '../../core/types';
 import { FAILURE_LABEL, fetchCustomHorizon, type BackendOptions } from '../../data/backendClient';
@@ -44,11 +44,11 @@ export async function resolveCustomSite(
 ): Promise<CustomSiteResult> {
   const id = opts.id ?? CUSTOM_ID;
   const name = opts.name;
-  if (coords.latDeg > BACKEND_MAX_LAT_DEG) {
+  if (coords.latDeg > BACKEND_SLDEM_MAX_LAT_DEG) {
     return {
       site: buildCustomSite(coords, 'geometric', id, name),
       profile: null,
-      note: `North of ${Math.abs(BACKEND_MAX_LAT_DEG)}\u00b0 S there is no terrain data, so this point uses a geometric flat horizon.`,
+      note: `North of ${BACKEND_SLDEM_MAX_LAT_DEG}\u00b0 N there is no terrain data, so this point uses a geometric flat horizon.`,
     };
   }
   const r = await fetchCustomHorizon(backendUrl, { ...coords, heightM: CUSTOM_HEIGHT_M }, opts);

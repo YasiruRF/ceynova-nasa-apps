@@ -12,10 +12,11 @@ export const MARGIN_DEG: Record<Tier, number> = {
 };
 
 /**
- * Northernmost latitude the terrain backend serves; a custom point north of this is outside the
- * DEM (`outside_dem`, docs/CONTRACTS.md section 5) and is computed geometrically instead.
+ * Northernmost latitude the south-polar DEM serves directly; points north of this up to
+ * BACKEND_SLDEM_MAX_LAT_DEG use on-demand 60 m SLDEM2015 / LDEM_60S patches when the backend is up.
  */
 export const BACKEND_MAX_LAT_DEG = -80;
+export const BACKEND_SLDEM_MAX_LAT_DEG = 55;
 
 /** A custom point this close to a pole (degrees of latitude) gets a warning: longitude loses meaning. */
 export const POLE_WARNING_DEG = 0.05;
