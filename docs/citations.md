@@ -27,12 +27,23 @@ All planetary coordinates, reference frames, terrain models, and surface imagery
   - Source: NASA Planetary Geodesy Data Archive (PGDA), Product 78 — <https://pgda.gsfc.nasa.gov/products/78>
 
 - **LOLA + Kaguya Merged Equatorial Elevation Model (`SLDEM2015`, 60 m/pixel, 60°S–60°N):**
-  - Role: Considered for non-polar terrain horizons (`T5.11`), which were **deferred** and are not part of this release. No SLDEM2015 data is used by the app; non-polar sites display `Geometric` in `data/sites.json`.
+  - Role: Terrain horizons for the `terrain_60m` sites between 55°S and 55°N (`T5.11`): per-site patches read by range requests (`pipeline/horizon/patches.py`).
+  - Citation: Barker, M. K., et al. (2016), A new lunar digital elevation model from the Lunar Orbiter Laser Altimeter and SELENE Terrain Camera, Icarus 273, 346-355 (PGDA product 54).
+
+- **LOLA 60°S DEM (`LDEM_60S_60MPP_ADJ`, PGDA product 90):**
+  - Role: 60 m patches for `im1_odysseus` and `peak_near_cabeus_b_pcb01`, whose 150 km rays leave the 80°S DEMs (`T5.11`).
+  - Source: <https://pgda.gsfc.nasa.gov/products/90>
+
+- **Artemis III candidate landing sites:** Wueller, L., et al. (2026), Assessing Potential Landing Sites With Favorable Illumination and Accessible, Potentially Volatile-Rich Permanently Shadowed Regions Within Artemis Candidate Landing Regions, JGR Planets 131, e2025JE009434, <https://doi.org/10.1029/2025JE009434>; companion data (CC-BY-4.0) <https://doi.org/10.5281/zenodo.17084058>. Region list: NASA, <https://ntrs.nasa.gov/citations/20250011660>.
+
+- **NASA Constellation Program Regions of Interest:** LROC RDR shapefile CX_TARGETS, <https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS>; cite Lucey, P. G., et al. (2009), LEAG Review of Constellation Program Regions of Interest for Human Exploration of the Moon, LRO Science Targeting Meeting, abstract 6022.
+
+- **NSSDC Table of Anthropogenic Impacts and Spacecraft on the Moon:** <https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html> (Blue Ghost 1 touchdown position).
   - Source: NASA PDS LOLA / JAXA Kaguya — <https://imbrium.mit.edu/EXTRAS/SLDEM2015/>
 
 - **Landing Site Touchdown & Target Coordinates (`data/sites.json`):**
   - **NSSDC / LRO Apollo coordinates:** Wagner et al. (*Icarus* 283, 2017) via NASA Space Science Data Coordinated Archive — <https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html> (`apollo11`, `apollo15`, `apollo17`).
-  - **LROC / ASU Spacecraft Coordinates:** `change4` (<https://www.lroc.asu.gov/posts/1087>) and `blue_ghost_1` (<https://www.lroc.im-ldi.com/images/1400>, <https://lroc.im-ldi.com/image_tags/Robotic%20Spacecraft>).
+  - **LROC / ASU Spacecraft Coordinates:** `change4` (<https://www.lroc.asu.gov/posts/1087>). `blue_ghost_1` now uses the NSSDC touchdown position (<https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html>); the earlier pre-landing target was <https://www.lroc.im-ldi.com/images/1400>.
   - **NASA IM-1 Odysseus Landing Coordinates:** NASA LRO release — <https://www.nasa.gov/missions/lro/nasas-lro-images-intuitive-machines-odysseus-lander/>.
 
 - **IAU / USGS Gazetteer of Planetary Nomenclature:**
