@@ -166,6 +166,32 @@ export interface PinPlacement {
   depth: number;
 }
 
+/**
+ * Casts a ray from `cam` through normalised screen coordinates `nx` (-1..1 right), `ny` (-1..1 up)
+ * onto the unit Moon sphere at the origin. Returns the surface lat/lon or null on a miss.
+ */
+export function raycastMoon(
+  cam: Camera,
+  nx: number,
+  ny: number,
+  aspect: number,
+): { latDeg: number; lonDegEast: number; point: Vec3 } | null {
+  const dir = normalize([
+    cam.forward[0] + cam.right[0] * (nx * cam.tanHalfFov * aspect) + cam.up[0] * (ny * cam.tanHalfFov),
+    cam.forward[1] + cam.right[1] * (nx * cam.tanHalfFov * aspect) + cam.up[1] * (ny * cam.tanHalfFov),
+    cam.forward[2] + cam.right[2] * (nx * cam.tanHalfFov * aspect) + cam.up[2] * (ny * cam.tanHalfFov),
+  ]);
+  const b = dot(cam.pos, dir);
+  const c = dot(cam.pos, cam.pos) - 1;
+  const disc = b * b - c;
+  if (disc < 0) return null;
+  const t = -b - Math.sqrt(disc);
+  if (t <= 0) return null;
+  const point: Vec3 = [cam.pos[0] + dir[0] * t, cam.pos[1] + dir[1] * t, cam.pos[2] + dir[2] * t];
+  const { latDeg, lonDegEast } = latLonFromUnit(point);
+  return { latDeg, lonDegEast, point };
+}
+
 /** One placement per site, in catalogue order. */
 export function placePins(
   sites: ReadonlyArray<Pick<Site, 'id' | 'latDeg' | 'lonDegEast'>>,
@@ -245,6 +271,7 @@ export class MoonScene {
     onDone?: () => void;
   } | null = null;
   private frame: FrameInputs | null = null;
+  private lastCam: Camera | null = null;
   /** 0 is the Moon-scale view, 1 the true-scale system view; the camera path blends between them. */
   private systemMix = 0;
   private mixTarget: 0 | 1 = 0;
@@ -282,6 +309,17 @@ export class MoonScene {
   /** 0 at Moon scale, 1 at system scale, between while the camera travels. */
   getSystemMix(): number {
     return this.systemMix;
+  }
+
+  /** Surface coordinates under a viewport client position, or null when off the Moon. */
+  raycastAt(clientX: number, clientY: number): { latDeg: number; lonDegEast: number } | null {
+    if (!this.lastCam) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+    const hit = raycastMoon(this.lastCam, nx, ny, rect.width / rect.height);
+    return hit ? { latDeg: hit.latDeg, lonDegEast: hit.lonDegEast } : null;
   }
 
   /**
@@ -436,6 +474,7 @@ export class MoonScene {
       timeS: this.frame?.timeS ?? 0,
     });
     if (this.quality.recordFrameMs(performance.now() - t0)) this.loop.invalidate();
+    this.lastCam = cam;
     this.opts.onFrame?.(cam, canvas.clientWidth, canvas.clientHeight);
   }
 

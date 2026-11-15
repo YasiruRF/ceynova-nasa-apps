@@ -10,6 +10,7 @@ import {
   latLonFromUnit,
   mixOrbit,
   orbitCamera,
+  raycastMoon,
   systemViewpoint,
   placePins,
   unitFromLatLon,
@@ -174,5 +175,25 @@ describe('orbitCamera with a focus', () => {
     const cam = orbitCamera({ lonDeg: 90, latDeg: 0, distance: 4 });
     expect(cam.pos[1]).toBeCloseTo(4);
     expect(dot(cam.forward, [0, -1, 0])).toBeCloseTo(1);
+  });
+});
+
+describe('raycastMoon', () => {
+  const cam = orbitCamera(DEFAULT_ORBIT);
+
+  it('hits (0°, 0°) at the centre of the screen and misses outside the limb', () => {
+    const center = raycastMoon(cam, 0, 0, 16 / 9);
+    expect(center).not.toBeNull();
+    expect(center!.latDeg).toBeCloseTo(0, 5);
+    expect(center!.lonDegEast).toBeCloseTo(0, 5);
+
+    expect(raycastMoon(cam, 0.95, 0.95, 16 / 9)).toBeNull();
+  });
+
+  it('hits northern latitudes above centre and eastern longitudes to the right', () => {
+    const north = raycastMoon(cam, 0, 0.35, 1);
+    const east = raycastMoon(cam, 0.35, 0, 1);
+    expect(north!.latDeg).toBeGreaterThan(10);
+    expect(east!.lonDegEast).toBeGreaterThan(10);
   });
 });
