@@ -118,7 +118,7 @@ export function QuickJumps({ sites, windowStartMs, windowDurationMs, onWindow, e
         <ul className="ws-stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 6 }}>
           {jumps.map((j) => (
             <li key={j.siteId}>
-              <button type="button" className="ws-btn ws-btn--quiet" disabled={busy} title={`Date source: ${j.source}`} onClick={() => onWindow(j.startMs, windowDurationMs, j.siteId)}>
+              <button type="button" className="ws-btn ws-btn--quiet ws-btn--wrap" disabled={busy} title={`Date source: ${j.source}`} onClick={() => onWindow(j.startMs, windowDurationMs, j.siteId)}>
                 {j.label} · {isoDate(j.startMs)}
               </button>
             </li>
