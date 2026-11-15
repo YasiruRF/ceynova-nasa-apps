@@ -10,6 +10,8 @@ import { SiteScene, placeCompassLabels, projectSky } from '../../gl/scenes/site'
 import { Chip, SourceTag } from '../components';
 import { ShellNav } from '../ShellNav/ShellNav';
 import '../ShellNav/ShellNav.css';
+import { PathsToggle } from '../MoonView/PathsToggle';
+import '../MoonView/PathsToggle.css';
 import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import { TIER_LABEL, formatLat, formatLonEast, formatUtc } from '../MoonView/labels';
 import { useClockFrame } from '../useClock';
@@ -368,37 +370,6 @@ export function SiteView({
                 Timeline
               </button>
             )}
-            <button
-              type="button"
-              className="mv-nav"
-              aria-pressed={sunPath}
-              onClick={() => setSunPath((v) => !v)}
-              title="Sun track across the sky over one lunar day (derived from NASA ephemeris)"
-            >
-              Sun path
-            </button>
-            <button
-              type="button"
-              className="mv-nav"
-              aria-pressed={earthPath}
-              onClick={() => setEarthPath((v) => !v)}
-              title="Earth track across the sky over one lunar day (derived from NASA ephemeris)"
-            >
-              Earth path
-            </button>
-            <button
-              type="button"
-              className="mv-nav"
-              aria-pressed={sunPath && earthPath}
-              onClick={() => {
-                const all = sunPath && earthPath;
-                setSunPath(!all);
-                setEarthPath(!all);
-              }}
-              title="Show or hide all paths"
-            >
-              All paths
-            </button>
             <button type="button" className="mv-nav" onClick={() => sceneRef.current?.resetView()}>
               Reset view
             </button>
@@ -536,6 +507,19 @@ export function SiteView({
             <div className="sv-drawer__body">{drawer.content}</div>
           </aside>
         )}
+
+        <PathsToggle
+          checked={sunPath || earthPath}
+          onChange={(on) => {
+            setSunPath(on);
+            setEarthPath(on);
+          }}
+          watch={`${Boolean(drawer)}${sunPath}${earthPath}`}
+          legend={[
+            { tone: 'sun', label: 'Sun track over one lunar day' },
+            { tone: 'earth', label: 'Earth track over one lunar day' },
+          ]}
+        />
 
         {children}
       </div>

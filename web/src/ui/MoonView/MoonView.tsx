@@ -132,8 +132,8 @@ export function MoonView({
   const [texturesReady, setTexturesReady] = useState(false);
   const [chrome, setChrome] = useState(true);
   // Travel lines: Sun, Earth and Moon paths over the clock window (a 2D overlay on the scene).
-  const [showPaths, setShowPaths] = useState(true);
-  const showPathsRef = useRef(true);
+  const [showPaths, setShowPaths] = useState(false);
+  const showPathsRef = useRef(false);
   showPathsRef.current = showPaths;
   const trailsCanvas = useRef<HTMLCanvasElement>(null);
   const trailsRef = useRef<TravelLines | null>(null);

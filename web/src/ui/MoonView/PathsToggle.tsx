@@ -20,6 +20,8 @@ export interface PathsToggleProps {
   onChange: (on: boolean) => void;
   /** Anything that can move the panels; the box re-checks which side is free when it changes. */
   watch: unknown;
+  /** Optional legend lines shown when checked; defaults to the Moon-scale Sun, Earth and Moon orbit key. */
+  legend?: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }>;
   /** Optional user-pin placement controls (hidden in System scale). */
   pinning?: {
     active: boolean;
@@ -31,11 +33,17 @@ export interface PathsToggleProps {
   };
 }
 
+const DEFAULT_LEGEND: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }> = [
+  { tone: 'sun', label: 'Sun: where it has been and will be' },
+  { tone: 'earth', label: 'Earth' },
+  { tone: 'moon', label: 'Moon orbit (schematic)' },
+];
+
 /**
  * The "Show paths" box. It sits on whichever side has more free space and glides across when panels open, close or
  * move, so it never covers a panel.
  */
-export function PathsToggle({ checked, onChange, watch, pinning }: PathsToggleProps) {
+export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND, pinning }: PathsToggleProps) {
   const [side, setSide] = useState<Side>('right');
   const [narrow, setNarrow] = useState(false);
   const timer = useRef(0);
@@ -78,9 +86,9 @@ export function PathsToggle({ checked, onChange, watch, pinning }: PathsTogglePr
       </label>
       {checked && (
         <ul className="mv-paths__key">
-          <li><i data-b="sun" /> Sun: where it has been and will be</li>
-          <li><i data-b="earth" /> Earth</li>
-          <li><i data-b="moon" /> Moon orbit (schematic)</li>
+          {legend.map((item) => (
+            <li key={item.tone}><i data-b={item.tone} /> {item.label}</li>
+          ))}
         </ul>
       )}
       {pinning && (
