@@ -199,6 +199,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               sites={sites ?? []}
               siteA={selectedSite}
               startMs={planner.compareLoad?.aStartMs ?? windowStartMs}
+              durationMs={dateWindow.windowDurationMs}
               initialShift={planner.compareLoad?.shiftDays}
               mock={false}
             />

@@ -3,7 +3,7 @@ import { pendingMessage } from '../../core/capabilities';
 import type { HorizonProfile, MetricsResult, Site } from '../../core/types';
 import type { ScenarioResult } from '../../data/science';
 import { MetricCards } from '../MetricCards/MetricCards';
-import { metricsSummary } from '../MetricCards/format';
+import { metricGroups, metricsSummary } from '../MetricCards/format';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
 import { TIER_LABEL } from '../MoonView/labels';
 import { smoothly } from '../smooth';
@@ -13,9 +13,9 @@ import './EvaluateFlow.css';
 export type Detail = 'simple' | 'science';
 type Step = 'site' | 'date' | 'results';
 const STEPS: Array<[Step, string]> = [
-  ['site', 'Site'],
-  ['date', 'Date'],
-  ['results', 'Results'],
+  ['site', 'Where'],
+  ['date', 'When'],
+  ['results', 'Answer'],
 ];
 
 export interface EvaluateFlowProps {
@@ -29,6 +29,29 @@ export interface EvaluateFlowProps {
   detail: Detail;
   onDetail: (d: Detail) => void;
   onCompare: () => void;
+}
+
+/** The four numbers that answer the question: two for the Sun, two for Earth. Cautious values only. */
+function AnswerGrid({ metrics }: { metrics: MetricsResult }) {
+  const g = metricGroups(metrics);
+  const pick = (grp: 'sun' | 'earth', key: string) => g.find((x) => x.id === grp)?.items.find((i) => i.key === key)?.value ?? '—';
+  const cells: Array<[string, string, string, 'sun' | 'earth']> = [
+    ['Sun above terrain horizon', pick('sun', 'sun-fraction'), 'share of your window', 'sun'],
+    ['Longest time without Sun', pick('sun', 'sun-dark'), '', 'sun'],
+    ['Line of sight to Earth', pick('earth', 'earth-fraction'), 'share of your window', 'earth'],
+    ['Longest time without Earth', pick('earth', 'earth-out'), '', 'earth'],
+  ];
+  return (
+    <div className="ef-grid">
+      {cells.map(([label, value, sub, tone]) => (
+        <div key={label} className="ef-cell" data-tone={tone}>
+          <span className="ef-cell__l">{label}</span>
+          <strong className="ef-cell__v">{value}</strong>
+          {sub && <small>{sub}</small>}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** Plain-language state of the terrain model, taken from what was actually computed. */
@@ -79,7 +102,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
         <>
           {sitePanel}
           <button type="button" className="ef-next" disabled={!site} onClick={() => go('date')}>
-            {site ? `Next: pick a date for ${site.name}` : 'Select a site to continue'}
+            {site ? 'Next: choose a date' : 'Select a site to continue'}
           </button>
         </>
       )}
@@ -88,7 +111,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
         <>
           {datePanel}
           <button type="button" className="ef-next" onClick={() => go('results')}>
-            Next: see results
+            See the answer
           </button>
         </>
       )}
@@ -108,16 +131,21 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
           {site && !metrics && <p className="ws-summary" role="status">Computing intervals for {site.name}…</p>}
           {site && metrics && (
             <>
-              <h3 className="ws-h">{site.name}</h3>
-              <p className="ws-summary">{metricsSummary(metrics)}</p>
-              <p className="ef-caveat">These are geometric visibility results, not a power figure, a radio link or a landing-safety assessment.</p>
+              <div className="ws-row">
+                <h3 className="ws-h">{site.name}</h3>
+                {result && <span className="ef-badge">{TIER_LABEL[result.tier]}</span>}
+              </div>
               <TerrainNote result={result} />
+              {detail === 'simple' && <AnswerGrid metrics={metrics} />}
+              <p className="ef-caveat">These are geometric visibility results, not a power figure, a radio link or a landing-safety assessment.</p>
               {detail === 'science' && (
                 <>
+                  <p className="ws-summary">{metricsSummary(metrics)}</p>
                   <MetricCards metrics={metrics} mock={false} />
                   <MethodPanel site={site} horizon={horizon} mock={false} />
                 </>
               )}
+              {detail === 'simple' && <p className="ef-note">Cautious values</p>}
               <div className="ef-actions">
                 <button type="button" className="ef-next" onClick={onCompare}>
                   Compare with another site or date

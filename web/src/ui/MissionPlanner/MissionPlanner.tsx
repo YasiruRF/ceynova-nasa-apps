@@ -311,7 +311,7 @@ export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, cl
                           <th scope="col">Touchdown start ({zone === 'utc' ? 'UTC' : 'UTC+5:30'})</th>
                           <th scope="col">Sun above terrain horizon (cautious / optimistic)</th>
                           <th scope="col">Longest darkness (cautious / optimistic)</th>
-                          <th scope="col">Launch-slip buffer</th>
+                          <th scope="col">Launch-slip buffer (Sun limits only)</th>
                           {plan.comms === 'dte' && <th scope="col">Line of sight to Earth (cautious)</th>}
                           <th scope="col">Action</th>
                         </tr>

@@ -80,7 +80,7 @@ describe('nextChange', () => {
   it('invents nothing when no event was found', () => {
     const r = nextChange('sun', 'clear', { rise: null, set: null }, now);
     expect(r.cautiousMs).toBeNull();
-    expect(r.text).toBe('No sunset before the end of the window');
+    expect(r.text).toBe('No sunset before your mission ends');
   });
   it('does not count down while marginal and never goes negative', () => {
     expect(nextChange('sun', 'marginal', { rise: null, set: null }, now).cautiousMs).toBeNull();

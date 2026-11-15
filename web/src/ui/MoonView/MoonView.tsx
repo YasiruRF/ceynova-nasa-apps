@@ -556,9 +556,10 @@ export function MoonView({
           <span className="mv-title__tick" aria-hidden="true" />
           <h1 className="mv-title__mark">CeyNova</h1>
           <p className="mv-title__sub">Lunar Landing Site Navigator</p>
+          <p className="mv-title__sub">See when the Sun and Earth are above the horizon at a landing site, on any date.</p>
           {onEnter && (
             <button type="button" className="mv-enter" tabIndex={entered ? -1 : 0} onClick={onEnter}>
-              Enter
+              Check a landing
             </button>
           )}
         </header>

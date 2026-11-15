@@ -56,6 +56,7 @@ export function WindowHeatmap({ points, limits, startMs, windows, zone }: Window
         <span><i className="wh-sw" data-cls="Fail" /> Fail {count('Fail')} d</span>
         {count('Incomplete') > 0 && <span><i className="wh-sw" data-cls="Incomplete" /> Not enough data {count('Incomplete')} d</span>}
       </figcaption>
+      <p className="wh-key">Colours check the Sun limits you set. Earth is checked only for the representative start date, not every day.</p>
     </figure>
   );
 }

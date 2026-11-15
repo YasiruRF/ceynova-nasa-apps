@@ -98,3 +98,12 @@
     transition: none;
   }
 }
+
+.ef-badge { font: 500 0.7rem var(--font-mono, monospace); border: 1px solid currentColor; border-radius: 4px; padding: 2px 6px; opacity: 0.8; }
+.ef-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ef-cell { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; border: 1px solid currentColor; }
+.ef-cell[data-tone='sun'] { color: var(--sun, #f2b54a); }
+.ef-cell[data-tone='earth'] { color: var(--earth, #6fa8ff); }
+.ef-cell__l { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.ef-cell__v { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.ef-cell small { font-size: 0.75rem; opacity: 0.85; }

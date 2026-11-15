@@ -53,8 +53,8 @@ describe('Workspace → countdown → events integration (component HTML, not in
     expect(eventsFromIntervals(result.sunResult, 1000, 10000, result.marginDeg).rise)
       .toMatchObject({ status: 'incomplete', reason: 'data_gap' });
     const markup = html(science);
-    expect(markup).toContain('unavailable (data gap)');
-    expect(markup).toContain('No Earthset before the end');
+    expect(markup).toContain('data missing for part of this period');
+    expect(markup).toContain('No Earthset before your mission ends');
     expect(markup).not.toContain('outside the computed window');
     expect(html(science, 4000)).toContain('Sun: data unavailable (ephemeris gap)');
     expect(html(science, 10000)).toContain('outside the computed window');
@@ -77,10 +77,10 @@ describe('Workspace → countdown → events integration (component HTML, not in
     });
     html(science); await tick();
     expect(html(science)).toContain('Sun: calculating');
-    expect(html(science)).toContain('No Earthset before the end');
+    expect(html(science)).toContain('No Earthset before your mission ends');
     fail = true; science.retry(scenario); html(science); await tick();
     expect(html(science)).toContain('Sun: computation failed: fixture offline');
-    expect(html(science)).toContain('No Earthset before the end');
+    expect(html(science)).toContain('No Earthset before your mission ends');
     sun.resolve(missing); await tick(); // Invalidated old success must not erase the error.
     expect(science.bodyState(scenario, 'sun').status).toBe('error');
     recovering = true; science.retry(scenario); html(science); await tick();
@@ -101,7 +101,7 @@ describe('Workspace → countdown → events integration (component HTML, not in
       iv(2500, 7000, 'clear')], gaps: [{ startMs: 7000, endMs: 10000, reason: 'terrain_gap' }] }));
     html(science); await tick();
     expect(html(science)).toContain('Sunrise in');
-    expect(html(science)).not.toContain('unavailable (data gap)');
+    expect(html(science)).not.toContain('data missing for part of this period');
   });
   it.each([[true, false, 8000], [false, true, 8000], [true, true, 6000]])(
     'keeps completeness independent (Sun gap %s, Earth gap %s)', async (sunGap, earthGap, combinedKnownMs) => {

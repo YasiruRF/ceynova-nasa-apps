@@ -33,6 +33,8 @@ export interface CompareProps {
   siteA: Site | null;
   /** Scenario A starts here (the start of the clock window). */
   startMs: number;
+  /** The user's window length. When set it replaces the example profile's length; the profile only supplies limits. */
+  durationMs?: number;
   /** True while the intervals and metrics come from the mock science layer (T3.0). */
   mock: boolean;
 }
@@ -42,14 +44,15 @@ export interface CompareProps {
  * on one elapsed-time axis, followed by difference sentences filled from computed values, a fidelity
  * warning when the tiers differ, and a pass or fail per constraint judged at the cautious end.
  */
-export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, mock, initialShift }: CompareProps) {
+export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, mock, initialShift, durationMs }: CompareProps) {
   const uid = useId();
   const [mode, setMode] = useState<'site' | 'start'>('start');
   const [siteBId, setSiteBId] = useState<string | null>(null);
   const [shift, setShift] = useState(initialShift ?? 7);
   const [profileId, setProfileId] = useState(EXAMPLE_PROFILES[1].id);
 
-  const profile = EXAMPLE_PROFILES.find((p) => p.id === profileId) ?? EXAMPLE_PROFILES[0];
+  const base = EXAMPLE_PROFILES.find((p) => p.id === profileId) ?? EXAMPLE_PROFILES[0];
+  const profile = useMemo(() => (durationMs ? { ...base, durationMs } : base), [base, durationMs]);
   const siteB = sites.find((s) => s.id === siteBId) ?? sites.find((s) => s.id !== siteA?.id) ?? null;
 
   const science = useScience();
