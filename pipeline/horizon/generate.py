@@ -3,7 +3,9 @@
     python -m pipeline.horizon.generate --classes small,medium,large   # run from the repository root
 
 For every site in data/sites.json with tier `terrain_20m` the 20 m LOLA DEM is read window by window and the horizon is computed
-by pipeline/horizon/horizon.py (docs/CONTRACTS.md section 4). Nothing is edited by hand; every file carries its DEM product and
+by pipeline/horizon/horizon.py (docs/CONTRACTS.md section 4). Sites with tier `terrain_60m` (T5.11) use their own local patch,
+data/dem/patches/<site>.tif, built by pipeline/horizon/patches.py from SLDEM2015 or the LOLA 60 S DEM; the patch's tags name its
+source product and build date, which go into the file's provenance. Nothing is edited by hand; every file carries its DEM product and
 resolution, the DEM retrieval date, the parameters and the generation time.
 Horizon format 2 also preserves the ground elevation sampled by that same ray
 march. Regeneration is the migration path for legacy profiles; do not copy a
@@ -60,9 +62,23 @@ def class_heights(path: pathlib.Path = LANDER_CLASSES_PATH) -> dict[str, float]:
     return out
 
 
+PATCH_DIR = ROOT / "data" / "dem" / "patches"
+TERRAIN_TIERS = ("terrain_20m", "terrain_60m")
+
+
 def terrain_sites(sites_path: pathlib.Path = SITES_PATH) -> list[dict]:
     sites = json.loads(sites_path.read_text(encoding="utf-8"))
-    return [s for s in sites if s["tier"] == "terrain_20m"]
+    return [s for s in sites if s["tier"] in TERRAIN_TIERS]
+
+
+def patch_provenance(path: pathlib.Path) -> tuple[str, str]:
+    """(product, built date) from a patch's GeoTIFF tags (pipeline/horizon/patches.py)."""
+    import rasterio
+    with rasterio.open(path) as ds:
+        tags = ds.tags()
+    if not tags.get("source") or not re.match(r"^\d{4}-\d{2}-\d{2}", tags.get("built_utc", "")):
+        raise ValueError(f"{path.name} has no source/built_utc tags; rebuild it with pipeline.horizon.patches")
+    return tags["source"], tags["built_utc"][:10]
 
 
 def generate(classes: list[str], site_ids: list[str] | None = None, out_dir: pathlib.Path = OUT_DIR, sites_path: pathlib.Path = SITES_PATH,
@@ -71,21 +87,28 @@ def generate(classes: list[str], site_ids: list[str] | None = None, out_dir: pat
     for c in classes:
         if c not in heights:
             raise ValueError(f"no observer height for the {c!r} class in {classes_path.name}; known: {sorted(heights)}")
-    if not dem_path.exists() or dem_path.stat().st_size != DEM_BYTES:
-        raise FileNotFoundError(f"{dem_path} is missing or is not {DEM_BYTES:,} bytes (docs/Prerequisites.md section 3)")
     sites = terrain_sites(sites_path)
     if site_ids:
         unknown = set(site_ids) - {s["id"] for s in sites}
         if unknown:
             raise ValueError(f"not terrain-aware sites in sites.json: {sorted(unknown)}")
         sites = [s for s in sites if s["id"] in site_ids]
+    if any(s["tier"] == "terrain_20m" for s in sites) and (not dem_path.exists() or dem_path.stat().st_size != DEM_BYTES):
+        raise FileNotFoundError(f"{dem_path} is missing or is not {DEM_BYTES:,} bytes (docs/Prerequisites.md section 3)")
     retrieved = dem_retrieved_date()
     written: list[pathlib.Path] = []
-    with dm.RasterioDem(dem_path) as dem:
-        for s in sites:
+    for s in sites:
+        if s["tier"] == "terrain_20m":
+            source, product, date = dem_path, DEM_PRODUCT, retrieved
+        else:
+            source = PATCH_DIR / f"{s['id']}.tif"
+            if not source.exists():
+                raise FileNotFoundError(f"{source} is missing: run python -m pipeline.horizon.patches --sites {s['id']}")
+            product, date = patch_provenance(source)
+        with dm.RasterioDem(source) as dem:
             for cls in classes:
                 result = hz.compute_horizon(dem, s["lat_deg"], s["lon_deg_east"], height_m=heights[cls], az_step_deg=AZ_STEP_DEG, max_range_km=MAX_RANGE_KM)
-                doc = pf.build_profile(result, s["id"], cls, DEM_PRODUCT, retrieved)
+                doc = pf.build_profile(result, s["id"], cls, product, date)
                 path = out_dir / f"{s['id']}_{cls}.json"
                 pf.write_profile(path, doc)
                 written.append(path)
