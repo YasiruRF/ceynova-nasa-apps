@@ -73,6 +73,7 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly =
           </>
         ) : (
           <>
+            {workspace.setScreen && tab('Guide', false, () => workspace.setScreen(workspace.screen ? workspace.screen : 'where'))}
             {tab('Explore', shell === 'explore', () => go('explore'))}
             {tab('Evaluate', shell === 'evaluate', () => go('evaluate'))}
             {tab('Compare', shell === 'compare', () => go('compare'))}

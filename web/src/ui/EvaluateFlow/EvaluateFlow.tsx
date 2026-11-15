@@ -37,7 +37,12 @@ export interface EvaluateFlowProps {
   onLanderClass?: (c: LanderClass) => void;
   /** The user's mission limits. When given, the answer says whether the site meets them. */
   limits?: Pick<PlannerState, 'minSunPct' | 'maxDarknessHrs' | 'minEarthPct' | 'comms'>;
+  /** Guided journey: show only the answer (the journey owns the step bar and the Simple/Science switch) and send side trips out. */
+  bare?: boolean;
+  onTrip?: (trip: Trip) => void;
 }
+
+export type Trip = 'compare' | 'dates' | 'meaning' | 'calc' | 'brief';
 
 const VERDICT: Record<Outcome, string> = {
   Confirmed: 'Meets your limits',
@@ -154,14 +159,14 @@ function TerrainNote({ result }: { result: ScenarioResult | null }) {
  * panel. Simple shows a plain sentence; Science adds the metric cards, the method and its limits. The
  * scenario is the app's own state, so switching detail or leaving the panel never loses it.
  */
-export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare, limits, onJump, landerClass, onLanderClass }: EvaluateFlowProps) {
-  const [step, setStep] = useState<Step>(site ? 'results' : 'site');
+export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare, limits, onJump, landerClass, onLanderClass, bare, onTrip }: EvaluateFlowProps) {
+  const [step, setStep] = useState<Step>(bare || site ? 'results' : 'site');
   const go = (s: Step) => smoothly(() => setStep(s));
   const idx = STEPS.findIndex(([id]) => id === step);
 
   return (
     <div className="ws-stack ef">
-      <ol className="ef-steps" aria-label="Evaluation steps">
+      {!bare && <ol className="ef-steps" aria-label="Evaluation steps">
         {STEPS.map(([id, label], i) => (
           <li key={id}>
             <button
@@ -177,7 +182,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
             </button>
           </li>
         ))}
-      </ol>
+      </ol>}
 
       {step === 'site' && (
         <>
@@ -219,7 +224,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
 
       {step === 'results' && (
         <>
-          <div className="ws-row">
+          {!bare && <div className="ws-row">
             <div className="ef-detail" role="group" aria-label="Level of detail">
               {(['simple', 'science'] as const).map((d) => (
                 <button key={d} type="button" className="ws-toggle" aria-pressed={detail === d} onClick={() => smoothly(() => onDetail(d))}>
@@ -227,7 +232,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
           {!site && <p className="ws-empty">Select a site first.</p>}
           {site && !metrics && <p className="ws-summary" role="status">Computing intervals for {site.name}…</p>}
           {site && metrics && (
@@ -236,7 +241,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
                 <h3 className="ws-h">{site.name}</h3>
                 {result && <span className="ef-badge">{TIER_LABEL[result.tier]}</span>}
               </div>
-              <TerrainNote result={result} />
+              {(!bare || result?.tier === 'geometric') && <TerrainNote result={result} />}
               {limits && <Verdict metrics={metrics} limits={limits} />}
               {detail === 'simple' && <><AnswerGrid metrics={metrics} result={result} onJump={onJump} /><PlainWords metrics={metrics} /></>}
               <p className="ef-caveat">These are geometric visibility results, not a power figure, a radio link or a landing-safety assessment.</p>
@@ -248,14 +253,24 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
                 </>
               )}
               {detail === 'simple' && <p className="ef-note">Cautious values</p>}
-              <div className="ef-actions">
-                <button type="button" className="ef-next" onClick={onCompare}>
-                  Compare with another site or date
-                </button>
-                <button type="button" className="ws-toggle" onClick={() => go('date')}>
-                  Change date
-                </button>
-              </div>
+              {onTrip ? (
+                <div className="ef-actions">
+                  <button type="button" className="ef-next" onClick={() => onTrip('compare')}>Compare</button>
+                  <button type="button" className="ws-toggle" onClick={() => onTrip('dates')}>Try other dates</button>
+                  <button type="button" className="ws-toggle" onClick={() => onTrip('meaning')}>What does this mean?</button>
+                  <button type="button" className="ws-toggle" onClick={() => onTrip('calc')}>How was this calculated?</button>
+                  <button type="button" className="ws-toggle" onClick={() => onTrip('brief')}>Mission brief</button>
+                </div>
+              ) : (
+                <div className="ef-actions">
+                  <button type="button" className="ef-next" onClick={onCompare}>
+                    Compare with another site or date
+                  </button>
+                  <button type="button" className="ws-toggle" onClick={() => go('date')}>
+                    Change date
+                  </button>
+                </div>
+              )}
             </>
           )}
         </>

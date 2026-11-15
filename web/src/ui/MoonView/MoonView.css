@@ -849,3 +849,9 @@
     bottom: auto;
   }
 }
+
+/* Landing doors: a title and one plain line each. */
+.mv-enter { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; }
+.mv-enter__t { font-weight: 500; }
+.mv-enter__d { font-family: var(--font-sans); font-size: var(--text-sm); letter-spacing: 0; text-transform: none; color: var(--text-secondary); line-height: 1.35; }
+.mv-enter[data-primary='true'] .mv-enter__d { color: var(--text-data); }

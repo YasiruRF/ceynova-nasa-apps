@@ -27,7 +27,8 @@ import type { SkyPathData } from '../SkyPath/plot';
 import { smoothly } from '../smooth';
 import { ScienceCountdown } from './ScienceCountdown';
 import type { TimelineData } from '../Timeline/timelineLayout';
-import { WORKSPACE_PANELS, type WorkspaceBinding, type WorkspacePanelId } from './workspace';
+import { Brief, DatesTrip } from '../Journey/Trips';
+import { WORKSPACE_PANELS, type JourneyScreen, type WorkspaceBinding, type WorkspacePanelId } from './workspace';
 
 /** Everything the workspace panels read. Grows with each panel; App owns the state. */
 export interface WorkspaceContext {
@@ -85,11 +86,13 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   });
   const [detail, setDetail] = useState<Detail>(ctx.initial?.detail ?? 'simple');
   const [learnId, setLearnId] = useState<ExplainerId | null>(null);
+  // The guided journey: one screen at a time in Simple mode. Landing doors set it; null means the Moon alone.
+  const [screen, setScreen] = useState<JourneyScreen | null>(null);
   // Plain update, not smoothly(): it is called from the questionnaire's submit, where a view transition drops the change.
-  const show = useCallback((id: string) => setOpen(new Set([id])), []);
+  const show = useCallback((id: string) => { setScreen(null); setOpen(new Set([id])); }, []);
   const toggle = useCallback(
     // One panel at a time keeps the screen clear: opening another replaces it, opening it again closes it.
-    (id: string) => smoothly(() => setOpen((prev) => (prev.has(id) ? new Set<string>() : new Set([id])))),
+    (id: string) => smoothly(() => { setScreen(null); setOpen((prev) => (prev.has(id) ? new Set<string>() : new Set([id]))); }),
     [],
   );
   // A "?" chip opens the Learn panel at its explainer.
@@ -116,8 +119,8 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   // The illustrative solar input lives in Planner mode only (Part 10) and never enters game scoring.
   const panels = useMemo(() => WORKSPACE_PANELS.filter((p) => mode === 'planner' || p.id !== 'power'), [mode]);
 
-  const items = useMemo<PanelItem[]>(() => {
-    const content = (id: WorkspacePanelId): ReactNode => {
+  const built = useMemo(() => {
+    const content = (id: WorkspacePanelId | 'brief' | 'dates' | 'lander'): ReactNode => {
       switch (id) {
         case 'evaluate':
           return (
@@ -137,6 +140,8 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               onLanderClass={onLanderClass}
               onJump={(t) => clock.setTime(t)}
               onCompare={() => (planPage ? setPageTab('compare') : toggle('compare'))}
+              bare={screen !== null}
+              onTrip={screen !== null ? (t) => setScreen(t) : undefined}
             />
           );
         case 'advisor':
@@ -235,12 +240,33 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           return <PowerPanel result={result} sunSkyAt={sunSkyAt} />;
         case 'method':
           return <MethodPanel site={activeSite} horizon={horizon} mock={false} />;
+        case 'lander':
+          return (
+            <label className="ef-lander">
+              Lander size
+              <select className="ws-input" value={landerClass} onChange={(e) => { const c = e.target.value as import('../../core/types').LanderClass; smoothly(() => onLanderClass(c)); }}>
+                <option value="small">Small</option>
+                <option value="medium">Medium</option>
+                <option value="large">Large</option>
+              </select>
+            </label>
+          );
+        case 'brief':
+          return selectedSite ? (
+            <Brief site={selectedSite} metrics={metrics} startMs={dateWindow.windowStartMs} durationMs={dateWindow.windowDurationMs}
+              limits={planner.plan} permalink={planner.permalink} />
+          ) : <p className="ws-empty">Choose a site first.</p>;
+        case 'dates':
+          return selectedSite ? (
+            <DatesTrip landerClass={landerClass} site={selectedSite} startMs={dateWindow.windowStartMs} durationMs={dateWindow.windowDurationMs}
+              onPick={(ms) => { dateWindow.onWindow(ms, dateWindow.windowDurationMs); setScreen('answer'); }} />
+          ) : <p className="ws-empty">Choose a site first.</p>;
         case 'learn':
           return (
             <div className="ws-stack">
               <div className="ws-row">
-                <button type="button" className="ws-btn" onClick={() => show('date')}>Visit a historical landing</button>
-                <button type="button" className="ws-btn" onClick={() => show('find')}>Try a challenge</button>
+                <button type="button" className="ws-btn" onClick={() => (screen !== null ? setScreen('date') : show('date'))}>Visit a historical landing</button>
+                <button type="button" className="ws-btn" onClick={() => (screen !== null ? setScreen('find') : show('find'))}>Try a challenge</button>
               </div>
               <Learn
                 clock={clock}
@@ -256,16 +282,17 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
     };
     // On the planner page the working panel and the answer are always open, side by side with the Moon.
     const shown = planPage ? panels.filter((p) => p.id === 'pagemain' || p.id === 'advisor') : panels.filter((p) => open.has(p.id));
-    return shown
-      .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
-  }, [
+    const wrap = (id: WorkspacePanelId | 'brief' | 'dates' | 'lander') => <LearnContext.Provider value={openLearn}>{content(id)}</LearnContext.Provider>;
+    return { items: shown.map((p) => ({ id: p.id, width: p.width, content: wrap(p.id) })) as PanelItem[], render: wrap as (id: string) => ReactNode };
+  }, [screen, 
     scienceVersion, computationError, open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
     selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, onLanderClass, show, detail, toggle, planner, planPage, pageTab,
   ]);
 
+  const { items, render } = built;
   const { setPage } = planner;
   const enterPlan = useCallback(() => { setOpen(new Set()); setPageTab('plan'); setPage(true); }, [setPage]);
   const exitPlan = useCallback(() => setPage(false), [setPage]);
   const planOpen = useMemo<ReadonlySet<string>>(() => new Set(['pagemain', 'advisor']), []);
-  return { open: planPage ? planOpen : open, detail, setDetail, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels };
+  return { open: planPage ? planOpen : open, detail, setDetail, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels, screen, setScreen, render };
 }

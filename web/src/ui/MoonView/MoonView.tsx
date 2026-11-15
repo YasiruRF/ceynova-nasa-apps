@@ -1,4 +1,5 @@
 import { ShellNav } from '../ShellNav/ShellNav';
+import { Journey } from '../Journey/Journey';
 import '../ShellNav/ShellNav.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
@@ -561,22 +562,23 @@ export function MoonView({
           {onEnter && (
             <div className="mv-doors">
               {([
-                ['Check a landing', 'evaluate'],
-                ['My date slipped', 'compare'],
-                ['Learn how the Moon works', 'learn'],
-              ] as const).map(([label, panel], i) => (
+                ['Check a landing', 'Pick a site and date, get the answer', 'evaluate', 'where'],
+                ['My date slipped', 'See which other dates still work', 'evaluate', 'slip'],
+                ['Learn', 'Stand where Apollo landed, try a challenge', 'learn', 'learn'],
+              ] as const).map(([label, blurb, door, screen], i) => (
                 <button
-                  key={panel}
+                  key={screen}
                   type="button"
                   className="mv-enter"
                   data-primary={i === 0}
                   tabIndex={entered ? -1 : 0}
                   onClick={() => {
-                    onEnter(panel);
-                    workspace?.show(panel);
+                    onEnter(door);
+                    workspace?.setScreen(screen);
                   }}
                 >
-                  {label}
+                  <span className="mv-enter__t">{label}</span>
+                  <span className="mv-enter__d">{blurb}</span>
                 </button>
               ))}
               <button type="button" className="mv-explore" tabIndex={entered ? -1 : 0} onClick={() => onEnter()}>
@@ -619,7 +621,7 @@ export function MoonView({
             </div>
             <span className="mv-header__sep" aria-hidden="true" />
             {workspace && (
-              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} />
+              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} menuOnly={Boolean(workspace.screen) && !workspace.planPage} />
             )}
           </nav>
         )}
@@ -682,7 +684,9 @@ export function MoonView({
           Moon imagery: NASA Scientific Visualization Studio, CGI Moon Kit (LROC, LOLA). Lighting is illustrative.
         </p>
 
-        {entered && (
+        {entered && workspace?.screen && !workspace.planPage && <Journey workspace={workspace} hasSite={Boolean(selected)} />}
+
+        {entered && !(workspace?.screen && !workspace.planPage) && (
           <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
 

@@ -24,7 +24,15 @@ export const WORKSPACE_PANELS = [
 
 export type WorkspacePanelId = (typeof WORKSPACE_PANELS)[number]['id'];
 
+/** Screens of the guided journey. The first four are the spine; the rest are side trips that return to the answer. */
+export type JourneyScreen = 'where' | 'date' | 'answer' | 'brief' | 'compare' | 'dates' | 'meaning' | 'calc' | 'find' | 'learn' | 'slip';
+
 export interface WorkspaceBinding {
+  /** Current journey screen, or null when the Moon is shown alone. */
+  screen: JourneyScreen | null;
+  setScreen: (s: JourneyScreen | null) => void;
+  /** Content of any panel or journey screen by id. */
+  render: (id: string) => import('react').ReactNode;
   /** Ids of the panels the user has opened. */
   open: ReadonlySet<string>;
   toggle: (id: string) => void;
