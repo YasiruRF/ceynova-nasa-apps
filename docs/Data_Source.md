@@ -16,7 +16,7 @@
 
 - **NASA CGI Moon Kit** (`T5.10`) — Global colour and elevation textures for offline 3D WebGL2 Moon rendering (reduced for browser delivery; not used for quantitative horizon calculations).
 - **USGS / IAU Planetary Nomenclature (Lunar Feature Names)** (`T5.10`) — Approved crater and region names/reference points converted to a lightweight GeoJSON subset for map labels, kept separate from spacecraft landing-site coordinates.
-- **SLDEM2015** (`T5.11`) — Merged LRO LOLA and Kaguya Terrain Camera elevation model (60°S–60°N, ~60 m/pixel) for non-polar terrain horizons (Apollo 11, 15, 17 and Chang'e-4).
+- **SLDEM2015** (`T5.11`, **deferred, not used in this release**) — Merged LRO LOLA and Kaguya Terrain Camera elevation model (60°S–60°N, ~60 m/pixel) for non-polar terrain horizons (Apollo 11, 15, 17 and Chang'e-4). See the T5.11 status note in `docs/PHASES.md`.
 
 ## Team Collected Links
 
