@@ -5,6 +5,7 @@ import { MetricCards } from '../MetricCards/MetricCards';
 import { classify, type Outcome, type PlannerState } from '../../core/planner';
 import { metricGroups } from '../MetricCards/format';
 import { TIER_LABEL } from '../MoonView/labels';
+import { FlightPath } from '../MissionPlanner/FlightPath';
 import { setHighlight } from '../Timeline/highlight';
 import { smoothly } from '../smooth';
 import '../workspace.css';
@@ -35,6 +36,8 @@ export interface EvaluateFlowProps {
   onLanderClass?: (c: LanderClass) => void;
   /** The user's mission limits. When given, the answer says whether the site meets them. */
   limits?: Pick<PlannerState, 'minSunPct' | 'maxDarknessHrs' | 'minEarthPct' | 'comms'>;
+  /** Optional flight-path timing so the schematic rocket transfer renders here too. */
+  flight?: { touchdownMs: number; transitDays: number; surfaceDays: number };
   /** Guided journey: show only the answer (the journey owns the step bar and the Simple/Science switch) and send side trips out. */
   bare?: boolean;
   onTrip?: (trip: Trip) => void;
@@ -152,12 +155,101 @@ function TerrainNote({ result }: { result: ScenarioResult | null }) {
   return <p className="ef-note" role="note">Terrain-aware horizon: {TIER_LABEL[result.tier]}.</p>;
 }
 
+export function buildProsAndCons(metrics: MetricsResult, result: ScenarioResult | null): { pros: string[]; cons: string[] } {
+  const pros: string[] = [];
+  const cons: string[] = [];
+
+  if (metrics.sun.status === 'complete') {
+    const sun = metrics.sun.values.visibleFraction.cautious * 100;
+    const optSun = metrics.sun.values.visibleFraction.optimistic * 100;
+    const darkH = metrics.sun.values.longestOutageMs.cautious / 3_600_000;
+
+    if (sun >= 75) {
+      pros.push(`Strong solar illumination: Sun is above the terrain horizon ${Math.round(sun)}% of the window (up to ${Math.round(optSun)}% optimistic).`);
+    } else if (sun >= 50) {
+      pros.push(`Moderate solar illumination (${Math.round(sun)}% cautious), suitable if battery margins cover night intervals.`);
+    } else {
+      cons.push(`Limited sunlight: Sun is visible only ${Math.round(sun)}% of the window (cautious), requiring heavy energy storage or hibernation.`);
+    }
+
+    if (darkH <= 24) {
+      pros.push(`Short continuous darkness: longest shadow stretch is ${darkH.toFixed(1)} h, easing thermal and battery sizing.`);
+    } else if (darkH <= 72) {
+      cons.push(`Multi-day darkness: longest continuous shadow is ${darkH.toFixed(1)} h — plan thermal survival and battery reserves.`);
+    } else {
+      cons.push(`Extended lunar night: ${darkH.toFixed(1)} h of continuous darkness creates high thermal and power risk.`);
+    }
+  } else {
+    cons.push('Solar visibility has incomplete data coverage in this window.');
+  }
+
+  if (metrics.earth.status === 'complete') {
+    const earth = metrics.earth.values.visibleFraction.cautious * 100;
+    const earthGapH = metrics.earth.values.longestOutageMs.cautious / 3_600_000;
+
+    if (earth >= 85) {
+      pros.push(`Reliable Direct-to-Earth link: Earth is in line of sight ${Math.round(earth)}% of the window${earthGapH > 0 ? ` (max blackout ${earthGapH.toFixed(1)} h)` : ' with no blackouts'}.`);
+    } else if (earth >= 40) {
+      cons.push(`Intermittent Earth visibility (${Math.round(earth)}%): longest Earth blackout is ${earthGapH.toFixed(1)} h, requiring store-and-forward ops or relay support.`);
+    } else {
+      cons.push(`Low or no Direct-to-Earth contact (${Math.round(earth)}%): a lunar communications relay is strongly recommended.`);
+    }
+  } else {
+    cons.push('Earth visibility has incomplete data coverage in this window.');
+  }
+
+  if (metrics.combined.status === 'complete') {
+    const both = metrics.combined.values.bothVisibleFraction.cautious * 100;
+    if (both >= 50) {
+      pros.push(`Good live-operations overlap: Sun and Earth are visible together ${Math.round(both)}% of the time.`);
+    } else {
+      cons.push(`Low simultaneous Sun + Earth window (${Math.round(both)}%): daytime operations may frequently run out of direct Earth contact.`);
+    }
+  }
+
+  if (result && result.tier !== 'geometric') {
+    pros.push(`Terrain model: backed by ${TIER_LABEL[result.tier]} horizon elevation profiles.`);
+  } else if (result?.tier === 'geometric') {
+    cons.push('Terrain model: uses a flat 0° geometric horizon (no local crater/ridge masking data), so real shadows may be longer.');
+  }
+
+  return { pros, cons };
+}
+
+function ProsAndCons({ metrics, result }: { metrics: MetricsResult; result: ScenarioResult | null }) {
+  const { pros, cons } = buildProsAndCons(metrics, result);
+  return (
+    <div className="ef-proscons">
+      <div className="ef-pc-col">
+        <h4 className="ws-h">Pros</h4>
+        {pros.length > 0 ? (
+          <ul className="ef-pc-list ef-pc-list--pro">
+            {pros.map((p) => <li key={p}>{p}</li>)}
+          </ul>
+        ) : (
+          <p className="ws-summary">No strong advantages stand out for this window.</p>
+        )}
+      </div>
+      <div className="ef-pc-col">
+        <h4 className="ws-h">Cons &amp; watch-outs</h4>
+        {cons.length > 0 ? (
+          <ul className="ef-pc-list ef-pc-list--con">
+            {cons.map((c) => <li key={c}>{c}</li>)}
+          </ul>
+        ) : (
+          <p className="ws-summary">No major geometric watch-outs for this window.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Guided evaluation (Part 1 of the redesign): choose a site, choose a date, read the result, all in one
  * panel. Simple shows a plain sentence; Science adds the metric cards, the method and its limits. The
  * scenario is the app's own state, so switching detail or leaving the panel never loses it.
  */
-export function EvaluateFlow({ sitePanel, datePanel, site, metrics, result, onCompare, limits, onJump, landerClass, onLanderClass, bare, onTrip }: EvaluateFlowProps) {
+export function EvaluateFlow({ sitePanel, datePanel, site, metrics, result, onCompare, limits, flight, onJump, landerClass, onLanderClass, bare, onTrip }: EvaluateFlowProps) {
   const [step, setStep] = useState<Step>(bare || site ? 'results' : 'site');
   const go = (s: Step) => smoothly(() => setStep(s));
   const idx = STEPS.findIndex(([id]) => id === step);
@@ -234,8 +326,10 @@ export function EvaluateFlow({ sitePanel, datePanel, site, metrics, result, onCo
               {limits && <Verdict metrics={metrics} limits={limits} />}
               <AnswerGrid metrics={metrics} result={result} onJump={onJump} />
               <PlainWords metrics={metrics} />
+              <ProsAndCons metrics={metrics} result={result} />
               <p className="ef-caveat">These are geometric visibility results, not a power figure, a radio link or a landing-safety assessment.</p>
               <MetricCards metrics={metrics} mock={false} />
+              {flight && <FlightPath touchdownMs={flight.touchdownMs} transitDays={flight.transitDays} surfaceDays={flight.surfaceDays} zone="utc" />}
               <p className="ef-note">Cautious values</p>
               {onTrip ? (
                 <div className="ef-actions">

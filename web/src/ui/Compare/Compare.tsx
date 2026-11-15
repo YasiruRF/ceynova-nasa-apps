@@ -5,7 +5,7 @@ import {
   coverageMessage, differenceChips, fidelityWarning, shiftStart, withSite, type ScenarioChange,
 } from '../../core/scenario';
 import type { LanderClass, Scenario, Site } from '../../core/types';
-import { EXAMPLE_PROFILES } from '../../core/scoring';
+import type { PlannerState } from '../../core/planner';
 import { requestFailure } from '../../data/science';
 import { ScienceRetry } from '../ScienceRetry';
 import { useScience } from '../../data/scienceClient';
@@ -15,6 +15,7 @@ import { DelayExplorer } from '../DelayExplorer/DelayExplorer';
 import { TIER_LABEL, formatUtc } from '../MoonView/labels';
 import { smoothly } from '../smooth';
 import { constraintRows } from './constraintRows';
+import { DEFAULT_COMPARE_DURATION_MS, limitsToConstraints, resolvePair } from './compareSites';
 import { ElapsedStrip } from './ElapsedStrip';
 import '../workspace.css';
 import './Compare.css';
@@ -28,12 +29,14 @@ export interface CompareProps {
   clock: ClockStore;
   /** Every site that can be chosen, custom point included. */
   sites: Site[];
-  /** Scenario A's site: the one selected on the Moon. */
+  /** The site selected on the Moon. It pre-fills scenario A until the user picks another. */
   siteA: Site | null;
-  /** Scenario A starts here (the start of the clock window). */
+  /** Both scenarios start here (the start of the clock window), unless B shifts the start date. */
   startMs: number;
-  /** The user's window length. When set it replaces the example profile's length; the profile only supplies limits. */
+  /** The user's window length. */
   durationMs?: number;
+  /** The user's own planner limits. Pass or fail is judged against these only; without them Compare shows the numbers alone. */
+  limits?: Pick<PlannerState, 'minSunPct' | 'maxDarknessHrs'>;
   /** True while the intervals and metrics come from the mock science layer (T3.0). */
   mock: boolean;
 }
@@ -63,6 +66,11 @@ function AbTable({ ra, rb }: { ra: Res; rb: Res }) {
     ['both', 'Both Sun and Earth visible', 'pct', 'more of both'],
   ];
   const fmt = (v: number | null, kind: 'pct' | 'dur') => (v === null ? '—' : kind === 'pct' ? formatPercent(v) : formatDuration(v));
+  /** A bar for share-of-window rows, so the two sites can be read at a glance. */
+  const bar = (v: number | null, kind: 'pct' | 'dur', who: 'a' | 'b') =>
+    kind === 'pct' && v !== null ? (
+      <span className="cmp-bar" aria-hidden="true"><i data-who={who} style={{ width: `${Math.max(0, Math.min(1, v)) * 100}%` }} /></span>
+    ) : null;
   return (
     <div className="cmp-table-wrap">
       <table className="cmp-table">
@@ -81,8 +89,8 @@ function AbTable({ ra, rb }: { ra: Res; rb: Res }) {
             return (
               <tr key={k}>
                 <th scope="row">{label}</th>
-                <td>{fmt(x, kind)}{win === 'a' && <em className="cmp-better"> · {better}</em>}</td>
-                <td>{fmt(y, kind)}{win === 'b' && <em className="cmp-better"> · {better}</em>}</td>
+                <td>{fmt(x, kind)}{win === 'a' && <em className="cmp-better"> · {better}</em>}{bar(x, kind, 'a')}</td>
+                <td>{fmt(y, kind)}{win === 'b' && <em className="cmp-better"> · {better}</em>}{bar(y, kind, 'b')}</td>
               </tr>
             );
           })}
@@ -92,22 +100,23 @@ function AbTable({ ra, rb }: { ra: Res; rb: Res }) {
   );
 }
 
-export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, mock, initialShift, durationMs }: CompareProps) {
+export function Compare({ landerClass = 'medium', clock, sites, siteA: moonSite, startMs, mock, initialShift, durationMs, limits }: CompareProps) {
   const uid = useId();
-  const [mode, setMode] = useState<'site' | 'start'>('start');
+  // Comparing two sites is the main use; "same site, other date" is the second mode.
+  const [mode, setMode] = useState<'site' | 'start'>(sites.length > 1 ? 'site' : 'start');
+  const [siteAId, setSiteAId] = useState<string | null>(null);
   const [siteBId, setSiteBId] = useState<string | null>(null);
   const [shift, setShift] = useState(initialShift ?? 7);
-  const [profileId, setProfileId] = useState(EXAMPLE_PROFILES[1].id);
 
-  const base = EXAMPLE_PROFILES.find((p) => p.id === profileId) ?? EXAMPLE_PROFILES[0];
-  const profile = useMemo(() => (durationMs ? { ...base, durationMs } : base), [base, durationMs]);
-  const siteB = sites.find((s) => s.id === siteBId) ?? sites.find((s) => s.id !== siteA?.id) ?? null;
+  const { a: siteA, b: siteB } = resolvePair(sites, siteAId, siteBId, moonSite);
+  const windowMs = durationMs ?? DEFAULT_COMPARE_DURATION_MS;
+  const constraints = limitsToConstraints(limits);
 
   const science = useScience();
   const version = science.version();
   const view = useMemo(() => {
     if (!siteA) return null;
-    const a: Scenario = { siteId: siteA.id, landerClass, startMs, durationMs: profile.durationMs };
+    const a: Scenario = { siteId: siteA.id, landerClass, startMs, durationMs: windowMs };
     const b = mode === 'site' ? (siteB ? withSite(a, siteB.id) : a) : shiftStart(a, shift);
     let tierB = mode === 'site' && siteB ? siteB.tier : siteA.tier;
     const coverage = coverageMessage(a) ?? coverageMessage(b);
@@ -136,12 +145,12 @@ export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, 
     return {
       coverage: null, a, b, tierB, ra, rb,
       chips: complete ? differenceChips(change, toScenarioMetrics(ra.metrics), toScenarioMetrics(rb.metrics)) : ['Incomplete coverage for one or both scenarios.'],
-      rows: constraintRows(profile, ra, rb),
+      rows: constraints ? constraintRows({ constraints }, ra, rb) : [],
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` changes when a result arrives
-  }, [siteA, siteB, mode, shift, startMs, profile, science, version, landerClass]);
+  }, [siteA, siteB, mode, shift, startMs, windowMs, constraints?.minSunFraction, constraints?.maxDarknessMs, science, version, landerClass]);
 
-  if (!siteA) return <p className="ws-empty">Select a site on the Moon to make it scenario A, then compare it.</p>;
+  if (!siteA) return <p className="ws-empty">No sites to compare yet.</p>;
 
   const tierA = view && 'ra' in view && view.ra ? view.ra.tier : siteA.tier;
   const warn = view ? fidelityWarning(tierA, view.tierB) : null;
@@ -156,25 +165,41 @@ export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, 
 
       <section className="cmp-sec" aria-label="Scenario A">
         <h3 className="ws-h">Scenario A</h3>
+        <div className="ws-field">
+          <label className="ws-label" htmlFor={`${uid}-a`}>Site for A</label>
+          <select
+            id={`${uid}-a`}
+            className="ws-input cmp-select"
+            value={siteA.id}
+            onChange={(e) => {
+              const id = e.target.value;
+              smoothly(() => setSiteAId(id));
+            }}
+          >
+            {sites.map((s) => (
+              <option key={s.id} value={s.id}>{s.name} ({TIER_LABEL[s.tier]})</option>
+            ))}
+          </select>
+        </div>
         <div className="ws-row">
           <strong className="cmp-name">{siteA.name}</strong>
           <Chip>{TIER_LABEL[tierA]}</Chip>
         </div>
-        <p className="ws-summary">Starts {formatUtc(startMs)}. Window length follows the profile below.</p>
+        <p className="ws-summary">Starts {formatUtc(startMs)}, {formatDuration(windowMs)} window.</p>
       </section>
 
       <section className="cmp-sec" aria-label="Scenario B">
-        <h3 className="ws-h">Scenario B: change one thing</h3>
-        <div className="cmp-seg" role="radiogroup" aria-label="What changes in B">
-          {(['start', 'site'] as const).map((m) => (
+        <h3 className="ws-h">Scenario B</h3>
+        <div className="cmp-seg" role="radiogroup" aria-label="What B compares">
+          {(['site', 'start'] as const).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} className="cmp-seg__btn" onClick={() => smoothly(() => setMode(m))}>
-              {m === 'start' ? 'Start date' : 'Site'}
+              {m === 'site' ? 'Another site' : 'Same site, other date'}
             </button>
           ))}
         </div>
         {mode === 'start' ? (
           <>
-          <DelayExplorer landerClass={landerClass} site={siteA} startMs={startMs} durationMs={profile.durationMs} shiftDays={shift} onShift={setShift} />
+          <DelayExplorer landerClass={landerClass} site={siteA} startMs={startMs} durationMs={windowMs} shiftDays={shift} onShift={setShift} />
           <div className="ws-field">
             <label className="ws-label" htmlFor={`${uid}-shift`}>
               Shift B by days (negative starts earlier)
@@ -236,30 +261,6 @@ export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, 
         )}
       </section>
 
-      <div className="ws-field">
-        <label className="ws-label" htmlFor={`${uid}-profile`}>
-          Window length and constraints
-        </label>
-        <select
-          id={`${uid}-profile`}
-          className="ws-input cmp-select"
-          value={profileId}
-          onChange={(e) => {
-            const id = e.target.value;
-            smoothly(() => setProfileId(id));
-          }}
-        >
-          {EXAMPLE_PROFILES.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}, {formatDuration(p.durationMs)} (example profile)
-            </option>
-          ))}
-        </select>
-        <p className="ws-summary">
-          <SourceTag source="assumption" /> Example profile with arbitrary starting values, not a mission requirement.
-        </p>
-      </div>
-
       {warn && (
         <p className="ws-note" data-tone="warn" role="status">
           {warn}
@@ -304,8 +305,9 @@ export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, 
             <AbTable ra={view.ra} rb={view.rb} />
           </section>
 
+          {view.rows.length > 0 && (
           <section className="cmp-sec" aria-label="Constraints">
-            <h3 className="ws-h">Constraints, judged at the cautious end</h3>
+            <h3 className="ws-h">Your limits, judged at the cautious end</h3>
             <div className="cmp-cons">
               {view.rows.map((r) => (
                 <div key={r.key} className="cmp-con">
@@ -326,6 +328,7 @@ export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, 
               ))}
             </div>
           </section>
+          )}
         </>
       )}
     </div>

@@ -72,3 +72,6 @@ agent-transcripts/
 
 # ---- Logs ----
 *.log
+
+# ---- Local UI prototype ----
+/temp/

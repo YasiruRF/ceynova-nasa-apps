@@ -152,7 +152,12 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               result={result}
               detail={detail}
               onDetail={setDetail}
-              limits={planner.plan}
+              limits={route === 'plan' || !screen ? planner.plan : undefined}
+              flight={{
+                touchdownMs: dateWindow.windowStartMs,
+                transitDays: planner.plan.transitDays,
+                surfaceDays: Math.max(1, Math.round(dateWindow.windowDurationMs / 86_400_000)),
+              }}
               landerClass={landerClass}
               onLanderClass={onLanderClass}
               onJump={(t) => clock.setTime(t)}
@@ -238,6 +243,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               startMs={planner.compareLoad?.aStartMs ?? windowStartMs}
               durationMs={dateWindow.windowDurationMs}
               initialShift={planner.compareLoad?.shiftDays}
+              limits={route === 'plan' || !screen ? planner.plan : undefined}
               mock={false}
             />
           );

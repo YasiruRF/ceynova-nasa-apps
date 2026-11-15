@@ -367,7 +367,6 @@ export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, cl
                     </table>
                   </div>
                 )}
-                <p className="mp-q__why">Load window moves the clock to touchdown, sets it as scenario B in Compare (A is your earliest date), and updates the Moon. Optimistic darkness is read from the full window once it is computed. The year strip checks Sun above terrain horizon and darkness; line of sight to Earth is checked for the top windows.</p>
               </>
             )}
           </section>

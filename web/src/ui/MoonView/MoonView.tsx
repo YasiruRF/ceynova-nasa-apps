@@ -672,7 +672,7 @@ export function MoonView({
           <p className="mv-hint">Drag to orbit · Scroll or pinch to zoom · Select a pin · Space plays or pauses · H hides the interface</p>
         )}
 
-        {entered && !systemScale && chrome && hoverRegion && (
+        {entered && !systemScale && chrome && hoverRegion && !workspace?.screen && !workspace?.planPage && (
           <aside
             className="mv-region-pop"
             role="status"
