@@ -20,13 +20,22 @@ export interface PathsToggleProps {
   onChange: (on: boolean) => void;
   /** Anything that can move the panels; the box re-checks which side is free when it changes. */
   watch: unknown;
+  /** Optional user-pin placement controls (hidden in System scale). */
+  pinning?: {
+    active: boolean;
+    count: number;
+    max: number;
+    notice: string | null;
+    onToggle: () => void;
+    onClear?: () => void;
+  };
 }
 
 /**
  * The "Show paths" box. It sits on whichever side has more free space and glides across when panels open, close or
  * move, so it never covers a panel.
  */
-export function PathsToggle({ checked, onChange, watch }: PathsToggleProps) {
+export function PathsToggle({ checked, onChange, watch, pinning }: PathsToggleProps) {
   const [side, setSide] = useState<Side>('right');
   const [narrow, setNarrow] = useState(false);
   const timer = useRef(0);
@@ -73,6 +82,28 @@ export function PathsToggle({ checked, onChange, watch }: PathsToggleProps) {
           <li><i data-b="earth" /> Earth</li>
           <li><i data-b="moon" /> Moon orbit (schematic)</li>
         </ul>
+      )}
+      {pinning && (
+        <div className="mv-paths__pins">
+          <button
+            type="button"
+            className="mv-paths__pinbtn"
+            aria-pressed={pinning.active}
+            onClick={pinning.onToggle}
+            title="Toggle pin placement (or Shift+click on the Moon)"
+          >
+            {pinning.active ? 'Done pinning' : `Drop pin (${pinning.count}/${pinning.max})`}
+          </button>
+          {pinning.count > 0 && pinning.onClear && (
+            <button type="button" className="mv-paths__clear" onClick={pinning.onClear}>
+              Clear
+            </button>
+          )}
+          {pinning.notice && <p className="mv-paths__notice" role="status">{pinning.notice}</p>}
+          {pinning.active && !pinning.notice && (
+            <p className="mv-paths__hint">Click anywhere on the Moon</p>
+          )}
+        </div>
       )}
     </div>
   );

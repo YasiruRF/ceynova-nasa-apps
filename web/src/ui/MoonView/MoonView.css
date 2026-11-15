@@ -24,6 +24,9 @@
 .mv-canvas:active {
   cursor: grabbing;
 }
+.mv[data-pin-mode='true'] .mv-canvas {
+  cursor: crosshair;
+}
 .mv[data-ready='true'] .mv-canvas {
   opacity: 1;
 }
@@ -97,6 +100,15 @@
 /* Tier by ring style as well as text, never by colour alone. */
 .mv-pin[data-tier='geometric'] .mv-pin__ring {
   border-style: dashed;
+}
+.mv-pin[data-user-pin='true'] .mv-pin__ring {
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+.mv-pin[data-user-pin='true']:hover .mv-pin__ring,
+.mv-pin[data-user-pin='true']:focus-visible .mv-pin__ring,
+.mv-pin[data-user-pin='true'][data-selected='true'] .mv-pin__ring {
+  transform: rotate(45deg) scale(1.45);
 }
 .mv-pin__ring::after {
   content: '';

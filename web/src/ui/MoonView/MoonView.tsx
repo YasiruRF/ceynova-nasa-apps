@@ -64,6 +64,12 @@ export interface MoonViewProps {
   outcomes?: Record<string, Outcome> | null;
   /** Workspace panels (sites, metrics, clearance, compare, method) opened from the header. */
   workspace?: WorkspaceBinding;
+  /** User-placed pin ids (up to maxUserPins) and handlers to add/remove them. */
+  userPinIds?: ReadonlySet<string>;
+  maxUserPins?: number;
+  onAddUserPin?: (coords: { latDeg: number; lonDegEast: number }) => boolean;
+  onRemoveUserPin?: (id: string) => void;
+  onClearUserPins?: () => void;
   /** Extra interface drawn over the scene (time controls and later panels). */
   children?: ReactNode;
 }
@@ -105,6 +111,11 @@ export function MoonView({
   onSystemScale,
   workspace,
   outcomes,
+  userPinIds,
+  maxUserPins = 5,
+  onAddUserPin,
+  onRemoveUserPin,
+  onClearUserPins,
   children,
 }: MoonViewProps) {
   const rootRef = useRef<HTMLElement>(null);
@@ -140,6 +151,9 @@ export function MoonView({
   const showRegionsRef = useRef(false);
   showRegionsRef.current = entered && !systemScale && chrome;
   const [descending, setDescending] = useState(false);
+  const [pinMode, setPinMode] = useState(false);
+  const [pinNotice, setPinNotice] = useState<string | null>(null);
+  const downPtRef = useRef<{ x: number; y: number } | null>(null);
   const prevActiveRef = useRef(active);
 
   const onSelectRef = useRef(onSelect);
@@ -382,6 +396,9 @@ export function MoonView({
                 </Chip>
               )}
               <Chip onClick={() => sceneRef.current?.flyTo(panelSite.latDeg, panelSite.lonDegEast)}>Centre on site</Chip>
+              {userPinIds?.has(panelSite.id) && onRemoveUserPin && (
+                <Chip onClick={() => onRemoveUserPin(panelSite.id)}>Remove pin</Chip>
+              )}
               <Chip
                 onClick={() => {
                   onSelect(null);
@@ -418,6 +435,7 @@ export function MoonView({
       data-system={systemScale}
       data-chrome={chrome && !descending}
       data-entered={entered}
+      data-pin-mode={pinMode && !systemScale}
       aria-hidden={!active}
       style={active ? undefined : { visibility: 'hidden', pointerEvents: 'none' }}
     >
@@ -444,10 +462,27 @@ export function MoonView({
           });
         }}
         onPointerLeave={() => {
+          downPtRef.current = null;
           if (hoverRegion) setHoverRegion(null);
         }}
-        onPointerDown={() => {
+        onPointerDown={(e) => {
+          downPtRef.current = { x: e.clientX, y: e.clientY };
           if (hoverRegion) setHoverRegion(null);
+        }}
+        onPointerUp={(e) => {
+          const down = downPtRef.current;
+          downPtRef.current = null;
+          if (!down || !entered || systemScale || !onAddUserPin) return;
+          if (!pinMode && !e.shiftKey) return;
+          if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+          const hit = sceneRef.current?.raycastAt(e.clientX, e.clientY);
+          if (!hit) return;
+          const ok = onAddUserPin(hit);
+          if (ok) {
+            setPinNotice(null);
+          } else {
+            setPinNotice(`Maximum ${maxUserPins} pins — remove one to add another.`);
+          }
         }}
       />
       <canvas ref={regionsCanvas} className="mv-regions" aria-hidden="true" />
@@ -477,6 +512,7 @@ export function MoonView({
             className="mv-pin"
             tabIndex={entered ? 0 : -1}
             data-tier={s.tier === 'geometric' ? 'geometric' : 'terrain'}
+            data-user-pin={userPinIds?.has(s.id) ? 'true' : undefined}
             data-selected={s.id === selectedId}
             data-outcome={outcomes?.[s.id]}
             data-hidden="true"
@@ -614,7 +650,33 @@ export function MoonView({
           <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
 
-        {entered && <PathsToggle checked={showPaths} onChange={setShowPaths} watch={`${workspace?.planPage}${[...(workspace?.open ?? [])].join()}${Boolean(selected)}`} />}
+        {entered && (
+          <PathsToggle
+            checked={showPaths}
+            onChange={setShowPaths}
+            watch={`${workspace?.planPage}${[...(workspace?.open ?? [])].join()}${Boolean(selected)}${userPinIds?.size ?? 0}${pinMode}`}
+            pinning={
+              onAddUserPin && !systemScale
+                ? {
+                    active: pinMode,
+                    count: userPinIds?.size ?? 0,
+                    max: maxUserPins,
+                    notice: pinNotice,
+                    onToggle: () => {
+                      setPinMode((v) => !v);
+                      setPinNotice(null);
+                    },
+                    onClear: onClearUserPins
+                      ? () => {
+                          onClearUserPins();
+                          setPinNotice(null);
+                        }
+                      : undefined,
+                  }
+                : undefined
+            }
+          />
+        )}
 
         {entered && children}
       </div>

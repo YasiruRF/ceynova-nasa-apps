@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MARGIN_DEG } from './core/config';
 import { createClock } from './core/clock';
 import type { HorizonProfile, Site } from './core/types';
@@ -6,7 +6,7 @@ import { createYearLoader, httpFetchYear } from './data/ephemerisYears';
 import { fetchHorizon } from './data/horizon';
 import { fetchSites } from './data/sites';
 import { profileOutcomes } from './ui/SitePicker/outcomes';
-import { CUSTOM_ID, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
+import { CUSTOM_ID, MAX_USER_PINS, buildCustomSite, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
 import { useWorkspace } from './ui/Workspace/useWorkspace';
 import { smoothly } from './ui/smooth';
 import './ui/smooth.css';
@@ -58,6 +58,9 @@ export function App() {
     status: 'idle',
     result: null,
   });
+  const [userPins, setUserPins] = useState<Site[]>([]);
+  const userPinSeq = useRef(1);
+  const userPinProfiles = useRef(new Map<string, HorizonProfile | null>());
   const [ephemerisReady, setEphemerisReady] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(LINK.a && !LINK_CUSTOM ? LINK.a.siteId : null);
@@ -84,7 +87,11 @@ export function App() {
   const scienceVersion = science.version();
   const sites = useMemo(() => {
     if (!catalogue) return null;
-    const all = customState.result ? [...catalogue, customState.result.site] : catalogue;
+    const all = [
+      ...catalogue,
+      ...(customState.result ? [customState.result.site] : []),
+      ...userPins,
+    ];
     science.setSites(all);
     // The tier badge is the tier actually computed: a terrain site with no usable horizon file says geometric.
     return all.map((s) => {
@@ -92,7 +99,7 @@ export function App() {
       return h && tierOf(h) !== s.tier ? { ...s, tier: tierOf(h) } : s;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scienceVersion changes when a horizon arrives
-  }, [catalogue, customState.result, science, scienceVersion]);
+  }, [catalogue, customState.result, userPins, science, scienceVersion]);
   const selected = sites?.find((s) => s.id === selectedId) ?? null;
   const activeSite = selected ?? sites?.[0] ?? null;
   // Real intervals and metrics for the selected site over the clock window; null while the worker computes.
@@ -105,6 +112,11 @@ export function App() {
     if (activeSite.id === CUSTOM_ID) {
       // A custom terrain point already carries the profile the backend computed; geometric has none.
       setHorizon(customState.result?.profile ?? null);
+      setHorizonLoading(false);
+      return;
+    }
+    if (userPinProfiles.current.has(activeSite.id)) {
+      setHorizon(userPinProfiles.current.get(activeSite.id) ?? null);
       setHorizonLoading(false);
       return;
     }
@@ -257,6 +269,47 @@ export function App() {
       smoothly(() => setSelectedId(CUSTOM_ID));
     });
   }, [science]);
+  const userPinIds = useMemo(() => new Set(userPins.map((p) => p.id)), [userPins]);
+  const onAddUserPin = useCallback(
+    (coords: { latDeg: number; lonDegEast: number }): boolean => {
+      if (userPins.length >= MAX_USER_PINS) return false;
+      const num = userPinSeq.current++;
+      const id = `user-pin-${num}`;
+      const name = `Pin ${num} (${coords.latDeg.toFixed(2)}°, ${coords.lonDegEast.toFixed(2)}°)`;
+      const immediate = buildCustomSite(coords, 'geometric', id, name);
+      userPinProfiles.current.set(id, null);
+      science.setSites([immediate]);
+      science.setProfile(id, null);
+      setUserPins((prev) => [...prev, immediate]);
+      smoothly(() => setSelectedId(id));
+      void resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL, { id, name }).then((res) => {
+        if (!userPinProfiles.current.has(id)) return; // removed before backend responded
+        userPinProfiles.current.set(id, res.profile ?? null);
+        science.setSites([res.site]);
+        science.setProfile(id, res.profile ?? null);
+        setUserPins((prev) => prev.map((p) => (p.id === id ? res.site : p)));
+      });
+      return true;
+    },
+    [science, userPins.length],
+  );
+  const onRemoveUserPin = useCallback(
+    (id: string) => {
+      userPinProfiles.current.delete(id);
+      science.setProfile(id, null);
+      setUserPins((prev) => prev.filter((p) => p.id !== id));
+      smoothly(() => setSelectedId((cur) => (cur === id ? null : cur)));
+    },
+    [science],
+  );
+  const onClearUserPins = useCallback(() => {
+    for (const p of userPins) {
+      userPinProfiles.current.delete(p.id);
+      science.setProfile(p.id, null);
+    }
+    setUserPins([]);
+    smoothly(() => setSelectedId((cur) => (cur && userPinIds.has(cur) ? null : cur)));
+  }, [science, userPins, userPinIds]);
   useEffect(() => {
     if (LINK_CUSTOM) onCustom(LINK_CUSTOM);
   }, [onCustom]);
@@ -339,6 +392,11 @@ export function App() {
         systemScale={systemScale}
         onSystemScale={(on) => smoothly(() => setSystemScale(on))}
         outcomes={plannerOutcomes ?? outcomes}
+        userPinIds={userPinIds}
+        maxUserPins={MAX_USER_PINS}
+        onAddUserPin={onAddUserPin}
+        onRemoveUserPin={onRemoveUserPin}
+        onClearUserPins={onClearUserPins}
       >
         <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
         <TimeControls clock={clock} eventsAreMock={false} bar={Boolean(selected)} onGoTo={goTo} />
