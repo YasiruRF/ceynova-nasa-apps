@@ -4,7 +4,7 @@ import './FeatureTour.css';
 
 export const TOUR_STORAGE_KEY = 'ceynova.tour.done';
 
-interface TourStep {
+export interface TourStep {
   selector: string;
   title: string;
   body: string;
@@ -53,12 +53,13 @@ interface Rect {
 export interface FeatureTourProps {
   open: boolean;
   onClose: () => void;
+  steps?: readonly TourStep[];
 }
 
 /**
  * Step-by-step spotlight guide that highlights each workspace control in plain words.
  */
-export function FeatureTour({ open, onClose }: FeatureTourProps) {
+export function FeatureTour({ open, onClose, steps = TOUR_STEPS }: FeatureTourProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
 
@@ -66,7 +67,7 @@ export function FeatureTour({ open, onClose }: FeatureTourProps) {
     if (open) setStepIndex(0);
   }, [open]);
 
-  const step = TOUR_STEPS[stepIndex];
+  const step = steps[stepIndex];
 
   useLayoutEffect(() => {
     if (!open || !step) return;
@@ -103,7 +104,7 @@ export function FeatureTour({ open, onClose }: FeatureTourProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight') {
-        if (stepIndex >= TOUR_STEPS.length - 1) onClose();
+        if (stepIndex >= steps.length - 1) onClose();
         else setStepIndex((i) => i + 1);
       } else if (e.key === 'ArrowLeft' && stepIndex > 0) {
         setStepIndex((i) => i - 1);
@@ -111,11 +112,11 @@ export function FeatureTour({ open, onClose }: FeatureTourProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, stepIndex, onClose]);
+  }, [open, stepIndex, steps.length, onClose]);
 
   if (!open || !step) return null;
 
-  const isLast = stepIndex === TOUR_STEPS.length - 1;
+  const isLast = stepIndex === steps.length - 1;
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const cardW = Math.min(340, vw - 24);
@@ -132,7 +133,7 @@ export function FeatureTour({ open, onClose }: FeatureTourProps) {
   }
 
   return createPortal(
-    <div className="ft-backdrop" role="dialog" aria-modal="true" aria-label={`Guide step ${stepIndex + 1} of ${TOUR_STEPS.length}: ${step.title}`}>
+    <div className="ft-backdrop" role="dialog" aria-modal="true" aria-label={`Guide step ${stepIndex + 1} of ${steps.length}: ${step.title}`}>
       {rect && (
         <div
           className="ft-spotlight"
@@ -143,7 +144,7 @@ export function FeatureTour({ open, onClose }: FeatureTourProps) {
       <div className="ft-card" style={cardStyle}>
         <div className="ft-card__head">
           <span className="ft-card__step">
-            Step {stepIndex + 1} / {TOUR_STEPS.length}
+            Step {stepIndex + 1} / {steps.length}
           </span>
           <button type="button" className="ft-card__skip" onClick={onClose} aria-label="Close guide">
             Skip ×

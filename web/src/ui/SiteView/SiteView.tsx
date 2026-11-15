@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { MARGIN_DEG } from '../../core/config';
 import { availableSample } from '../../data/ephemerisYears';
@@ -11,6 +11,7 @@ import { frameInputsFromSample } from '../../gl/scenes/moon';
 import { SiteScene, placeCompassLabels, projectSky } from '../../gl/scenes/site';
 import { Chip, SourceTag } from '../components';
 import { ShellNav } from '../ShellNav/ShellNav';
+import { FeatureTour, type TourStep } from '../Tour/FeatureTour';
 import '../ShellNav/ShellNav.css';
 import { PathsBar } from '../MoonView/PathsToggle';
 import { PlayExtrasContext } from '../TimeControls/TimeControls';
@@ -44,6 +45,39 @@ export interface SiteViewProps {
 type Tracks = { key: string; sun: SkyPoint[]; earth: SkyPoint[] };
 
 const COMPASS_KEYS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+const SITE_TOUR_STORAGE_KEY = 'ceynova.siteTour.done';
+const SITE_TOUR_STEPS: readonly TourStep[] = [
+  {
+    selector: '.sv-canvas',
+    title: 'First-Person Sky & Horizon',
+    body: 'Drag to look around 360° from the landing site. Hills and crater rims block sunlight and Earth exactly as measured by lunar elevation data.',
+  },
+  {
+    selector: '.mv-header__group[aria-label="3D scales"]',
+    title: 'Return to Moon',
+    body: 'Click "← Return to Moon" anytime to leave this landing site and return to the global 3D Moon view.',
+  },
+  {
+    selector: '.sv-side-compass',
+    title: 'Movable Compass',
+    body: 'Drag this compass anywhere on screen to keep it out of your way, or click it to inspect the Sky Path panel.',
+  },
+  {
+    selector: '.mv-header__group[aria-label="Sky view controls"]',
+    title: 'Sky Controls & Data',
+    body: 'Face the Sun or Earth in one click, exaggerate disc sizes (6×), open the Timeline, or use Data to inspect any panel.',
+  },
+  {
+    selector: '.mv-meta',
+    title: 'Live Sun & Earth Readout',
+    body: 'Shows the current UTC time and the exact azimuth and elevation of the Sun and Earth above the local horizon.',
+  },
+  {
+    selector: '.tc',
+    title: 'Time & Window Controls',
+    body: 'Play, pause, or scrub across lunar days to watch the Sun and Earth move across the horizon.',
+  },
+];
 
 export function SiteView({
   clock,
@@ -87,6 +121,76 @@ export function SiteView({
   const [sunPath, setSunPath] = useState(false);
   const [earthPath, setEarthPath] = useState(false);
   showRef.current = { sun: sunPath, earth: earthPath };
+
+  const [tourOpen, setTourOpen] = useState(() => {
+    try {
+      return !localStorage.getItem(SITE_TOUR_STORAGE_KEY);
+    } catch {
+      return false;
+    }
+  });
+  const closeTour = () => {
+    setTourOpen(false);
+    try {
+      localStorage.setItem(SITE_TOUR_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage access errors in restricted contexts.
+    }
+  };
+
+  const [compassPos, setCompassPos] = useState<{ x: number; y: number } | null>(null);
+  const [compassDragging, setCompassDragging] = useState(false);
+  const compassDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    width: number;
+    height: number;
+    moved: boolean;
+  } | null>(null);
+  const compassSuppressClick = useRef(false);
+
+  const onCompassPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    compassDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: rect.left,
+      originY: rect.top,
+      width: rect.width,
+      height: rect.height,
+      moved: false,
+    };
+    setCompassDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onCompassPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    const drag = compassDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    const x = Math.max(8, Math.min(window.innerWidth - drag.width - 8, drag.originX + dx));
+    const y = Math.max(8, Math.min(window.innerHeight - drag.height - 8, drag.originY + dy));
+    setCompassPos({ x, y });
+  };
+
+  const onCompassPointerUp = (e: ReactPointerEvent<HTMLElement>) => {
+    const drag = compassDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    compassSuppressClick.current = drag.moved;
+    compassDragRef.current = null;
+    setCompassDragging(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
 
   // Every value on screen can be called up: it opens the panel that holds its full data, in a drawer beside the sky.
   const call = (id: string, label: string) =>
@@ -346,7 +450,7 @@ export function SiteView({
           </button>
           <div className="mv-header__group" role="group" aria-label="3D scales">
             <button type="button" className="mv-nav" onClick={onBackToMoon}>
-              Moon
+              ← Return to Moon
             </button>
             <button type="button" className="mv-nav" disabled title="Not available in the site view">
               System
@@ -382,7 +486,7 @@ export function SiteView({
             <button type="button" className="mv-nav" onClick={() => sceneRef.current?.resetView()}>
               Reset view
             </button>
-            {workspace && <ShellNav workspace={workspace} showTimeline={false} menuOnly label="Data" />}
+            {workspace && <ShellNav workspace={workspace} showTimeline={false} onTour={() => setTourOpen(true)} menuOnly label="Data" />}
           </div>
         </nav>
 
@@ -402,7 +506,31 @@ export function SiteView({
           </div>
         </aside>
 
-        <aside className="sv-side-compass" aria-label="Compass and lunar pole direction" {...call('skypath', 'Compass and sky paths')}>
+        {(() => {
+          const skyBind = call('skypath', 'Compass and sky paths');
+          return (
+            <aside
+              className="sv-side-compass"
+              aria-label="Compass and lunar pole direction"
+              data-dragging={compassDragging}
+              style={compassPos ? { left: compassPos.x, top: compassPos.y, right: 'auto', transform: 'none' } : undefined}
+              onPointerDown={onCompassPointerDown}
+              onPointerMove={onCompassPointerMove}
+              onPointerUp={onCompassPointerUp}
+              onPointerCancel={onCompassPointerUp}
+              {...skyBind}
+              onClick={
+                'onClick' in skyBind && skyBind.onClick
+                  ? () => {
+                      if (compassSuppressClick.current) {
+                        compassSuppressClick.current = false;
+                        return;
+                      }
+                      skyBind.onClick();
+                    }
+                  : undefined
+              }
+            >
           <div className="sv-side-compass__dial">
             <span className="sv-side-compass__lubber" aria-hidden="true" />
             <svg
@@ -444,6 +572,8 @@ export function SiteView({
             {site.latDeg < 0 ? 'Facing S Pole' : 'Facing South'}
           </p>
         </aside>
+          );
+        })()}
 
         <dl className="mv-meta">
           <div {...call('date', 'Time and window')}>
@@ -543,6 +673,7 @@ export function SiteView({
         >
           {children}
         </PlayExtrasContext.Provider>
+        <FeatureTour open={tourOpen} onClose={closeTour} steps={SITE_TOUR_STEPS} />
       </div>
     </main>
   );

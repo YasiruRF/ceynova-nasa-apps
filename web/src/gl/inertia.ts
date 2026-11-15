@@ -11,17 +11,28 @@ const STOP_SPEED = 0.01;
 /** A pause this long before release means the user held still: no glide. */
 const HOLD_MS = 90;
 
+export interface InertiaOptions {
+  tauMs?: number;
+  stopSpeed?: number;
+}
+
 export class Inertia {
   private vx = 0;
   private vy = 0;
   private lastMs = 0;
   private raf: number | null = null;
+  private readonly tauMs: number;
+  private readonly stopSpeed: number;
 
   constructor(
     private readonly apply: (dx: number, dy: number) => void,
     private readonly disabled: () => boolean = () =>
       typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
-  ) {}
+    options: InertiaOptions = {},
+  ) {
+    this.tauMs = options.tauMs ?? INERTIA_TAU_MS;
+    this.stopSpeed = options.stopSpeed ?? STOP_SPEED;
+  }
 
   /** Call on every drag move with the pixel delta since the previous move. */
   track(dx: number, dy: number, nowMs: number): void {
@@ -57,7 +68,7 @@ export class Inertia {
   step(dtMs: number): boolean {
     if (!this.active()) return false;
     this.apply(this.vx * dtMs, this.vy * dtMs);
-    const k = Math.exp(-dtMs / INERTIA_TAU_MS);
+    const k = Math.exp(-dtMs / this.tauMs);
     this.vx *= k;
     this.vy *= k;
     if (!this.active()) {
@@ -68,7 +79,7 @@ export class Inertia {
   }
 
   active(): boolean {
-    return Math.hypot(this.vx, this.vy) > STOP_SPEED;
+    return Math.hypot(this.vx, this.vy) > this.stopSpeed;
   }
 
   /** Stop any glide now (new touch, view reset, dispose). */
