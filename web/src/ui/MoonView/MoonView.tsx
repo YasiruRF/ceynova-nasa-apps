@@ -48,7 +48,7 @@ export interface MoonViewProps {
   /** False on the initial landing screen (hides pins, time readout, and panels). */
   entered?: boolean;
   /** Called when the user clicks the landing Enter button. */
-  onEnter?: () => void;
+  onEnter?: (door?: string) => void;
   /** Whether the timeline strip in the bottom dock is expanded. */
   showTimeline?: boolean;
   /** Toggle the timeline strip in the bottom dock. */
@@ -572,14 +572,14 @@ export function MoonView({
                   data-primary={i === 0}
                   tabIndex={entered ? -1 : 0}
                   onClick={() => {
-                    onEnter();
+                    onEnter(panel);
                     workspace?.show(panel);
                   }}
                 >
                   {label}
                 </button>
               ))}
-              <button type="button" className="mv-explore" tabIndex={entered ? -1 : 0} onClick={onEnter}>
+              <button type="button" className="mv-explore" tabIndex={entered ? -1 : 0} onClick={() => onEnter()}>
                 Explore the Moon freely
               </button>
             </div>

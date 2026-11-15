@@ -160,6 +160,16 @@ export function pickSite(s: PlannerState, site: Site, startMs: number, m: Metric
 const RANK = { Confirmed: 0, Possible: 1, Fail: 2 } as const;
 export const better = (x: SitePick, y: SitePick): boolean => (x.reading.outcome !== y.reading.outcome ? RANK[x.reading.outcome] < RANK[y.reading.outcome] : x.score > y.score);
 export const rankSites = (picks: SitePick[]): SitePick[] => [...picks].sort((x, y) => (better(x, y) ? -1 : better(y, x) ? 1 : 0));
+export type SortKey = 'sun' | 'earth' | 'both' | 'darkness';
+const SORT_VALUE: Record<SortKey, (p: SitePick) => number> = {
+  sun: (p) => p.reading.sunPct.cautious,
+  earth: (p) => p.reading.earthPct.cautious,
+  both: (p) => p.reading.bothPct.cautious,
+  darkness: (p) => -p.reading.darknessHrs.cautious,
+};
+/** Meets / may meet / does not meet first, then the one metric the user chose. No composite score. */
+export const sortPicks = (picks: SitePick[], key: SortKey): SitePick[] =>
+  [...picks].sort((x, y) => RANK[x.reading.outcome] - RANK[y.reading.outcome] || SORT_VALUE[key](y) - SORT_VALUE[key](x));
 export const triage = (picks: SitePick[]): Record<Outcome, number> => ({
   Confirmed: picks.filter((p) => p.reading.outcome === 'Confirmed').length,
   Possible: picks.filter((p) => p.reading.outcome === 'Possible').length,

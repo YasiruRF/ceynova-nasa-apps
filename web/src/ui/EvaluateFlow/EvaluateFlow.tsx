@@ -174,6 +174,9 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
 
       {step === 'site' && (
         <>
+          {site?.id === 'shackleton_rim' && (
+            <p className="ef-note">Why this one? A first example: a south-pole rim with 20 m terrain, where the Sun and Earth are not visible at the same times.</p>
+          )}
           {sitePanel}
           <button type="button" className="ef-next" disabled={!site} onClick={() => go('date')}>
             {site ? 'Next: choose a date' : 'Select a site to continue'}

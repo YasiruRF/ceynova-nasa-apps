@@ -66,6 +66,7 @@ export function App() {
   const [windowBusy, setWindowBusy] = useState(false);
   const [windowError, setWindowError] = useState<string | null>(null);
   const WINDOW_START_MS = win.startMs;
+  const EXAMPLE_SITE_ID = 'shackleton_rim';
   const WINDOW_END_MS = win.startMs + win.durationMs;
   const [scale, setScale] = useState<'moon' | 'site'>('moon');
   const [systemScale, setSystemScale] = useState(false);
@@ -382,7 +383,11 @@ export function App() {
         selectedId={selectedId}
         onSelect={selectSite}
         entered={entered}
-        onEnter={() => setEntered(true)}
+        onEnter={(door) => {
+          setEntered(true);
+          // "Check a landing" starts with a prepared example so the first step is never empty.
+          if (door === 'evaluate' && !selectedId && sites?.some((s) => s.id === EXAMPLE_SITE_ID)) selectSite(EXAMPLE_SITE_ID);
+        }}
         showTimeline={showTimeline}
         onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
         timelineTableOpen={timelineTableOpen}
