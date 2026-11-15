@@ -52,7 +52,7 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, onTour, me
     const id = target === 'compare' ? 'compare' : 'evaluate';
     if (!open.has(id)) toggle(id);
   };
-  const more = panels.filter((p) => (menuOnly ? p.id !== 'pagemain' && p.id !== 'advisor' && p.id !== 'summary' : !OWN_TAB.has(p.id)));
+  const more = panels.filter((p) => p.id !== 'date' && (menuOnly ? p.id !== 'pagemain' && p.id !== 'advisor' && p.id !== 'summary' : !OWN_TAB.has(p.id)));
   const tab = (label: string, current: boolean, onClick: () => void) => (
     <button type="button" className="mv-nav sn-tab" aria-current={current ? 'page' : undefined} onClick={onClick}>
       {label}

@@ -1,0 +1,101 @@
+/* Pin comparison window: slides in from the right over the Moon; the other windows are pushed off to the left. */
+.pc-win {
+  position: fixed;
+  z-index: 60;
+  top: 68px;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(10, 10, 12, 0.96);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  pointer-events: auto;
+  translate: 0 0;
+  opacity: 1;
+  transition: translate 0.34s cubic-bezier(0.22, 0.8, 0.2, 1), opacity 0.34s ease;
+  animation: pc-in 0.34s cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+.pc-win[data-open='false'] { translate: 110vw 0; opacity: 0; pointer-events: none; }
+@keyframes pc-in { from { translate: 110vw 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+
+/* While the comparison is open the other windows glide away to the left. */
+:root[data-pin-compare='true'] .cn-panel-layer,
+:root[data-pin-compare='true'] .cn-sheet,
+:root[data-pin-compare='true'] .jr,
+:root[data-pin-compare='true'] .pc-tray {
+  translate: -115vw 0;
+  pointer-events: none;
+}
+.cn-panel-layer, .cn-sheet, .jr, .pc-tray { transition: translate 0.34s cubic-bezier(0.22, 0.8, 0.2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-win, .cn-panel-layer, .cn-sheet, .jr, .pc-tray { transition: none; animation: none; }
+}
+
+.pc-head { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.pc-title { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.pc-count { margin-left: 6px; padding: 1px 7px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.72rem; opacity: 0.8; }
+.pc-tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; flex-wrap: wrap; }
+.pc-tab { min-height: 36px; padding: 0 14px; background: transparent; border: 0; color: var(--text-secondary); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.pc-tab[aria-selected='true'] { background: rgba(255, 255, 255, 0.1); color: var(--text-primary, #fff); }
+.pc-close { margin-left: auto; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.pc-close:hover { background: rgba(255, 255, 255, 0.08); }
+
+.pc-body { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.pc-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(280px, 1fr); gap: 12px; align-items: start; }
+.pc-col { min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: rgba(255, 255, 255, 0.02); }
+.pc-col__head { display: flex; align-items: center; gap: 8px; }
+.pc-col__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-col__x { width: 28px; height: 28px; border: 0; background: transparent; color: inherit; font-size: 1.1rem; cursor: pointer; opacity: 0.7; }
+.pc-col__x:hover { opacity: 1; }
+.pc-swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.pc-swatch[data-i='0'], .pc-bar i[data-i='0'] { background: #7dd3fc; }
+.pc-swatch[data-i='1'], .pc-bar i[data-i='1'] { background: #f0abfc; }
+.pc-swatch[data-i='2'], .pc-bar i[data-i='2'] { background: #fcd34d; }
+.pc-swatch[data-i='3'], .pc-bar i[data-i='3'] { background: #86efac; }
+
+.pc-table-wrap { overflow-x: auto; }
+.pc-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.pc-table th, .pc-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.pc-table thead th { font-weight: 600; white-space: nowrap; }
+.pc-table tbody th { font-weight: 400; color: var(--text-secondary); min-width: 190px; }
+.pc-table td[data-best='true'] .pc-val { font-weight: 600; }
+.pc-bar { display: block; height: 7px; margin-top: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 4px; overflow: hidden; }
+.pc-bar i { display: block; height: 100%; border-radius: 4px; transition: width 0.3s ease; }
+.pc-best { margin-left: 8px; font-style: normal; font-size: 0.7rem; opacity: 0.85; color: #4ade80; }
+.pc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* The tray of picked pins on the Moon view. */
+.pc-tray {
+  position: fixed;
+  z-index: 25;
+  top: 68px;
+  left: 50%;
+  margin-left: -230px;
+  width: 460px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  background: rgba(10, 10, 12, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  pointer-events: auto;
+}
+.pc-tray__label { font-size: 0.72rem; opacity: 0.75; margin-right: 2px; }
+.pc-tray__chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 9px; border: 1px solid var(--border); border-radius: 14px; font-size: 0.75rem; }
+.pc-tray__chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 0.95rem; line-height: 1; padding: 0 4px; opacity: 0.7; }
+.pc-tray__chip button:hover { opacity: 1; }
+.pc-tray__go { margin-left: auto; min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 4px; background: rgba(255, 255, 255, 0.12); color: inherit; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.pc-tray__go:disabled { opacity: 0.45; cursor: not-allowed; }
+.pc-tray__clear { border: 0; background: transparent; color: inherit; font-size: 0.75rem; text-decoration: underline; cursor: pointer; opacity: 0.75; }
+.pc-tray__hint { flex-basis: 100%; margin: 0; font-size: 0.7rem; opacity: 0.65; }
+.mv-pin[data-compare='true'] .mv-pin__ring { box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.8); }
