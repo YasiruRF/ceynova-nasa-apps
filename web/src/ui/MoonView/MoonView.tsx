@@ -435,7 +435,12 @@ export function MoonView({
         {entered && (
           <nav className="mv-header" aria-label="Systems and panels">
             <span className="mv-header__brand">
-              <span className="mv-header__dot" aria-hidden="true" />
+              <img
+                className="mv-header__logo"
+                src={`${import.meta.env.BASE_URL}brand/ceynova-emblem-transparent.svg`}
+                alt=""
+                aria-hidden="true"
+              />
               <span className="mv-header__name">CeyNova</span>
             </span>
             <div className="mv-header__group" role="group" aria-label="3D scales">
