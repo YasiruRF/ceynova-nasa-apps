@@ -135,7 +135,7 @@ export function ClearanceChart({ clock, data, mock }: ClearanceChartProps) {
           <DataTable
             caption={`Clearance in degrees, one row per day${mock ? ' (mock data)' : ''}`}
             columns={['Start of day (UTC)', 'Sun', 'Earth']}
-            rows={tableRows(data).map((r) => [formatUtc(r.tMs), `${r.sunDeg.toFixed(2)}°`, `${r.earthDeg.toFixed(2)}°`])}
+            rows={tableRows(data).map((r) => [formatUtc(r.tMs), Number.isFinite(r.sunDeg) ? `${r.sunDeg.toFixed(2)}°` : 'Data unavailable', Number.isFinite(r.earthDeg) ? `${r.earthDeg.toFixed(2)}°` : 'Data unavailable'])}
           />
         </>
       )}

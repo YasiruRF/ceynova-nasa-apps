@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { elapsedMs, toElapsed } from '../../core/scenario';
-import { CHART_H, ROWS, ROW_LABEL, ROW_SHORT, TimelineRenderer, type Ctx, type Palette, type TimelineData } from '../Timeline/timelineLayout';
+import { CHART_H, ROWS, ROW_LABEL, ROW_SHORT, TimelineRenderer, scenarioGaps, summaryLine, type Ctx, type Palette, type TimelineData } from '../Timeline/timelineLayout';
 import { useClockFrame } from '../useClock';
 import type { ScenarioResult } from '../../data/science';
 import '../Timeline/Timeline.css';
@@ -24,6 +24,9 @@ export function elapsedData(r: ScenarioResult): TimelineData {
     startMs: 0,
     endMs: r.scenario.durationMs,
     rows: { sun: toElapsed(r.sun, r.scenario), earth: toElapsed(r.earth, r.scenario), both: toElapsed(r.both, r.scenario) },
+    gaps: Object.fromEntries(Object.entries(scenarioGaps(r)).map(([key, list]) => [key,
+      list.map((g) => ({ ...g, startMs: g.startMs - r.scenario.startMs, endMs: g.endMs - r.scenario.startMs })),
+    ])),
     events: [],
   };
 }
@@ -95,7 +98,7 @@ export function ElapsedStrip({ clock, label, result, cursorStartMs }: ElapsedStr
             </span>
           ))}
         </div>
-        <div className="tl-stack" ref={stackEl} style={{ cursor: 'default' }}>
+        <div className="tl-stack" ref={stackEl} style={{ cursor: 'default' }} role="img" aria-label={result ? summaryLine(elapsedData(result)) : 'Calculating scenario'}>
           <canvas ref={chartEl} className="tl-canvas" />
           <canvas ref={cursorEl} className="tl-canvas" />
         </div>

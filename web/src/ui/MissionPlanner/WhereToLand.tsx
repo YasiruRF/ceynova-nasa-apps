@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GEOMETRIC_WARNING, WEIGHTS, durationMs, formatDate, regionOf, type Outcome, type PlannerState, type SitePick } from '../../core/planner';
-import type { Site } from '../../core/types';
+import type { LanderClass, Site } from '../../core/types';
 import { useScience } from '../../data/scienceClient';
 import { SourceTag } from '../components';
 import { TIER_LABEL } from '../MoonView/labels';
@@ -11,6 +11,7 @@ import '../workspace.css';
 import './WhereToLand.css';
 
 export interface WhereToLandProps {
+  landerClass?: LanderClass;
   plan: PlannerState;
   sites: Site[];
   /** Makes the site the planner's target (and the app's selected site). */
@@ -52,9 +53,9 @@ export function whyLines(plan: PlannerState, p: SitePick): string[] {
  * Right-hand panel: where to land, from the planner's limits. The top match is drawn in full (rings, timelines,
  * why); every other site is one tap away. The Moon's pins carry the same Confirmed, Possible or Fail rings.
  */
-export function WhereToLand({ plan, sites, onTarget, onShow, onOutcomes, onEdit }: WhereToLandProps) {
+export function WhereToLand({ landerClass = 'medium', plan, sites, onTarget, onShow, onOutcomes, onEdit }: WhereToLandProps) {
   const science = useScience();
-  const picks = usePicks(plan, sites);
+  const picks = usePicks(plan, sites, landerClass);
   const [focus, setFocus] = useState<string | null>(null);
   const { ranked } = picks;
   const key = JSON.stringify(ranked.map((p) => [p.site.id, p.reading.outcome]));
@@ -66,7 +67,7 @@ export function WhereToLand({ plan, sites, onTarget, onShow, onOutcomes, onEdit 
 
   const top = ranked.find((p) => p.site.id === focus) ?? ranked.find((p) => p.site.id === plan.siteId) ?? ranked[0] ?? null;
   const dur = durationMs(plan);
-  const detail = top ? science.scenario({ siteId: top.site.id, landerClass: 'medium', startMs: top.startMs, durationMs: dur }) : null;
+  const detail = top ? science.scenario({ siteId: top.site.id, landerClass, startMs: top.startMs, durationMs: dur }) : null;
   const [ws, we, wb] = WEIGHTS[plan.priority];
   const tier = detail?.tier ?? top?.site.tier;
 
@@ -99,6 +100,9 @@ export function WhereToLand({ plan, sites, onTarget, onShow, onOutcomes, onEdit 
           <span className="ar-progress" aria-hidden="true"><span style={{ width: `${(picks.done / picks.total) * 100}%` }} /></span>
         </p>
       )}
+      {picks.failures.length > 0 && <button type="button" className="ws-btn" onClick={() => {
+        for (const scenario of picks.failures) science.retry(scenario);
+      }}>Retry failed calculations</button>}
       {picks.notes.map((n) => <p key={n} className="ar-warn" role="status">{n}</p>)}
       {ranked.length > 0 && picks.counts.Confirmed === 0 && <p className="ar-warn" role="status">No site is Confirmed against these limits. The closest are listed first.</p>}
 

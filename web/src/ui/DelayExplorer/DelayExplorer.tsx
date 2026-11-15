@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
-import type { Site } from '../../core/types';
+import type { LanderClass, Scenario, Site } from '../../core/types';
 import { delayExplorer } from '../../core/scoring';
+import { requestFailure } from '../../data/science';
+import { ScienceRetry } from '../ScienceRetry';
 import { useScience } from '../../data/scienceClient';
 import { SourceTag } from '../components';
 import { DataTable } from '../DataTable';
@@ -25,6 +27,7 @@ function readPalette(el: HTMLElement): DelayPalette {
 }
 
 export interface DelayExplorerProps {
+  landerClass?: LanderClass;
   site: Site;
   /** Scenario A's start; day 0 of the strip. */
   startMs: number;
@@ -39,7 +42,7 @@ export interface DelayExplorerProps {
  * horizon share and the longest darkness. The intervals are computed once; each date is an overlap query.
  * Dragging, or the arrow keys, sets scenario B's start. The year of Sun intervals is computed once in the worker.
  */
-export function DelayExplorer({ site, startMs, durationMs, shiftDays, onShift }: DelayExplorerProps) {
+export function DelayExplorer({ landerClass = 'medium', site, startMs, durationMs, shiftDays, onShift }: DelayExplorerProps) {
   const stackEl = useRef<HTMLDivElement>(null);
   const chartEl = useRef<HTMLCanvasElement>(null);
   const cursorEl = useRef<HTMLCanvasElement>(null);
@@ -48,10 +51,9 @@ export function DelayExplorer({ site, startMs, durationMs, shiftDays, onShift }:
 
   const science = useScience();
   // One year of Sun intervals, computed once; every start date below is an overlap query on it.
-  const year = science.scenario(
-    { siteId: site.id, landerClass: 'medium', startMs, durationMs: (YEAR_DAYS - 1) * DAY_MS + durationMs },
-    ['sun'],
-  );
+  const yearScenario: Scenario = { siteId: site.id, landerClass, startMs, durationMs: (YEAR_DAYS - 1) * DAY_MS + durationMs };
+  const year = science.scenario(yearScenario, ['sun']);
+  const error = requestFailure(science, yearScenario, ['sun']);
   const points = useMemo(
     () => (year ? delayExplorer(year.sunResult, { candidateStarts: { startMs, endMs: startMs + YEAR_DAYS * DAY_MS }, durationMs, stepMs: DAY_MS }).points : []),
     [year, startMs, durationMs],
@@ -119,7 +121,8 @@ export function DelayExplorer({ site, startMs, durationMs, shiftDays, onShift }:
         <h3 className="ws-h">Delay explorer</h3>
         <SourceTag source="derived" />
       </div>
-      {!year && <p className="ws-summary" role="status">Computing a year of Sun intervals for this site…</p>}
+      {error && <ScienceRetry science={science} scenario={yearScenario} bodies={['sun']} />}
+      {!year && !error && <p className="ws-summary" role="status">Computing a year of Sun intervals for this site…</p>}
       <div
         className="de-stack"
         ref={stackEl}

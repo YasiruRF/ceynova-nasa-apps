@@ -11,6 +11,21 @@ const ok = (async () => ({ ok: true, status: 200, json: async () => fixture }) a
 const down = (async () => { throw new TypeError('down'); }) as typeof fetch;
 
 describe('resolveCustomSite', () => {
+  it('requests the selected scientific height and rejects a backend class mismatch rather than relabelling it', async () => {
+    let query = '';
+    const reply = (lander_class: string) => (async (url: string | URL | Request) => {
+      query = String(url);
+      return { ok: true, status: 200, json: async () => ({ ...fixture, observer_height_m: 5, lander_class }) } as Response;
+    }) as typeof fetch;
+    const large = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, 'http://b', { fetchFn: reply('large') }, 'large');
+    expect(query).toContain('height_m=5');
+    expect(large.profile?.landerClass).toBe('large');
+    expect(large.profile?.observerHeightM).toBe(5);
+    const wrong = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, 'http://b', { fetchFn: reply('medium') }, 'large');
+    expect(wrong.site.tier).toBe('geometric');
+    expect(wrong.profile).toBeNull();
+    expect(wrong.note).toContain('class does not match');
+  });
   it('uses the backend inside the DEM and labels the tier it returned', async () => {
     const r = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, 'http://b', { fetchFn: ok });
     expect(r.site.tier).toBe('terrain_20m');

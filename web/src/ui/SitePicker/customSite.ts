@@ -1,6 +1,6 @@
-import { BACKEND_MAX_LAT_DEG } from '../../core/config';
+import { BACKEND_MAX_LAT_DEG, OBSERVER_HEIGHT_M } from '../../core/config';
 import { createGeometricHorizon } from '../../core/observer';
-import type { HorizonProfile, Site, Tier } from '../../core/types';
+import type { HorizonProfile, LanderClass, Site, Tier } from '../../core/types';
 import { FAILURE_LABEL, fetchCustomHorizon, type BackendOptions } from '../../data/backendClient';
 import type { Coords } from './customCoords';
 
@@ -40,6 +40,7 @@ export async function resolveCustomSite(
   coords: Coords,
   backendUrl: string | undefined,
   opts: BackendOptions = {},
+  landerClass: LanderClass = 'medium',
 ): Promise<CustomSiteResult> {
   if (coords.latDeg > BACKEND_MAX_LAT_DEG) {
     return {
@@ -48,7 +49,11 @@ export async function resolveCustomSite(
       note: `North of ${Math.abs(BACKEND_MAX_LAT_DEG)}\u00b0 S there is no terrain data, so this point uses a geometric flat horizon.`,
     };
   }
-  const r = await fetchCustomHorizon(backendUrl, { ...coords, heightM: CUSTOM_HEIGHT_M }, opts);
+  const r = await fetchCustomHorizon(backendUrl, { ...coords, heightM: OBSERVER_HEIGHT_M[landerClass] }, opts);
+  if (r.ok && r.profile.landerClass !== landerClass) {
+    return { site: build(coords, 'geometric'), profile: null,
+      note: 'Terrain data unavailable: the backend profile class does not match the selected scientific class. Showing a geometric flat horizon instead.' };
+  }
   if (r.ok) {
     // Geometry must use the coordinates the backend actually computed (they are rounded).
     const used = { latDeg: r.profile.latDeg, lonDegEast: r.profile.lonDegEast };

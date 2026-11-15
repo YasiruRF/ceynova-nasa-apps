@@ -1,34 +1,28 @@
 import type { ClockStore } from '../../core/clock';
-import { sampleAt } from '../../core/ephemeris';
+import { availableSample } from '../../data/ephemerisYears';
+import { tierOf } from '../../data/science';
 import { MARGIN_DEG } from '../../core/config';
-import { createGeometricHorizon, resolveObserverAltitudeM } from '../../core/observer';
 import type { HorizonProfile, Site } from '../../core/types';
 import { SourceTag } from '../components';
 import { Help } from '../Learn/Learn';
 import { STATE_LABEL } from '../MetricCards/format';
 import { useClock } from '../useClock';
-import { computeReadout, formatAz, formatSigned, type Readout } from './readoutData';
+import { readoutForProfile, formatAz, formatSigned, type Readout } from './readoutData';
 import '../workspace.css';
 import './Readouts.css';
 
 export interface ReadoutsProps {
   clock: ClockStore;
   site: Site;
-  /** The horizon in use, or null for a geometric (flat) result. */
+  /** The canonical validated horizon, including explicit geometric profiles; null while loading. */
   horizon: HorizonProfile | null;
   ephemerisReady: boolean;
 }
 
-function read(clockMs: number, site: Site, horizon: HorizonProfile | null): Readout | null {
-  try {
-    const matching =
-      horizon && horizon.siteId === site.id && horizon.latDeg === site.latDeg && horizon.lonDegEast === site.lonDegEast ? horizon : null;
-    const h = matching ?? createGeometricHorizon(site, 'medium', 2);
-    const altitudeM = resolveObserverAltitudeM(site, h, h.observerHeightM);
-    return computeReadout(sampleAt(clockMs), site, altitudeM, h, MARGIN_DEG[site.tier]);
-  } catch {
-    return null; // ephemeris year not loaded yet, or the clock is outside it
-  }
+function read(clockMs: number, site: Site, horizon: HorizonProfile): Readout | null {
+  const sample = availableSample(clockMs);
+  if (!sample) return null;
+  return readoutForProfile(sample, site, horizon);
 }
 
 const ROWS = [
@@ -43,8 +37,11 @@ const ROWS = [
  */
 export function Readouts({ clock, site, horizon, ephemerisReady }: ReadoutsProps) {
   const { tMs } = useClock(clock);
-  const r = ephemerisReady ? read(tMs, site, horizon) : null;
-  if (!r) return <div className="ws-skeleton" style={{ height: 120 }} role="status" aria-label="Loading readouts" />;
+  if (!ephemerisReady || !horizon) return <div className="ws-skeleton" style={{ height: 120 }} role="status" aria-label="Loading readouts" />;
+  let r: Readout | null;
+  try { r = read(tMs, site, horizon); }
+  catch (err) { return <p role="alert">Readout failed: {err instanceof Error ? err.message : String(err)}</p>; }
+  if (!r) return <p role="status">Sun and Earth data unavailable at the current time.</p>;
 
   return (
     <div className="ro">
@@ -73,7 +70,7 @@ export function Readouts({ clock, site, horizon, ephemerisReady }: ReadoutsProps
         <SourceTag source="assumption" />
         <Help id="low-sun" />
         <Help id="line-of-sight" />
-        <span className="ws-summary">Margin {MARGIN_DEG[site.tier]}&deg; is an assumption.</span>
+        <span className="ws-summary">Margin {MARGIN_DEG[tierOf(horizon)]}&deg; is an assumption.</span>
       </div>
     </div>
   );

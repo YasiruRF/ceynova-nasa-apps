@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
 import type { ClockStore } from '../../core/clock';
-import type { Interval, IntervalsResult, VisState } from '../../core/types';
+import type { CoverageRange, Interval, VisState } from '../../core/types';
+import type { BodyState } from '../../data/science';
 import { eventsFromIntervals } from '../../core/events';
 import { Chip, TimeRemainingChip } from '../components';
 import { nextChange } from '../MetricCards/format';
@@ -8,59 +8,38 @@ import { useClock } from '../useClock';
 import '../workspace.css';
 import './TimeRemaining.css';
 
-/** State of a body at `tMs`, from its intervals. Null outside the computed window. */
 export function stateAt(intervals: Interval[], tMs: number): VisState | null {
   for (const iv of intervals) if (tMs >= iv.startMs && tMs < iv.endMs) return iv.state;
   return null;
 }
-
 export interface TimeRemainingProps {
   clock: ClockStore;
-  sun: Interval[];
-  earth: Interval[];
-  sunResult?: IntervalsResult;
-  earthResult?: IntervalsResult;
-  marginDeg?: number;
+  sun: BodyState;
+  earth: BodyState;
+  window: CoverageRange;
+  marginDeg: number;
 }
-
-/**
- * Time to the next change of state (T3.5). The Sun's countdown is the prominent red chip (Part 7: red is
- * reserved for alerts and this chip); Earth's is a plain chip. The cautious time leads, the range sits
- * beside it, and nothing is shown that the intervals do not contain. Re-renders at about 10 Hz.
- */
-export function TimeRemaining({ clock, sun, earth, sunResult, earthResult, marginDeg = 0.5 }: TimeRemainingProps) {
-  const { tMs, windowEndMs } = useClock(clock);
-  const sRes = useMemo<IntervalsResult>(() => sunResult ?? { intervals: sun, gaps: [] }, [sunResult, sun]);
-  const eRes = useMemo<IntervalsResult>(() => earthResult ?? { intervals: earth, gaps: [] }, [earthResult, earth]);
-
-  const row = (body: 'sun' | 'earth') => {
-    const list = body === 'sun' ? sun : earth;
-    const state = stateAt(list, tMs);
-    if (!state) return null;
-    if (tMs >= windowEndMs) {
-      return { text: `No ${body === 'sun' ? 'change' : 'change'} before the end of the window`, range: null, cautiousMs: null };
-    }
-    const ev = eventsFromIntervals(body === 'sun' ? sRes : eRes, tMs, windowEndMs, marginDeg);
-    return nextChange(body, state, ev, tMs);
+/** Preserve each body's complete interval/gap partition, including partial availability. */
+export function TimeRemaining({ clock, sun, earth, window, marginDeg }: TimeRemainingProps) {
+  const { tMs } = useClock(clock);
+  const row = (body: 'sun' | 'earth', input: BodyState) => {
+    const name = body === 'sun' ? 'Sun' : 'Earth';
+    const message = (text: string) => ({ text: `${name}: ${text}`, range: null });
+    if (tMs < window.startMs || tMs >= window.endMs) return message('clock outside the computed window.');
+    if (input.status === 'loading') return message('calculating intervals...');
+    if (input.status === 'error') return message(`computation failed: ${input.message}`);
+    if (input.status === 'unavailable') return message(`provider unavailable: ${input.message}`);
+    const gap = input.result.gaps.find((g) => tMs >= g.startMs && tMs < g.endMs);
+    if (gap) return message(`data unavailable (${gap.reason.replaceAll('_', ' ')}).`);
+    const state = stateAt(input.result.intervals, tMs);
+    if (!state) return message('invalid scientific coverage: current time is unclassified.');
+    return nextChange(body, state, eventsFromIntervals(input.result, tMs, window.endMs, marginDeg), tMs);
   };
-  const s = row('sun');
-  const e = row('earth');
-  if (!s && !e) return <p className="ws-empty">The clock is outside the computed window.</p>;
-
-  return (
-    <div className="tr" aria-live="off">
-      {s && (
-        <div className="tr-item">
-          <TimeRemainingChip>{s.text}</TimeRemainingChip>
-          {s.range && <span className="tr-range">Range {s.range}</span>}
-        </div>
-      )}
-      {e && (
-        <div className="tr-item">
-          <Chip>{e.text}</Chip>
-          {e.range && <span className="tr-range">Range {e.range}</span>}
-        </div>
-      )}
-    </div>
-  );
+  const s = row('sun', sun), e = row('earth', earth);
+  return <div className="tr" aria-live="off">
+    <div className="tr-item" data-body="sun"><TimeRemainingChip>{s.text}</TimeRemainingChip>
+      {s.range && <span className="tr-range">Range {s.range}</span>}</div>
+    <div className="tr-item" data-body="earth"><Chip>{e.text}</Chip>
+      {e.range && <span className="tr-range">Range {e.range}</span>}</div>
+  </div>;
 }

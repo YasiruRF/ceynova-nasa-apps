@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { MARGIN_DEG } from '../../core/config';
-import { sampleAt } from '../../core/ephemeris';
+import { availableSample } from '../../data/ephemerisYears';
+import { tierOf } from '../../data/science';
+import { readoutForProfile, formatAz, formatSigned } from '../Readouts/readoutData';
 import { siteFrame, skyOf } from '../../core/geometry';
-import { createGeometricHorizon, resolveObserverAltitudeM } from '../../core/observer';
+import { resolveObserverAltitudeM } from '../../core/observer';
 import type { HorizonProfile, Site } from '../../core/types';
 import { frameInputsFromSample } from '../../gl/scenes/moon';
 import { SiteScene, placeCompassLabels, projectSky } from '../../gl/scenes/site';
@@ -23,6 +25,7 @@ export interface SiteViewProps {
   site: Site;
   horizon: HorizonProfile | null;
   horizonLoading?: boolean;
+  horizonReason?: string | null;
   ephemerisReady: boolean;
   dataError: string | null;
   onBackToMoon: () => void;
@@ -44,6 +47,7 @@ export function SiteView({
   site,
   horizon,
   horizonLoading = false,
+  horizonReason = null,
   ephemerisReady,
   dataError,
   onBackToMoon,
@@ -174,16 +178,13 @@ export function SiteView({
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
-    const matchingHorizon =
-      horizon && horizon.siteId === site.id && horizon.latDeg === site.latDeg && horizon.lonDegEast === site.lonDegEast
-        ? horizon
-        : null;
-    const effectiveHorizon = matchingHorizon ?? createGeometricHorizon(site, 'medium', 2);
-    const altitudeM = resolveObserverAltitudeM(site, effectiveHorizon, effectiveHorizon.observerHeightM);
+    tracksRef.current = null; // Profile/height/coordinates are scientific cache inputs too.
+    if (!horizon) return; // Loading is not an intentional geometric calculation.
+    const altitudeM = resolveObserverAltitudeM(site, horizon, horizon.observerHeightM);
     scene.setSite(site, altitudeM);
-    scene.setHorizon(matchingHorizon);
-    scene.setMarginDeg(MARGIN_DEG[site.tier]);
-    scene.setLander(lander, effectiveHorizon.observerHeightM);
+    scene.setHorizon(horizon);
+    scene.setMarginDeg(MARGIN_DEG[tierOf(horizon)]);
+    scene.setLander(lander, horizon.observerHeightM);
   }, [site, horizon, lander]);
 
   useEffect(() => {
@@ -191,22 +192,23 @@ export function SiteView({
   }, [exag]);
 
   const push = (tMs: number) => {
-    if (!ephemerisReady) return;
-    let sample;
-    try {
-      sample = sampleAt(tMs);
-    } catch {
+    const sample = ephemerisReady ? availableSample(tMs) : null;
+    if (timeEl.current) timeEl.current.textContent = formatUtc(tMs);
+    const currentSite = siteRef.current;
+    if (!sample || !horizon) {
+      const text = !ephemerisReady || !horizon ? 'Loading scientific data...' : 'Data unavailable at this time';
+      if (sunSkyEl.current) sunSkyEl.current.textContent = text;
+      if (earthSkyEl.current) earthSkyEl.current.textContent = text;
+      tracksRef.current = null;
+      for (const path of Object.values(pathEls.current)) path?.setAttribute('d', '');
+      for (const key of ['sun', 'earth', 'both']) {
+        const el = mpEls.current[key];
+        if (el) { el.textContent = 'No data'; el.dataset.state = 'nodata'; }
+      }
       return;
     }
     sceneRef.current?.setFrame(frameInputsFromSample(sample, performance.now() / 1000));
-    if (timeEl.current) timeEl.current.textContent = formatUtc(tMs);
-    const currentSite = siteRef.current;
-    const matchingHorizon =
-      horizon && horizon.siteId === currentSite.id && horizon.latDeg === currentSite.latDeg && horizon.lonDegEast === currentSite.lonDegEast
-        ? horizon
-        : null;
-    const effectiveHorizon = matchingHorizon ?? createGeometricHorizon(currentSite, 'medium', 2);
-    const altitudeM = resolveObserverAltitudeM(currentSite, effectiveHorizon, effectiveHorizon.observerHeightM);
+    const altitudeM = resolveObserverAltitudeM(currentSite, horizon, horizon.observerHeightM);
     const mp = missionRef.current ? missionProgress(missionRef.current, tMs) : null;
     const set = (k: string, text: string, state?: RowState) => {
       const el = mpEls.current[k];
@@ -225,16 +227,13 @@ export function SiteView({
       set('bothSoFar', formatDuration(mp.bothClearSoFarMs));
     }
     if (showRef.current.sun || showRef.current.earth) {
-      const key = `${currentSite.id}|${Math.round(tMs / (12 * 3_600_000))}`;
+      const key = `${currentSite.id}|${currentSite.latDeg}|${currentSite.lonDegEast}|${horizon.landerClass}|${altitudeM}|${Math.round(tMs / (12 * 3_600_000))}`;
       if (tracksRef.current?.key !== key) {
         const trackOf = (body: 'sun' | 'earth'): SkyPoint[] => {
           const pts: SkyPoint[] = [];
           for (let t = tMs - TRACK_SPAN_MS / 2; t <= tMs + TRACK_SPAN_MS / 2; t += TRACK_STEP_MS) {
-            try {
-              pts.push(skyOf(body, sampleAt(t), currentSite, altitudeM));
-            } catch {
-              pts.push({ azDeg: NaN, elDeg: NaN }); // outside the loaded ephemeris: leave a gap
-            }
+            const at = availableSample(t);
+            pts.push(at ? skyOf(body, at, currentSite, altitudeM) : { azDeg: NaN, elDeg: NaN });
           }
           return closeLoop(pts);
         };
@@ -242,13 +241,11 @@ export function SiteView({
         sceneRef.current?.invalidate();
       }
     }
-    if (sunSkyEl.current) {
-      const s = skyOf('sun', sample, currentSite, altitudeM);
-      sunSkyEl.current.textContent = `Az ${s.azDeg.toFixed(1)}° · El ${s.elDeg.toFixed(2)}°`;
-    }
-    if (earthSkyEl.current) {
-      const e = skyOf('earth', sample, currentSite, altitudeM);
-      earthSkyEl.current.textContent = `Az ${e.azDeg.toFixed(1)}° · El ${e.elDeg.toFixed(2)}°`;
+    const readout = readoutForProfile(sample, currentSite, horizon);
+    for (const body of ['sun', 'earth'] as const) {
+      const el = body === 'sun' ? sunSkyEl.current : earthSkyEl.current;
+      const r = readout[body];
+      if (el) el.textContent = `Az ${formatAz(r.azDeg)} / El ${formatSigned(r.elDeg)} / Clearance ${r.clearanceDeg === null ? 'unknown' : formatSigned(r.clearanceDeg)} / ${r.state}`;
     }
   };
   useClockFrame(clock, push);
@@ -271,8 +268,8 @@ export function SiteView({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const isGeometric = horizon === null || horizon.resolutionM === null || site.tier === 'geometric';
-  const ready = texturesReady && ephemerisReady && !horizonLoading;
+  const isGeometric = horizon?.resolutionM === null;
+  const ready = texturesReady && ephemerisReady && Boolean(horizon) && !horizonLoading;
 
   if (glError) {
     return (
@@ -409,13 +406,14 @@ export function SiteView({
         <aside className="sv-badge" aria-label="Active landing site" {...call('method', 'Site, fidelity and sources')}>
           <p className="sv-badge__name">{site.name}</p>
           <div className="sv-badge__row">
-            <Chip>{isGeometric ? 'Geometric (flat 0° horizon)' : TIER_LABEL[site.tier]}</Chip>
-            <SourceTag source={isGeometric ? 'assumption' : 'nasa'} />
+            <Chip>{!horizon ? 'Loading selected horizon...' : isGeometric ? 'Geometric (flat 0° horizon)' : TIER_LABEL[tierOf(horizon)]}</Chip>
+            {horizon && <SourceTag source={isGeometric ? 'assumption' : 'nasa'} />}
           </div>
           <div className="sv-badge__row">
             <Chip>{formatLat(site.latDeg)}</Chip>
             <Chip>{formatLonEast(site.lonDegEast)}</Chip>
           </div>
+          {horizonReason && <p className="ws-note">{horizonReason}</p>}
           <div className="sv-badge__actions">
             <Chip onClick={onBackToMoon}>← Return to Moon</Chip>
           </div>

@@ -25,7 +25,7 @@ import { SitePicker, type SitePickerProps } from '../SitePicker/SitePicker';
 import { SkyPath } from '../SkyPath/SkyPath';
 import type { SkyPathData } from '../SkyPath/plot';
 import { smoothly } from '../smooth';
-import { TimeRemaining } from '../TimeRemaining/TimeRemaining';
+import { ScienceCountdown } from './ScienceCountdown';
 import type { TimelineData } from '../Timeline/timelineLayout';
 import { WORKSPACE_PANELS, type WorkspaceBinding, type WorkspacePanelId } from './workspace';
 
@@ -54,6 +54,9 @@ export interface WorkspaceContext {
   /** Site and horizon the numbers on screen use. */
   activeSite: Site | null;
   horizon: HorizonProfile | null;
+  landerClass: import('../../core/types').LanderClass;
+  onRetryData: () => void;
+  dataError: string | null;
   mode: Mode;
   onMode: (m: Mode) => void;
   dateWindow: Omit<QuickJumpsProps, 'sites'>;
@@ -93,10 +96,16 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
 
   const {
     clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, planner,
+    sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, planner,
   } = ctx;
   const [pageTab, setPageTab] = useState('plan');
   const planPage = planner.page;
+  const scienceVersion = science.version();
+  const selectedScenario = selectedId ? { siteId: selectedId, landerClass,
+    startMs: dateWindow.windowStartMs, durationMs: dateWindow.windowDurationMs } : null;
+  const failed = selectedScenario ? (['sun', 'earth'] as const).map((body) => science.bodyState(selectedScenario, body))
+    .find((state) => state.status === 'error') : undefined;
+  const computationError = failed?.status === 'error' ? failed.message : null;
   const selectedSite = sites?.find((s) => s.id === selectedId) ?? null;
   // The illustrative solar input lives in Planner mode only (Part 10) and never enters game scoring.
   const panels = useMemo(() => WORKSPACE_PANELS.filter((p) => mode === 'planner' || p.id !== 'power'), [mode]);
@@ -123,6 +132,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
         case 'advisor':
           return sites ? (
             <WhereToLand
+              landerClass={landerClass}
               plan={planner.plan}
               sites={sites}
               onTarget={(siteId) => {
@@ -140,6 +150,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           if (pageTab === 'plan') {
             return sites ? (
               <MissionPlanner
+                landerClass={landerClass}
                 plan={planner.plan}
                 onPlan={planner.setPlan}
                 sites={sites}
@@ -166,10 +177,13 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
         case 'readouts':
           return (
             <div className="ws-stack">
-              {timeline && <TimeRemaining clock={clock} sun={timeline.rows.sun} earth={timeline.rows.earth} />}
+              {selectedId && <ScienceCountdown clock={clock} science={science} scenario={{
+                siteId: selectedId, landerClass, startMs: dateWindow.windowStartMs, durationMs: dateWindow.windowDurationMs,
+              }} onRetry={onRetryData} />}
+              {dataError && <p role="alert">{dataError}</p>}
               {activeSite && <Readouts clock={clock} site={activeSite} horizon={horizon} ephemerisReady={ephemerisReady} />}
-              {selectedSite && !metrics && <p className="ws-summary" role="status">Computing intervals for this site…</p>}
-              <MetricCards metrics={metrics} mock={false} />
+              {selectedSite && !metrics && !computationError && <p className="ws-summary" role="status">Computing intervals for this site…</p>}
+              {metrics ? <MetricCards metrics={metrics} mock={false} /> : computationError ? <p role="alert">Metrics unavailable: {computationError}</p> : <MetricCards metrics={null} mock={false} />}
             </div>
           );
         case 'chart':
@@ -179,6 +193,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
         case 'compare':
           return (
             <Compare
+              landerClass={landerClass}
               key={planner.compareLoad?.nonce ?? 0}
               clock={clock}
               sites={sites ?? []}
@@ -200,7 +215,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               onProfile={sitePicker.onOutcomeProfile}
               outcomes={sitePicker.outcomes}
               windowStartMs={windowStartMs}
-              challenges={{ startMs: windowStartMs, science }}
+              challenges={{ startMs: windowStartMs, science, landerClass }}
             />
           );
         case 'date':
@@ -227,8 +242,8 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
     return shown
       .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
   }, [
-    open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn, detail, toggle, planner, planPage, pageTab,
+    scienceVersion, computationError, open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, detail, toggle, planner, planPage, pageTab,
   ]);
 
   const { setPage } = planner;

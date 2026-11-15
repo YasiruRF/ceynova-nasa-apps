@@ -1,4 +1,4 @@
-import type { Interval, VisState } from '../../core/types';
+import type { DataGap, Interval, VisState } from '../../core/types';
 
 /**
  * Timeline strips (T3.3, Part 7 item 3). Pure layout and drawing: rows for Sun,
@@ -29,6 +29,24 @@ export interface TimelineData {
   endMs: number;
   rows: Record<RowKey, Interval[]>;
   events: TimelineEvent[];
+  gaps?: Partial<Record<RowKey, DataGap[]>>;
+}
+
+/** Combined known time is the intersection: its gaps are the union, never a min-duration shortcut. */
+export function scenarioGaps(r: { sunResult: { gaps: DataGap[] }; earthResult: { gaps: DataGap[] } }): Record<RowKey, DataGap[]> {
+  const all = [...r.sunResult.gaps, ...r.earthResult.gaps];
+  const boundaries = [...new Set(all.flatMap((g) => [g.startMs, g.endMs]))].sort((a, b) => a - b);
+  const both: DataGap[] = [];
+  for (let i = 1; i < boundaries.length; i++) {
+    const startMs = boundaries[i - 1], endMs = boundaries[i];
+    const hit = all.filter((g) => g.startMs <= startMs && g.endMs >= endMs);
+    if (!hit.length) continue;
+    const reason = hit.some((g) => g.reason === 'ephemeris_gap') ? 'ephemeris_gap' : hit[0].reason;
+    const previous = both[both.length - 1];
+    if (previous?.endMs === startMs && previous.reason === reason) previous.endMs = endMs;
+    else both.push({ startMs, endMs, reason });
+  }
+  return { sun: r.sunResult.gaps, earth: r.earthResult.gaps, both };
 }
 
 export interface Palette {
@@ -104,6 +122,20 @@ export function drawChart(ctx: Ctx, d: TimelineData, width: number, dpr: number,
         ctx.stroke();
         ctx.restore();
       }
+    }
+    // Unknown is neutral with horizontal strokes, distinct from marginal diagonal hatching.
+    for (const gap of d.gaps?.[key] ?? []) {
+      const x0 = Math.max(0, xOf(gap.startMs, d, width));
+      const x1 = Math.min(width, xOf(gap.endMs, d, width));
+      if (x1 <= x0) continue;
+      ctx.fillStyle = '#73737b';
+      ctx.fillRect(x0, y, x1 - x0, ROW_H);
+      ctx.strokeStyle = '#e4e4e7'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let dy = 3; dy < ROW_H; dy += 4) {
+        ctx.moveTo(x0, y + dy); ctx.lineTo(x1, y + dy);
+      }
+      ctx.stroke();
     }
   });
   // Event markers above the rows: a rise points up, a set points down, at the middle of its range.
@@ -193,6 +225,13 @@ const sumClear = (list: Interval[]): number =>
 /** One-line text alternative (web/CLAUDE.md rule 6). Leads with the cautious value. */
 export function summaryLine(d: TimelineData): string {
   const windowMs = d.endMs - d.startMs;
+  if (ROWS.some((row) => d.gaps?.[row]?.length)) {
+    return ROWS.map((row) => {
+      const unknown = (d.gaps?.[row] ?? []).reduce((n, g) => n + Math.max(0, Math.min(g.endMs, d.endMs) - Math.max(g.startMs, d.startMs)), 0);
+      return `${ROW_SHORT[row]}: ${windowMs - unknown} ms known, ${unknown} ms data unavailable; `
+        + (unknown ? 'full-window fraction unavailable' : `${Math.round(sumClear(d.rows[row]) / windowMs * 100)}% clear`);
+    }).join('. ') + '.';
+  }
   const pct = (k: RowKey) => `${Math.round((sumClear(d.rows[k]) / windowMs) * 100)}%`;
   return (
     `${ROW_LABEL.sun} for ${pct('sun')} of the window, ${ROW_LABEL.earth.toLowerCase().replace('earth', 'Earth')} for ${pct('earth')}, ` +
@@ -202,7 +241,7 @@ export function summaryLine(d: TimelineData): string {
 
 export interface TableRow {
   row: RowKey;
-  state: VisState;
+  state: VisState | 'unknown';
   startMs: number;
   endMs: number;
   note: string;
@@ -211,7 +250,7 @@ export interface TableRow {
 /** The same data as a table (web/CLAUDE.md rule 6). Edge-cut intervals are flagged (Part 6). */
 export function tableRows(d: TimelineData): TableRow[] {
   return ROWS.flatMap((row) =>
-    d.rows[row].map((iv) => ({
+    [...d.rows[row].map((iv) => ({
       row,
       state: iv.state,
       startMs: iv.startMs,
@@ -219,6 +258,8 @@ export function tableRows(d: TimelineData): TableRow[] {
       note: [iv.startsBeforeWindow ? 'started before window' : '', iv.endsAfterWindow ? 'continues after window' : '']
         .filter(Boolean)
         .join('; '),
-    })),
+    })), ...(d.gaps?.[row] ?? []).map((g) => ({ row, state: 'unknown' as const,
+      startMs: g.startMs, endMs: g.endMs, note: `Data unavailable: ${g.reason.replaceAll('_', ' ')}`,
+    }))].sort((a, b) => a.startMs - b.startMs),
   );
 }
