@@ -17,12 +17,14 @@ import { clearanceSeries, skyAt, skyTrack, tierOf } from './data/science';
 import { useScience } from './data/scienceClient';
 import { decodePlan, defaultPlanner, encodePlan, type Outcome, type PlannerState } from './core/planner';
 import { MoonView } from './ui/MoonView/MoonView';
+import { PinCompare } from './ui/PinCompare/PinCompare';
 import { SiteView } from './ui/SiteView/SiteView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
 import { Timeline } from './ui/Timeline/Timeline';
 import { scenarioGaps, type TimelineData } from './ui/Timeline/timelineLayout';
 
 const DAY_MS = 86_400_000;
+const MAX_COMPARE_PINS = 4;
 // A permalink (CONTRACTS section 9) restores scenario A, the mode and the clock time; otherwise the
 // window starts now and runs for one lunar day and night (29.5 days, Part 5).
 const LINK = decodePermalink(window.location.search);
@@ -75,6 +77,9 @@ export function App() {
   const windowRequest = useRef(0);
   const [showTimeline, setShowTimeline] = useState(false);
   const [timelineTableOpen, setTimelineTableOpen] = useState(false);
+  // Pins picked for the side-by-side comparison window (any pin, up to MAX_COMPARE_PINS).
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   // The custom point (T3.9) joins the catalogue so it gets a pin, a tier badge and a timeline like any site.
   const science = useScience();
@@ -98,6 +103,17 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scienceVersion changes when a horizon arrives
   }, [catalogue, customState.result, userPins, science, scienceVersion, landerClass]);
   const selected = sites?.find((s) => s.id === selectedId) ?? null;
+  // Picked pins that still exist (a removed pin drops out of the comparison), in the order they were picked.
+  const compareSites = useMemo(
+    () => compareIds.map((id) => sites?.find((s) => s.id === id)).filter((s): s is Site => Boolean(s)),
+    [compareIds, sites],
+  );
+  const toggleCompare = useCallback((id: string) => {
+    setCompareIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= MAX_COMPARE_PINS ? prev : [...prev, id]));
+  }, []);
+  const closeCompare = useCallback(() => smoothly(() => setCompareOpen(false)), []);
+  // The window needs at least two pins; if one is removed down to one, it closes.
+  useEffect(() => { if (compareOpen && compareSites.length < 2) setCompareOpen(false); }, [compareOpen, compareSites.length]);
   const activeSite = selectedId ? selected : sites?.[0] ?? null;
   // Real intervals and metrics for the selected site over the clock window; null while the worker computes.
   const result = selectedId
@@ -429,10 +445,30 @@ export function App() {
         onAddUserPin={onAddUserPin}
         onRemoveUserPin={onRemoveUserPin}
         onClearUserPins={onClearUserPins}
+        compare={{
+          sites: compareSites,
+          max: MAX_COMPARE_PINS,
+          onToggle: toggleCompare,
+          onOpen: () => smoothly(() => setCompareOpen(true)),
+          onClear: () => { setCompareIds([]); setCompareOpen(false); },
+        }}
       >
         <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
         <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} window={playWindow} />
       </MoonView>
+      {scale === 'moon' && entered && (
+        <PinCompare
+          sites={compareSites}
+          open={compareOpen && compareSites.length >= 2}
+          onClose={closeCompare}
+          onRemove={toggleCompare}
+          clock={clock}
+          landerClass={landerClass}
+          startMs={win.startMs}
+          durationMs={win.durationMs}
+          ephemerisReady={ephemerisReady}
+        />
+      )}
       {scale === 'site' && activeSite && (
         <SiteView
           clock={clock}

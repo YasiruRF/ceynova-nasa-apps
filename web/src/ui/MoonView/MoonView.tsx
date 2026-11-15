@@ -15,6 +15,7 @@ import {
 import { LUNAR_FEATURES, visibleFeatureLabels } from '../../data/lunarFeatures';
 import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
+import { CompareTray } from '../PinCompare/CompareTray';
 import { FeatureTour, TOUR_STORAGE_KEY } from '../Tour/FeatureTour';
 import { useClockFrame } from '../useClock';
 import { PathsBar } from './PathsToggle';
@@ -77,6 +78,8 @@ export interface MoonViewProps {
   onAddUserPin?: (coords: { latDeg: number; lonDegEast: number }) => boolean;
   onRemoveUserPin?: (id: string) => void;
   onClearUserPins?: () => void;
+  /** Pins picked for the side-by-side comparison, and the handlers that change and open it. */
+  compare?: { sites: Site[]; max: number; onToggle: (id: string) => void; onOpen: () => void; onClear: () => void };
   /** Extra interface drawn over the scene (time controls and later panels). */
   children?: ReactNode;
 }
@@ -126,6 +129,7 @@ export function MoonView({
   onAddUserPin,
   onRemoveUserPin,
   onClearUserPins,
+  compare,
   children,
 }: MoonViewProps) {
   const rootRef = useRef<HTMLElement>(null);
@@ -440,6 +444,15 @@ export function MoonView({
                 </Chip>
               )}
               <Chip onClick={() => sceneRef.current?.flyTo(panelSite.latDeg, panelSite.lonDegEast)}>Centre on site</Chip>
+              {compare && (() => {
+                const picked = compare.sites.some((s) => s.id === panelSite.id);
+                const full = !picked && compare.sites.length >= compare.max;
+                return (
+                  <Chip onClick={full ? undefined : () => compare.onToggle(panelSite.id)}>
+                    {picked ? 'Remove from compare' : full ? `Compare is full (${compare.max})` : `Add to compare (${compare.sites.length}/${compare.max})`}
+                  </Chip>
+                );
+              })()}
               {userPinIds?.has(panelSite.id) && onRemoveUserPin && (
                 <Chip onClick={() => onRemoveUserPin(panelSite.id)}>Remove pin</Chip>
               )}
@@ -457,7 +470,7 @@ export function MoonView({
       },
       ...extra,
     ];
-  }, [panelSite, selected, tag, horizonLoading, horizonReason, onSelect, workspaceItems, reserve.left, reserve.right, workspace?.planPage]);
+  }, [panelSite, selected, tag, horizonLoading, horizonReason, onSelect, workspaceItems, reserve.left, reserve.right, workspace?.planPage, compare?.sites, compare?.max]);
 
   if (glError) {
     return (
@@ -559,6 +572,7 @@ export function MoonView({
             data-tier={s.tier === 'geometric' ? 'geometric' : 'terrain'}
             data-user-pin={userPinIds?.has(s.id) ? 'true' : undefined}
             data-selected={s.id === selectedId}
+            data-compare={compare?.sites.some((c) => c.id === s.id) ? 'true' : undefined}
             data-outcome={outcomes?.[s.id]}
             data-hidden="true"
             aria-pressed={s.id === selectedId}
@@ -567,7 +581,7 @@ export function MoonView({
               if (el) pinEls.current.set(s.id, el);
               else pinEls.current.delete(s.id);
             }}
-            onClick={() => select(s)}
+            onClick={(e) => (compare && (e.ctrlKey || e.metaKey) ? compare.onToggle(s.id) : select(s))}
           >
             <span className="mv-pin__ring" aria-hidden="true" />
             <span className="mv-pin__label" aria-hidden="true">
@@ -704,6 +718,10 @@ export function MoonView({
         )}
 
         <FeatureTour open={entered && tourOpen} onClose={closeTour} />
+
+        {entered && !systemScale && compare && (
+          <CompareTray sites={compare.sites} max={compare.max} onOpen={compare.onOpen} onRemove={compare.onToggle} onClear={compare.onClear} />
+        )}
 
         {entered && (
           <PlayExtrasContext.Provider
