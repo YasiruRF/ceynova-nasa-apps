@@ -3,8 +3,7 @@ import type { HorizonProfile, LanderClass, MetricsResult, Site } from '../../cor
 import type { ScenarioResult } from '../../data/science';
 import { MetricCards } from '../MetricCards/MetricCards';
 import { classify, type Outcome, type PlannerState } from '../../core/planner';
-import { metricGroups, metricsSummary } from '../MetricCards/format';
-import { MethodPanel } from '../MethodPanel/MethodPanel';
+import { metricGroups } from '../MetricCards/format';
 import { TIER_LABEL } from '../MoonView/labels';
 import { setHighlight } from '../Timeline/highlight';
 import { smoothly } from '../smooth';
@@ -158,7 +157,7 @@ function TerrainNote({ result }: { result: ScenarioResult | null }) {
  * panel. Simple shows a plain sentence; Science adds the metric cards, the method and its limits. The
  * scenario is the app's own state, so switching detail or leaving the panel never loses it.
  */
-export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare, limits, onJump, landerClass, onLanderClass, bare, onTrip }: EvaluateFlowProps) {
+export function EvaluateFlow({ sitePanel, datePanel, site, metrics, result, onCompare, limits, onJump, landerClass, onLanderClass, bare, onTrip }: EvaluateFlowProps) {
   const [step, setStep] = useState<Step>(bare || site ? 'results' : 'site');
   const go = (s: Step) => smoothly(() => setStep(s));
   const idx = STEPS.findIndex(([id]) => id === step);
@@ -223,15 +222,6 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
 
       {step === 'results' && (
         <>
-          {!bare && <div className="ws-row">
-            <div className="ef-detail" role="group" aria-label="Level of detail">
-              {(['simple', 'science'] as const).map((d) => (
-                <button key={d} type="button" className="ws-toggle" aria-pressed={detail === d} onClick={() => smoothly(() => onDetail(d))}>
-                  {d === 'simple' ? 'Simple' : 'Science'}
-                </button>
-              ))}
-            </div>
-          </div>}
           {!site && <p className="ws-empty">Select a site first.</p>}
           {site && !metrics && <p className="ws-summary" role="status">Computing intervals for {site.name}…</p>}
           {site && metrics && (
@@ -242,16 +232,11 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
               </div>
               {(!bare || result?.tier === 'geometric') && <TerrainNote result={result} />}
               {limits && <Verdict metrics={metrics} limits={limits} />}
-              {detail === 'simple' && <><AnswerGrid metrics={metrics} result={result} onJump={onJump} /><PlainWords metrics={metrics} /></>}
+              <AnswerGrid metrics={metrics} result={result} onJump={onJump} />
+              <PlainWords metrics={metrics} />
               <p className="ef-caveat">These are geometric visibility results, not a power figure, a radio link or a landing-safety assessment.</p>
-              {detail === 'science' && (
-                <>
-                  <p className="ws-summary">{metricsSummary(metrics)}</p>
-                  <MetricCards metrics={metrics} mock={false} />
-                  <MethodPanel site={site} horizon={horizon} mock={false} />
-                </>
-              )}
-              {detail === 'simple' && <p className="ef-note">Cautious values</p>}
+              <MetricCards metrics={metrics} mock={false} />
+              <p className="ef-note">Cautious values</p>
               {onTrip ? (
                 <div className="ef-actions">
                   <button type="button" className="ef-next" onClick={() => onTrip('compare')}>Compare</button>

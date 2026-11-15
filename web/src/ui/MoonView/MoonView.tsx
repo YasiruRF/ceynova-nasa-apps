@@ -15,6 +15,7 @@ import {
 import { LUNAR_FEATURES, visibleFeatureLabels } from '../../data/lunarFeatures';
 import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
+import { FeatureTour, TOUR_STORAGE_KEY } from '../Tour/FeatureTour';
 import { useClockFrame } from '../useClock';
 import { PathsBar } from './PathsToggle';
 import { PlayExtrasContext } from '../TimeControls/TimeControls';
@@ -140,6 +141,28 @@ export function MoonView({
   const [glError, setGlError] = useState<string | null>(null);
   const [texturesReady, setTexturesReady] = useState(false);
   const [chrome, setChrome] = useState(true);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  useEffect(() => {
+    if (!entered) {
+      setTourOpen(false);
+      return;
+    }
+    try {
+      if (!localStorage.getItem(TOUR_STORAGE_KEY)) setTourOpen(true);
+    } catch {
+      // Ignore storage access errors in restricted contexts.
+    }
+  }, [entered]);
+
+  const closeTour = () => {
+    setTourOpen(false);
+    try {
+      localStorage.setItem(TOUR_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage access errors in restricted contexts.
+    }
+  };
   // Travel lines: Sun, Earth and Moon paths over the clock window (a 2D overlay on the scene).
   const [showPaths, setShowPaths] = useState(false);
   const showPathsRef = useRef(false);
@@ -392,6 +415,7 @@ export function MoonView({
       {
         id: 'site',
         reservedBottom: reserve.left,
+        onClose: () => onSelect(null),
         content: (
           <div className="mv-card__body">
             <p className="mv-card__name">{panelSite.name}</p>
@@ -610,7 +634,7 @@ export function MoonView({
             </div>
             <span className="mv-header__sep" aria-hidden="true" />
             {workspace && (
-              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} menuOnly={Boolean(workspace.screen) && !workspace.planPage} />
+              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} onTour={() => setTourOpen(true)} menuOnly={Boolean(workspace.screen) && !workspace.planPage} />
             )}
           </nav>
         )}
@@ -678,6 +702,8 @@ export function MoonView({
         {entered && !(workspace?.screen && !workspace.planPage) && (
           <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
+
+        <FeatureTour open={entered && tourOpen} onClose={closeTour} />
 
         {entered && (
           <PlayExtrasContext.Provider

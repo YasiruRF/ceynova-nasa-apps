@@ -12,6 +12,8 @@ export interface PanelItem {
   content: ReactNode;
   /** Preferred width in px on desktop; capped to the viewport. */
   width?: number;
+  /** Called when the user clicks the panel's close (×) button. */
+  onClose?: () => void;
 }
 
 export interface PanelManagerProps {
@@ -131,15 +133,27 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
               );
             })}
           </div>
-          <button
-            type="button"
-            className="cn-sheet__toggle"
-            aria-expanded={state.sheetOpen}
-            aria-label={state.sheetOpen ? 'Collapse panel sheet' : 'Expand panel sheet'}
-            onClick={() => smoothly(toggleSheet)}
-          >
-            {state.sheetOpen ? '–' : '+'}
-          </button>
+          <div className="cn-panel__actions">
+            {activeItem?.onClose && (
+              <button
+                type="button"
+                className="cn-sheet__toggle"
+                aria-label={`Close ${activeRecord?.title ?? 'panel'}`}
+                onClick={() => smoothly(() => activeItem.onClose?.())}
+              >
+                ×
+              </button>
+            )}
+            <button
+              type="button"
+              className="cn-sheet__toggle"
+              aria-expanded={state.sheetOpen}
+              aria-label={state.sheetOpen ? 'Collapse panel sheet' : 'Expand panel sheet'}
+              onClick={() => smoothly(toggleSheet)}
+            >
+              {state.sheetOpen ? '–' : '+'}
+            </button>
+          </div>
         </div>
 
         {activeItem && activeRecord && (
@@ -243,15 +257,27 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
               onPointerCancel={(e) => endDrag(item.id, e)}
             >
               <h2 className="cn-floating-panel__title">{record.title}</h2>
-              <button
-                type="button"
-                className="cn-panel__toggle"
-                aria-expanded={!record.collapsed}
-                aria-label={record.collapsed ? `Expand ${record.title}` : `Collapse ${record.title}`}
-                onClick={() => smoothly(() => toggle(item.id))}
-              >
-                {record.collapsed ? '+' : '–'}
-              </button>
+              <div className="cn-panel__actions">
+                <button
+                  type="button"
+                  className="cn-panel__toggle"
+                  aria-expanded={!record.collapsed}
+                  aria-label={record.collapsed ? `Expand ${record.title}` : `Collapse ${record.title}`}
+                  onClick={() => smoothly(() => toggle(item.id))}
+                >
+                  {record.collapsed ? '+' : '–'}
+                </button>
+                {item.onClose && (
+                  <button
+                    type="button"
+                    className="cn-panel__toggle"
+                    aria-label={`Close ${record.title}`}
+                    onClick={() => smoothly(() => item.onClose?.())}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
             </header>
             <div className="cn-floating-panel__body">{item.content}</div>
           </section>

@@ -393,6 +393,7 @@ export function App() {
 
   const returnToLanding = () => {
     setScale('moon');
+    setSystemScale(false);
     setEntered(false);
   };
 
