@@ -849,3 +849,6 @@
     bottom: auto;
   }
 }
+
+/* Phones: focus must never scroll the clipped view (it left the sheet floating above the bottom edge). */
+.mv { overflow: clip; }

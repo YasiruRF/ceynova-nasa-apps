@@ -4,6 +4,7 @@ import { EARTH_RADIUS, MOON_RADIUS, SUN_RADIUS, kmToWorld } from './scales';
 import { QUAD_VERT } from './shaders/chunks';
 import { EARTH_FRAG } from './shaders/earth.frag';
 import { MOON_FRAG } from './shaders/moon.frag';
+import { STARS_FRAG } from './shaders/stars.frag';
 import { SUN_FRAG } from './shaders/sun.frag';
 import { loadTexture, placeholderTexture } from './texture';
 
@@ -127,6 +128,7 @@ export class BodyRenderer {
   private readonly gl: WebGL2RenderingContext;
   private readonly programs: Record<BodyKind, Program>;
   private readonly textures: BodyTextures;
+  private readonly stars: Program;
 
   constructor(gl: WebGL2RenderingContext, opts: { ldr: boolean; tier: QualityTier }) {
     this.gl = gl;
@@ -136,6 +138,7 @@ export class BodyRenderer {
       earth: createProgram(gl, QUAD_VERT, EARTH_FRAG, defines),
       sun: createProgram(gl, QUAD_VERT, SUN_FRAG, defines),
     };
+    this.stars = createProgram(gl, QUAD_VERT, STARS_FRAG, defines);
     this.textures = {
       moonColor: placeholderTexture(gl, [120, 120, 120, 255], { srgb: true }),
       moonSlope: placeholderTexture(gl, [128, 128, 128, 255], { srgb: false }),
@@ -168,6 +171,14 @@ export class BodyRenderer {
     gl.disable(gl.DEPTH_TEST);
 
     const basis = [...cam.right, ...cam.up, ...cam.forward];
+    // Stars first, over the black background; every body is drawn on top and covers them.
+    gl.useProgram(this.stars.handle);
+    gl.uniform4f(this.stars.loc('uRect'), -1, -1, 1, 1);
+    gl.uniform2f(this.stars.loc('uResolution'), width, height);
+    gl.uniformMatrix3fv(this.stars.loc('uCamBasis'), false, basis);
+    gl.uniform1f(this.stars.loc('uTanHalfFov'), cam.tanHalfFov);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
     for (const body of drawOrder(placeBodies(inputs, bodyScale), cam.pos)) {
       if (only && !only.includes(body.kind)) continue;
       const rel = sub(body.pos, cam.pos); // double precision here, float32 only after this
@@ -202,6 +213,7 @@ export class BodyRenderer {
 
   dispose(): void {
     for (const p of Object.values(this.programs)) this.gl.deleteProgram(p.handle);
+    this.gl.deleteProgram(this.stars.handle);
     for (const t of Object.values(this.textures)) this.gl.deleteTexture(t);
   }
 

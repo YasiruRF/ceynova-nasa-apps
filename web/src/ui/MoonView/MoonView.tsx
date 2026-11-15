@@ -1,4 +1,5 @@
 import { ShellNav } from '../ShellNav/ShellNav';
+import { Journey } from '../Journey/Journey';
 import '../ShellNav/ShellNav.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
@@ -15,7 +16,8 @@ import { LUNAR_FEATURES, visibleFeatureLabels } from '../../data/lunarFeatures';
 import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
-import { PathsToggle } from './PathsToggle';
+import { PathsBar } from './PathsToggle';
+import { PlayExtrasContext } from '../TimeControls/TimeControls';
 import './PathsToggle.css';
 import { TravelLines } from './travelLines';
 import { LUNAR_REGIONS, LunarRegionsOverlay, classifyLunarRegion, type LunarRegionId } from './lunarRegions';
@@ -357,9 +359,20 @@ export function MoonView({
         // The planner's working panel opens at the left edge, under the header.
         const headBottom = rootRef.current?.querySelector('.mv-header')?.getBoundingClientRect().bottom ?? 64;
         panelManager.move(id, { x: 16, y: Math.ceil(headBottom) + 12 }, { width: w, height: 160 }, reserve.left);
+      } else if (id === 'summary') {
+        // The summary takes the right edge and pushes the advisor aside, left of it, never under the planner.
+        panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
+        const aw = Math.min(WORKSPACE_PANELS.find((p) => p.id === 'advisor')?.width ?? 420, window.innerWidth - 16);
+        const planW = WORKSPACE_PANELS.find((p) => p.id === 'pagemain')?.width ?? 460;
+        panelManager.move('advisor', { x: Math.max(16 + planW + 12, window.innerWidth - w - 16 - aw - 12), y: Math.ceil(metaBottom) + 12 }, { width: aw, height: 160 }, reserve.right);
       } else {
         panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
       }
+    }
+    if (prevOpen.current.has('summary') && !openIds.has('summary') && openIds.has('advisor')) {
+      const aw = Math.min(WORKSPACE_PANELS.find((p) => p.id === 'advisor')?.width ?? 420, window.innerWidth - 16);
+      const mb = rootRef.current?.querySelector('.mv-meta')?.getBoundingClientRect().bottom ?? 120;
+      panelManager.move('advisor', { x: window.innerWidth - aw - 16, y: Math.ceil(mb) + 12 }, { width: aw, height: 160 }, reserve.right);
     }
     prevOpen.current = openIds;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -381,7 +394,6 @@ export function MoonView({
             <p className="mv-card__name">{panelSite.name}</p>
             <div className="mv-card__chips">
               <Chip>{horizonLoading ? 'Loading selected horizon...' : TIER_LABEL[panelSite.tier]}</Chip>
-              {!panelSite.verified && <Chip>Coordinates not yet double-checked</Chip>}
             </div>
             {horizonReason && !horizonLoading && <p className="ws-note">{horizonReason}</p>}
             <dl className="mv-card__grid">
@@ -393,15 +405,7 @@ export function MoonView({
               <dd>
                 {coordKindLabel(panelSite.coordKind)} {tag && <SourceTag source={tag} />}
               </dd>
-              <dt>Source</dt>
-              <dd className="mv-card__source">{panelSite.coordSource}</dd>
             </dl>
-            {panelSite.coordNote && (
-              <details className="mv-card__note">
-                <summary>How this point was chosen</summary>
-                <p>{panelSite.coordNote}</p>
-              </details>
-            )}
             <div className="mv-card__actions">
               {onOpenSiteSky && !systemScale && (
                 <Chip onClick={() => startDescent(panelSite)}>
@@ -557,32 +561,10 @@ export function MoonView({
           <span className="mv-title__tick" aria-hidden="true" />
           <h1 className="mv-title__mark">CeyNova</h1>
           <p className="mv-title__sub">Lunar Landing Site Navigator</p>
-          <p className="mv-title__promise">See when the Sun and Earth are above the horizon at a landing site, on any date.</p>
           {onEnter && (
-            <div className="mv-doors">
-              {([
-                ['Check a landing', 'evaluate'],
-                ['My date slipped', 'compare'],
-                ['Learn how the Moon works', 'learn'],
-              ] as const).map(([label, panel], i) => (
-                <button
-                  key={panel}
-                  type="button"
-                  className="mv-enter"
-                  data-primary={i === 0}
-                  tabIndex={entered ? -1 : 0}
-                  onClick={() => {
-                    onEnter(panel);
-                    workspace?.show(panel);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-              <button type="button" className="mv-explore" tabIndex={entered ? -1 : 0} onClick={() => onEnter()}>
-                Explore the Moon freely
-              </button>
-            </div>
+            <button type="button" className="mv-enter" tabIndex={entered ? -1 : 0} onClick={() => onEnter()}>
+              Enter
+            </button>
           )}
         </header>
 
@@ -619,7 +601,7 @@ export function MoonView({
             </div>
             <span className="mv-header__sep" aria-hidden="true" />
             {workspace && (
-              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} />
+              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} menuOnly={Boolean(workspace.screen) && !workspace.planPage} />
             )}
           </nav>
         )}
@@ -682,15 +664,18 @@ export function MoonView({
           Moon imagery: NASA Scientific Visualization Studio, CGI Moon Kit (LROC, LOLA). Lighting is illustrative.
         </p>
 
-        {entered && (
+        {entered && workspace?.screen && !workspace.planPage && <Journey workspace={workspace} hasSite={Boolean(selected)} />}
+
+        {entered && !(workspace?.screen && !workspace.planPage) && (
           <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
 
         {entered && (
-          <PathsToggle
+          <PlayExtrasContext.Provider
+            value={
+          <PathsBar
             checked={showPaths}
             onChange={setShowPaths}
-            watch={`${workspace?.planPage}${[...(workspace?.open ?? [])].join()}${Boolean(selected)}${userPinIds?.size ?? 0}${pinMode}`}
             extraToggles={systemScale ? [{ label: 'Highlight Moon & Earth', checked: showSystemBodies, onChange: setShowSystemBodies }] : undefined}
             pinning={
               onAddUserPin && !systemScale
@@ -713,9 +698,12 @@ export function MoonView({
                 : undefined
             }
           />
+        
+            }
+          >
+            {children}
+          </PlayExtrasContext.Provider>
         )}
-
-        {entered && children}
       </div>
     </main>
   );

@@ -9,6 +9,8 @@ export const WORKSPACE_PANELS = [
   // The planner page (Plan tab): the working panel on the left, the answer on the right.
   { id: 'pagemain', title: 'Mission planner', nav: 'Plan', width: 460 },
   { id: 'advisor', title: 'Where to land', nav: 'Where to land', width: 420 },
+  // The mission summary: opens beside the planner and the advisor when the planner's last step is finished.
+  { id: 'summary', title: 'Mission summary', nav: 'Summary', width: 380 },
   { id: 'sites', title: 'Sites', nav: 'Sites', width: 340 },
   { id: 'companion', title: '2D view', nav: '2D view', width: 320 },
   { id: 'readouts', title: 'Metrics', nav: 'Metrics', width: 360 },
@@ -24,7 +26,23 @@ export const WORKSPACE_PANELS = [
 
 export type WorkspacePanelId = (typeof WORKSPACE_PANELS)[number]['id'];
 
+/** Screens of the guided journey. The first four are the spine; the rest are side trips that return to the answer. */
+export const JOURNEY_SCREENS = ['where', 'date', 'answer', 'brief', 'compare', 'dates', 'meaning', 'calc', 'find', 'learn', 'slip', 'plan', 'advisor', 'psummary'] as const;
+/** The plan route (we choose the site from your limits) uses these screens; every other screen is the pick route. */
+export const PLAN_SCREENS: readonly string[] = ['plan', 'advisor', 'psummary'];
+export type JourneyScreen = (typeof JOURNEY_SCREENS)[number];
+
 export interface WorkspaceBinding {
+  /** Which way the guide is being walked: you pick the site, or the planner picks it from your limits. */
+  route: 'pick' | 'plan';
+  /** True once the planner has a summary to show. */
+  hasSummary: boolean;
+  summaryOpen: boolean;
+  /** Current journey screen, or null when the Moon is shown alone. */
+  screen: JourneyScreen | null;
+  setScreen: (s: JourneyScreen | null) => void;
+  /** Content of any panel or journey screen by id. */
+  render: (id: string) => import('react').ReactNode;
   /** Ids of the panels the user has opened. */
   open: ReadonlySet<string>;
   toggle: (id: string) => void;

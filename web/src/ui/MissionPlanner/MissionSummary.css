@@ -1,0 +1,20 @@
+/* Mission summary panel. Tokens only; outcomes are always written out, never colour alone. */
+.ms-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.ms-verdict {
+  margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px;
+  font-family: var(--font-mono); font-size: var(--text-sm); letter-spacing: 0.08em; text-transform: uppercase;
+}
+.ms-verdict[data-outcome='Confirmed'] { border-left-color: var(--text-primary); }
+.ms-verdict[data-outcome='Possible'] { border-left-style: dashed; border-left-color: var(--text-primary); }
+.ms-verdict[data-outcome='Fail'] { border-left-color: var(--accent-red); }
+.ms-h { margin: 6px 0 0; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); font-weight: 400; }
+.ms-limits, .ms-notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.ms-notes { gap: 6px; font-size: var(--text-sm); line-height: 1.45; color: var(--text-secondary); }
+.ms-notes li::before { content: '- '; }
+.ms-limit__head { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); }
+.ms-limit__head strong { font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; font-weight: 400; text-transform: uppercase; }
+.ms-limit[data-ok='false'] .ms-limit__head strong { color: var(--accent-red); }
+.ms-limit__bar { position: relative; height: 8px; margin: 6px 0 4px; background: var(--data-blocked); border-radius: 2px; }
+.ms-limit__fill { position: absolute; inset: 0 auto 0 0; background: var(--text-primary); border-radius: 2px; }
+.ms-limit__tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--accent-red); }
+.ms-limit small { color: var(--text-secondary); font-size: var(--text-xs); }

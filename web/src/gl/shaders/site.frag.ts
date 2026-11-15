@@ -104,8 +104,9 @@ vec3 moonSurface(vec3 rd, float elDeg, float horDeg) {
   float earthLit = 0.5 * (1.0 - dot(uSunDir, earthDir));
   col += albedo * max(dot(nb, earthDir), 0.0) * earthLit * EARTHSHINE * vec3(0.62, 0.76, 1.0);
 
-  // Ambient floor so unlit lunar regolith stays clearly separated from the pure-black sky.
-  col += albedo * 0.055 + vec3(0.014, 0.015, 0.019);
+  // Mild ambient floor so the ground can still be read at lunar night (illustrative, not a physical value),
+  // and stays clearly separated from the pure-black sky.
+  col += albedo * 0.13 + vec3(0.030, 0.032, 0.040);
   return col;
 }
 

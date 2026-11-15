@@ -340,3 +340,7 @@
     animation: none;
   }
 }
+
+/* Face Sun / Face Earth carry the body colours used everywhere else. */
+.sv-look--sun { border-bottom: 2px solid var(--data-sun); }
+.sv-look--earth { border-bottom: 2px solid var(--data-earth); }

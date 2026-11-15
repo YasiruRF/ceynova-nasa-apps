@@ -28,7 +28,7 @@ const DAY_MS = 86_400_000;
 const LINK = decodePermalink(window.location.search);
 const LINK_CUSTOM = LINK.a ? parseCustomId(LINK.a.siteId) : null;
 const TODAY_UTC_MS = Math.floor(Date.now() / DAY_MS) * DAY_MS;
-const INITIAL_WINDOW = { startMs: LINK.a?.startMs ?? Date.now(), durationMs: LINK.a?.durationMs ?? 29.5 * DAY_MS };
+const INITIAL_WINDOW = { startMs: LINK.a?.startMs ?? Date.now(), durationMs: LINK.a?.durationMs ?? 14 * DAY_MS };
 const yearLoader = createYearLoader(httpFetchYear(import.meta.env.BASE_URL));
 /** Ephemeris sample on the main thread, or null when that time is not loaded. */
 const sampleOrNull = availableSample;
@@ -56,11 +56,11 @@ export function App() {
   const [ephemerisReady, setEphemerisReady] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(LINK.a && !LINK_CUSTOM ? LINK.a.siteId : null);
-  const [entered, setEntered] = useState(Boolean(LINK.a || LINK.plan));
+  const [entered, setEntered] = useState(Boolean(LINK.a || LINK.plan || LINK.panel));
   const [mode, setMode] = useState<Mode>(LINK.mode ?? 'planner');
   // Mission planner state (core/planner.ts); the planner page is a mode of the Moon view.
   const [plan, setPlan] = useState<PlannerState>(() => decodePlan(LINK.plan, TODAY_UTC_MS) ?? defaultPlanner(TODAY_UTC_MS));
-  const [planPage, setPlanPage] = useState(Boolean(LINK.plan));
+  const [planPage, setPlanPage] = useState(false);
   // The mission window (Part 5): a start and a duration. The clock window always matches it.
   const [win, setWin] = useState(INITIAL_WINDOW);
   const [windowBusy, setWindowBusy] = useState(false);
@@ -225,7 +225,7 @@ export function App() {
   );
 
   // Permalink for the current state (T5.6). A custom point is written as custom:<lat>:<lon>.
-  const uiRef = useRef<{ panel?: string; detail?: 'simple' | 'science' }>({ panel: LINK.panel, detail: LINK.detail });
+  const uiRef = useRef<{ panel?: string; detail?: 'simple' | 'science'; plan?: boolean }>({ panel: LINK.panel ?? (LINK.plan ? 'gplan' : undefined), detail: LINK.detail, plan: Boolean(LINK.plan) });
   const permalinkQuery = (tMs: number): string => {
     const c = customState.result?.site;
     const siteId = selectedId === CUSTOM_ID && c ? `custom:${c.latDeg}:${c.lonDegEast}` : selectedId;
@@ -233,7 +233,7 @@ export function App() {
       a: siteId ? { siteId, startMs: win.startMs, durationMs: win.durationMs, landerClass } : undefined,
       mode,
       tMs,
-      plan: planPage ? encodePlan(plan) : undefined,
+      plan: planPage || uiRef.current.plan ? encodePlan(plan) : undefined,
       panel: planPage ? undefined : uiRef.current.panel,
       detail: uiRef.current.detail === 'science' ? 'science' : undefined,
     });
@@ -342,7 +342,7 @@ export function App() {
     [plan, planPage, onLoadWindow, compareLoad, win.startMs, selectedId, win, mode, customState.result],
   );
   const workspace = useWorkspace({
-    initial: { panel: LINK.panel, detail: LINK.detail },
+    initial: { panel: LINK.panel ?? (LINK.plan ? 'gplan' : undefined), detail: LINK.detail, planLink: Boolean(LINK.plan) },
     clock,
     clearance,
     timeline,
@@ -369,13 +369,22 @@ export function App() {
     dataError,
     planner: plannerCtx,
   });
-  uiRef.current = { panel: [...workspace.open][0], detail: workspace.detail };
+  // A guided screen is stored as the panel 'g' + its name (letters only, as the link format requires).
+  uiRef.current = { plan: workspace.route === 'plan' && Boolean(workspace.screen), panel: workspace.screen ? `g${workspace.screen}` : [...workspace.open][0], detail: workspace.detail };
+  // The guided path never starts empty: with no site chosen yet, the prepared example is pre-selected.
+  useEffect(() => {
+    if (workspace.screen && !selectedId && sites?.some((s) => s.id === EXAMPLE_SITE_ID)) selectSite(EXAMPLE_SITE_ID);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the guide opens or the site list arrives
+  }, [workspace.screen, sites]);
   useEffect(() => {
     if (!entered) return;
     window.history.replaceState(null, '', `${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the open panel and detail level are part of the link
-  }, [workspace.open, workspace.detail]);
+  }, [workspace.open, workspace.detail, workspace.screen]);
 
+
+  // The play bar's window: the days the animation runs over.
+  const playWindow = { startMs: win.startMs, durationMs: win.durationMs, onWindow: changeWindow, busy: windowBusy, error: windowError };
 
   const openSiteSky = () => {
     if (!selectedId && sites?.[0]) setSelectedId(sites[0].id);
@@ -415,7 +424,7 @@ export function App() {
         onClearUserPins={onClearUserPins}
       >
         <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
-        <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />
+        <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} window={playWindow} />
       </MoonView>
       {scale === 'site' && activeSite && (
         <SiteView
@@ -433,7 +442,7 @@ export function App() {
           workspace={workspace}
         >
           <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
-          <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />
+          <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} window={playWindow} />
         </SiteView>
       )}
     </>

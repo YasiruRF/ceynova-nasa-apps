@@ -9,7 +9,6 @@ import {
   LIMITS,
   TIER_MEANING,
   TIER_NAME,
-  VALIDATION_FROM,
   VALIDATION_ROWS,
   VALIDATION_SUMMARY,
   marginRows,
@@ -28,7 +27,7 @@ export interface MethodPanelProps {
 
 const deg = (v: number) => `${v.toFixed(v === 0 ? 0 : 6)}`;
 
-/** Method and sources panel (T3.10, Part 7 item 9): provenance, margins, assumptions and limits. */
+/** Method and sources panel: provenance, margins, assumptions and limits. */
 export function MethodPanel({ site, horizon, mock }: MethodPanelProps) {
   return (
     <div className="ws-stack mp">
@@ -133,7 +132,7 @@ export function MethodPanel({ site, horizon, mock }: MethodPanelProps) {
         </h3>
         <p className="ws-summary">{VALIDATION_SUMMARY}</p>
         <DataTable
-          caption={`SPICE minus Horizons, degrees, Shackleton rim point. Source: ${VALIDATION_FROM}`}
+          caption="SPICE minus Horizons, degrees, Shackleton rim point"
           columns={['UTC', 'Body', 'Quantity', 'SPICE', 'Horizons', 'Difference']}
           rows={VALIDATION_ROWS.map((r) => [r.utc, r.body, r.quantity, deg(r.spice), deg(r.horizons), deg(r.diff)])}
         />

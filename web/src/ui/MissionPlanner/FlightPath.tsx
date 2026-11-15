@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sampleAt } from '../../core/ephemeris';
 import { FLIGHT_PHASES, bezier, earthMoonDistanceKm, flightPlan, missionAt, pathFraction, transferMetrics, type P2 } from '../../core/flight';
 import { formatTime, type Zone } from '../../core/planner';
 import './FlightPath.css';
@@ -42,7 +43,11 @@ function Shuttle() {
  */
 export function FlightPath({ touchdownMs, transitDays, surfaceDays, zone }: FlightPathProps) {
   const plan = useMemo(() => flightPlan(touchdownMs, transitDays, surfaceDays), [touchdownMs, transitDays, surfaceDays]);
-  const distInfo = useMemo(() => earthMoonDistanceKm(touchdownMs), [touchdownMs]);
+  const distInfo = useMemo(
+    // A touchdown date outside the loaded ephemeris years falls back to the mean distance instead of crashing the planner.
+    () => earthMoonDistanceKm(touchdownMs, (ms) => { try { return sampleAt(ms); } catch { return null; } }),
+    [touchdownMs],
+  );
   const transfer = useMemo(() => transferMetrics(distInfo.km), [distInfo.km]);
   const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [s, setS] = useState(0); // 0..1 along the whole mission

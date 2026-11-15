@@ -21,7 +21,7 @@ interface Props {
 }
 
 /** Panels that have their own tab, so they are not repeated in the menu. */
-const OWN_TAB = new Set(['evaluate', 'compare', 'advisor', 'pagemain']);
+const OWN_TAB = new Set(['advisor', 'pagemain', 'summary']);
 /** Specialist panels, listed in the menu only in Science mode. */
 const SCIENCE_ONLY = new Set(['companion', 'power']);
 
@@ -48,7 +48,7 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly =
     const id = target === 'compare' ? 'compare' : 'evaluate';
     if (!open.has(id)) toggle(id);
   };
-  const more = panels.filter((p) => (detail === 'science' || !SCIENCE_ONLY.has(p.id) || open.has(p.id)) && (menuOnly ? p.id !== 'pagemain' && p.id !== 'advisor' : !OWN_TAB.has(p.id)));
+  const more = panels.filter((p) => (detail === 'science' || !SCIENCE_ONLY.has(p.id) || open.has(p.id)) && (menuOnly ? p.id !== 'pagemain' && p.id !== 'advisor' && p.id !== 'summary' : !OWN_TAB.has(p.id)));
   const tab = (label: string, current: boolean, onClick: () => void) => (
     <button type="button" className="mv-nav sn-tab" aria-current={current ? 'page' : undefined} onClick={onClick}>
       {label}
@@ -73,10 +73,9 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly =
           </>
         ) : (
           <>
+            {workspace.setScreen && tab('Guide', false, () => workspace.setScreen(workspace.screen ? workspace.screen : 'where'))}
             {tab('Explore', shell === 'explore', () => go('explore'))}
-            {tab('Evaluate', shell === 'evaluate', () => go('evaluate'))}
-            {tab('Compare', shell === 'compare', () => go('compare'))}
-            {tab('Plan', false, () => go('plan'))}
+
           </>
         )}
       </div>
