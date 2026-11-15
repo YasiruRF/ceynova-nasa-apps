@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  GEOMETRIC_WARNING, applyPreset, buildOpsSchedule, candidateSites, classify, classifyDay, decodePlan, defaultPlanner, edit, encodePlan,
+  GEOMETRIC_WARNING, applyPreset, buildOpsSchedule, candidateSites, classify, classifyDay, classifyDayFull, decodePlan, defaultPlanner, edit, encodePlan,
   findTopLaunchWindows, formatMissionBrief, formatTime, rankSites, regionOf, triage, type MissionPlanState,
 } from './planner';
 import type { DelayPoint, Interval, MetricsResult, Site } from './types';
@@ -66,6 +66,18 @@ describe('sites', () => {
     const picks = [mk('fail', metrics([0.1, 0.2], [10, 5], [0.9, 0.9])), mk('ok', metrics([0.7, 0.8], [10, 5], [0.6, 0.7])), mk('maybe', metrics([0.6, 0.7], [10, 5], [0.6, 0.7]))];
     expect(rankSites(picks).map((p) => p.site.id)).toEqual(['ok', 'maybe', 'fail']);
     expect(triage(picks)).toEqual({ Confirmed: 1, Possible: 1, Fail: 1 });
+  });
+});
+
+describe('Earth checked on every start day', () => {
+  const lim = { minSunPct: 60, maxDarknessHrs: 48, durationDays: 14, minEarthPct: 50, comms: 'dte' as const };
+  it('downgrades a day whose Earth share misses the limit and shortens the slip buffer', () => {
+    const sun = [point(0, 0.9, 6), point(1, 0.9, 6), point(2, 0.9, 6)];
+    const earth = [point(0, 0.8, 6), point(1, 0.8, 6), point(2, 0.1, 6)];
+    expect(classifyDayFull(lim, sun[2], earth[2]).cls).toBe('Fail');
+    expect(classifyDayFull(lim, sun[0], earth[0]).cls).toBe('Confirmed');
+    const w = findTopLaunchWindows(sun, lim, 3, undefined, earth);
+    expect(w[0].slipBufferDays).toBeLessThanOrEqual(1);
   });
 });
 

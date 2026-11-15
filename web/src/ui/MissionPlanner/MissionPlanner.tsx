@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { EPHEMERIS_COVERAGE_YEARS } from '../../core/config';
 import {
-  GEOMETRIC_WARNING, PRESETS, applyPreset, buildOpsSchedule, classify, durationMs, edit, findTopLaunchWindows, formatMissionBrief,
+  GEOMETRIC_WARNING, PRESETS, applyPreset, buildOpsSchedule, classify, durationMs, earthChecked, edit, findTopLaunchWindows, formatMissionBrief,
   formatTime, readMetrics, type PlannerState, type PresetId, type Zone,
 } from '../../core/planner';
 import { delayExplorer } from '../../core/scoring';
@@ -108,11 +108,17 @@ export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, cl
   // One year of Sun intervals for the target site, computed once in the worker; every start date is an overlap query.
   const yearSc = siteId ? { siteId, landerClass, startMs: plan.startMs, durationMs: 364 * DAY_MS + dur } : null;
   const yearCoverage = yearSc ? coverageMessage(yearSc) : null;
-  const year = yearSc && !yearCoverage ? science.scenario(yearSc, ['sun']) : null;
-  const yearError = yearSc ? requestFailure(science, yearSc, ['sun']) : null;
+  const year = yearSc && !yearCoverage ? science.scenario(yearSc, ['sun', 'earth']) : null;
+  const yearError = yearSc ? requestFailure(science, yearSc, ['sun', 'earth']) : null;
   const points = useMemo(
     () => (year ? delayExplorer(year.sunResult, { candidateStarts: { startMs: plan.startMs, endMs: plan.startMs + 365 * DAY_MS }, durationMs: dur, stepMs: DAY_MS }).points : []),
     [year, plan.startMs, dur],
+  );
+  // Earth for every start day, from the same year of intervals, so the heatmap and slip buffer check Earth too.
+  const earthPoints = useMemo(
+    () => (year && earthChecked(plan) ? delayExplorer(year.earthResult, { candidateStarts: { startMs: plan.startMs, endMs: plan.startMs + 365 * DAY_MS }, durationMs: dur, stepMs: DAY_MS }).points : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the Earth limit switches matter here
+    [year, plan.startMs, dur, plan.comms, plan.minEarthPct],
   );
   const limits = { minSunPct: plan.minSunPct, maxDarknessHrs: plan.maxDarknessHrs, durationDays: plan.durationDays };
   const windows = useMemo(
@@ -121,10 +127,10 @@ export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, cl
         ? findTopLaunchWindows(points, { ...limits, minEarthPct: plan.minEarthPct, comms: plan.comms }, 3, (t) => {
             const r = science.scenario({ siteId, landerClass, startMs: t, durationMs: dur });
             return r ? readMetrics(r.metrics)?.earthPct : undefined;
-          })
+          }, earthPoints)
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` changes when a result arrives
-    [points, siteId, plan.minSunPct, plan.maxDarknessHrs, plan.minEarthPct, plan.comms, dur, science, version, landerClass],
+    [points, earthPoints, siteId, plan.minSunPct, plan.maxDarknessHrs, plan.minEarthPct, plan.comms, dur, science, version, landerClass],
   );
   const reading = (startMs: number) => {
     const r = siteId ? science.scenario({ siteId, landerClass, startMs, durationMs: dur }) : null;
@@ -295,7 +301,7 @@ export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, cl
             {siteId && windowMs !== null && !opsRes && <ScienceRetry science={science} scenario={{ siteId, landerClass, startMs: windowMs, durationMs: dur }} />}
             {yearSc && yearError && <ScienceRetry science={science} scenario={yearSc} bodies={['sun']} />}
             {!yearCoverage && !year && siteId && !yearError && <p className="ws-summary" role="status">Computing a year of Sun intervals…</p>}
-            {points.length > 0 && <WindowHeatmap points={points} limits={limits} startMs={plan.startMs} windows={windows} zone={zone} />}
+            {points.length > 0 && <WindowHeatmap points={points} earthPoints={earthPoints} earthLimit={{ minEarthPct: plan.minEarthPct, comms: plan.comms }} limits={limits} startMs={plan.startMs} windows={windows} zone={zone} />}
             {points.length > 0 && (
               <>
                 <h3 className="ws-h">Top launch windows</h3>
@@ -311,7 +317,7 @@ export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, cl
                           <th scope="col">Touchdown start ({zone === 'utc' ? 'UTC' : 'UTC+5:30'})</th>
                           <th scope="col">Sun above terrain horizon (cautious / optimistic)</th>
                           <th scope="col">Longest darkness (cautious / optimistic)</th>
-                          <th scope="col">Launch-slip buffer (Sun limits only)</th>
+                          <th scope="col">Launch-slip buffer{earthPoints ? '' : ' (Sun limits only)'}</th>
                           {plan.comms === 'dte' && <th scope="col">Line of sight to Earth (cautious)</th>}
                           <th scope="col">Action</th>
                         </tr>

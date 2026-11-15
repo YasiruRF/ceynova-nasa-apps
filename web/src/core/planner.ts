@@ -193,6 +193,31 @@ export function classifyDay(l: WindowLimits, p: DelayPoint): { cls: DayClass; su
   return { cls, sunC, sunO, darkHrs };
 }
 
+const OUTCOME_ORDER: Record<Outcome, number> = { Confirmed: 0, Possible: 1, Fail: 2 };
+
+/** Line of sight to Earth for one start day, read from the same one-pass series as the Sun. */
+export function earthDayPct(e: DelayPoint): Pair | null {
+  if (e.status !== 'complete') return null;
+  const span = e.endMs - e.startMs;
+  return { cautious: e.sunFractionCautious * 100, optimistic: ((e.knownDurationsMs.clear + e.knownDurationsMs.marginal) / span) * 100 };
+}
+
+/**
+ * A start day judged on the Sun limits and, when an Earth series is given and Earth is checked, on the Earth limit too.
+ * The weaker of the two outcomes wins, so a Confirmed day is Confirmed against every limit that was checked.
+ */
+export function classifyDayFull(
+  l: WindowLimits & { minEarthPct?: number; comms?: CommsMode }, p: DelayPoint, e?: DelayPoint,
+): ReturnType<typeof classifyDay> {
+  const base = classifyDay(l, p);
+  const min = l.minEarthPct ?? 0;
+  if (!e || base.cls === 'Incomplete' || l.comms !== 'dte' || min <= 0) return base;
+  const pct = earthDayPct(e);
+  if (!pct) return { ...base, cls: 'Incomplete' };
+  const earthCls: Outcome = pct.cautious >= min ? 'Confirmed' : pct.optimistic >= min ? 'Possible' : 'Fail';
+  return { ...base, cls: OUTCOME_ORDER[earthCls] > OUTCOME_ORDER[base.cls] ? earthCls : base.cls };
+}
+
 export interface RankedLaunchWindow {
   startEpochUtc: number;
   cautiousMetrics: { sunPct: number; darknessHrs: number };
@@ -220,8 +245,8 @@ function slackOf(l: WindowLimits, sunC: number, darkHrs: number): number {
  * `earth` (optional) screens the candidates for line of sight to Earth: a null/undefined answer keeps the
  * candidate (not yet checked); an answer below the limit drops it.
  */
-export function findTopLaunchWindows(series: DelayPoint[], req: WindowLimits & { minEarthPct?: number; comms?: CommsMode }, topN = 3, earth?: EarthCheck): RankedLaunchWindow[] {
-  const days = series.map((p) => ({ p, ...classifyDay(req, p) }));
+export function findTopLaunchWindows(series: DelayPoint[], req: WindowLimits & { minEarthPct?: number; comms?: CommsMode }, topN = 3, earth?: EarthCheck, earthSeries?: DelayPoint[]): RankedLaunchWindow[] {
+  const days = series.map((p, i) => ({ p, ...classifyDayFull(req, p, earthSeries?.[i]) }));
   const runs: Array<{ rep: number; end: number; len: number; slack: number }> = [];
   for (let i = 0; i < days.length; ) {
     if (days[i].cls !== 'Confirmed') { i++; continue; }
@@ -239,7 +264,7 @@ export function findTopLaunchWindows(series: DelayPoint[], req: WindowLimits & {
   const out: RankedLaunchWindow[] = [];
   for (const r of runs) {
     const d = days[r.rep];
-    const e = needEarth ? earth(d.p.startMs) ?? null : null;
+    const e = earthSeries?.[r.rep] ? earthDayPct(earthSeries[r.rep]) : needEarth ? earth(d.p.startMs) ?? null : null;
     if (needEarth && e && e.cautious < (req.minEarthPct ?? 0)) continue;
     out.push({
       startEpochUtc: d.p.startMs, cautiousMetrics: { sunPct: d.sunC, darknessHrs: d.darkHrs }, optimisticMetrics: { sunPct: d.sunO, darknessHrs: null },

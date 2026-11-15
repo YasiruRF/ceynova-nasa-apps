@@ -1,11 +1,14 @@
 import type { DelayPoint } from '../../core/types';
-import { classifyDay, formatDate, type RankedLaunchWindow, type WindowLimits, type Zone } from '../../core/planner';
+import { classifyDayFull, formatDate, type RankedLaunchWindow, type WindowLimits, type Zone } from '../../core/planner';
 
 const DAY_MS = 86_400_000;
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export interface WindowHeatmapProps {
   points: DelayPoint[];
+  /** Earth for every start day; when absent only the Sun limits colour the bar. */
+  earthPoints?: DelayPoint[];
+  earthLimit?: { minEarthPct: number; comms: 'dte' | 'relay' };
   limits: WindowLimits;
   startMs: number;
   windows: RankedLaunchWindow[];
@@ -17,8 +20,8 @@ export interface WindowHeatmapProps {
  * enough data. The cautious reading decides; Possible means only the optimistic Sun share meets the limit.
  * The numbers under the bar say the same thing in text.
  */
-export function WindowHeatmap({ points, limits, startMs, windows, zone }: WindowHeatmapProps) {
-  const cls = points.map((p) => classifyDay(limits, p).cls);
+export function WindowHeatmap({ points, earthPoints, earthLimit, limits, startMs, windows, zone }: WindowHeatmapProps) {
+  const cls = points.map((p, i) => classifyDayFull({ ...limits, ...earthLimit }, p, earthPoints?.[i]).cls);
   const n = points.length || 1;
   const count = (c: string) => cls.filter((x) => x === c).length;
   const ticks = points.flatMap((p, i) => (new Date(p.startMs).getUTCDate() === 1 ? [{ i, label: MONTH[new Date(p.startMs).getUTCMonth()] }] : []));
@@ -56,7 +59,7 @@ export function WindowHeatmap({ points, limits, startMs, windows, zone }: Window
         <span><i className="wh-sw" data-cls="Fail" /> Fail {count('Fail')} d</span>
         {count('Incomplete') > 0 && <span><i className="wh-sw" data-cls="Incomplete" /> Not enough data {count('Incomplete')} d</span>}
       </figcaption>
-      <p className="wh-key">Colours check the Sun limits you set. Earth is checked only for the representative start date, not every day.</p>
+      <p className="wh-key">{earthPoints ? 'Colours check the Sun limits and the Earth limit you set, for every start day.' : 'Colours check the Sun limits you set. Earth is not checked for every day.'}</p>
     </figure>
   );
 }
