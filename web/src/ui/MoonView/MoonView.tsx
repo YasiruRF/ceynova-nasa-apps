@@ -556,11 +556,32 @@ export function MoonView({
           <span className="mv-title__tick" aria-hidden="true" />
           <h1 className="mv-title__mark">CeyNova</h1>
           <p className="mv-title__sub">Lunar Landing Site Navigator</p>
-          <p className="mv-title__sub">See when the Sun and Earth are above the horizon at a landing site, on any date.</p>
+          <p className="mv-title__promise">See when the Sun and Earth are above the horizon at a landing site, on any date.</p>
           {onEnter && (
-            <button type="button" className="mv-enter" tabIndex={entered ? -1 : 0} onClick={onEnter}>
-              Check a landing
-            </button>
+            <div className="mv-doors">
+              {([
+                ['Check a landing', 'evaluate'],
+                ['My date slipped', 'compare'],
+                ['Learn how the Moon works', 'learn'],
+              ] as const).map(([label, panel], i) => (
+                <button
+                  key={panel}
+                  type="button"
+                  className="mv-enter"
+                  data-primary={i === 0}
+                  tabIndex={entered ? -1 : 0}
+                  onClick={() => {
+                    onEnter();
+                    workspace?.show(panel);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              <button type="button" className="mv-explore" tabIndex={entered ? -1 : 0} onClick={onEnter}>
+                Explore the Moon freely
+              </button>
+            </div>
           )}
         </header>
 

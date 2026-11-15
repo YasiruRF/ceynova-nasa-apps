@@ -808,3 +808,36 @@
   letter-spacing: 0.1em;
   color: var(--text-hud);
 }
+
+/* ---- landing doors ---- */
+.mv-title__promise {
+  margin: 16px 0 0;
+  max-width: 42ch;
+  text-align: center;
+  font-size: var(--text-sm, 0.9rem);
+  color: var(--text-primary);
+  animation: mv-reveal 1.8s var(--ease-praxis) 1.3s both;
+}
+.mv-doors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.mv-doors .mv-enter[data-primary='false'] {
+  border-left-width: 1px;
+}
+.mv-explore {
+  pointer-events: auto;
+  flex-basis: 100%;
+  background: none;
+  border: 0;
+  color: var(--text-hud);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-hud);
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 44px;
+}
