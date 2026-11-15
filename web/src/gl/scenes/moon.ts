@@ -2,6 +2,7 @@ import type { EphemerisSample, Site } from '../../core/types';
 import { siteFrame } from '../../core/geometry';
 import { BodyRenderer, lookAt, type Camera, type FrameInputs, type QualityTier } from '../bodies';
 import { createGlContext } from '../context';
+import { Inertia } from '../inertia';
 import { RenderLoop } from '../loop';
 import { cross, dot, normalize, sub, type Vec3 } from '../math';
 import { PostChain, pickHdrFormat } from '../post/chain';
@@ -250,6 +251,7 @@ export class MoonScene {
   private mixAnim: { from: number; to: number; startMs: number; durMs: number } | null = null;
   private maxDistance = MAX_DISTANCE;
   private readonly pointers = new Map<number, { x: number; y: number }>();
+  private readonly inertia = new Inertia((dx, dy) => this.panBy(dx, dy));
   private readonly cleanup: Array<() => void> = [];
 
   private constructor(
@@ -356,6 +358,7 @@ export class MoonScene {
   }
 
   dispose(): void {
+    this.inertia.cancel();
     this.loop.dispose();
     this.cleanup.forEach((fn) => fn());
     this.bodies.dispose();
@@ -454,6 +457,7 @@ export class MoonScene {
     on('pointerdown', (e) => {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       c.setPointerCapture(e.pointerId);
+      this.inertia.cancel();
       this.stopAnim();
     });
     on('pointermove', (e) => {
@@ -466,16 +470,13 @@ export class MoonScene {
         if (before > 0 && after > 0) this.zoomBy(before / after);
         return;
       }
-      // Degrees per pixel shrink as the camera closes in, so the surface tracks the finger.
-      const k = Math.min(0.5, (0.36 * (this.orbit.distance - 1)) / 2.4);
-      this.orbit = this.clamp({
-        ...this.orbit,
-        lonDeg: this.orbit.lonDeg - (e.clientX - prev.x) * k,
-        latDeg: this.orbit.latDeg + (e.clientY - prev.y) * k,
-      });
-      this.loop.invalidate();
+      this.inertia.track(e.clientX - prev.x, e.clientY - prev.y, performance.now());
+      this.panBy(e.clientX - prev.x, e.clientY - prev.y);
     });
-    const release = (e: PointerEvent) => this.pointers.delete(e.pointerId);
+    const release = (e: PointerEvent) => {
+      this.pointers.delete(e.pointerId);
+      if (this.pointers.size === 0) this.inertia.release(performance.now());
+    };
     on('pointerup', release);
     on('pointercancel', release);
     on(
@@ -494,6 +495,18 @@ export class MoonScene {
     document.addEventListener('visibilitychange', onVisibility);
     this.cleanup.push(() => window.removeEventListener('resize', onResize));
     this.cleanup.push(() => document.removeEventListener('visibilitychange', onVisibility));
+  }
+
+  /** Pans the orbit by a pixel drag delta (also used by the momentum glide). */
+  private panBy(dx: number, dy: number): void {
+    // Degrees per pixel shrink as the camera closes in, so the surface tracks the finger.
+    const k = Math.min(0.5, (0.36 * (this.orbit.distance - 1)) / 2.4);
+    this.orbit = this.clamp({
+      ...this.orbit,
+      lonDeg: this.orbit.lonDeg - dx * k,
+      latDeg: this.orbit.latDeg + dy * k,
+    });
+    this.loop.invalidate();
   }
 
   private clamp(o: OrbitState): OrbitState {
