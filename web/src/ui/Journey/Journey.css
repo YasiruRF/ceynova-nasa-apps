@@ -8,10 +8,12 @@
   width: min(460px, calc(100vw - 48px));
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background: rgba(10, 10, 12, 0.92);
   border: 1px solid var(--border);
   border-radius: 4px;
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  overflow: hidden;
   pointer-events: auto;
   animation: jr-in 0.35s var(--ease-praxis);
 }
@@ -20,6 +22,7 @@
 .jr-top { padding: 12px 16px 0; border-bottom: 1px solid var(--border); }
 .jr-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
 .jr-step {
+  min-width: 0;
   width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
   background: transparent; border: 0; border-bottom: 2px solid var(--border); color: var(--text-secondary);
   font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;

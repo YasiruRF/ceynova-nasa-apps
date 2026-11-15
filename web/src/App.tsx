@@ -248,7 +248,10 @@ export function App() {
   const selectSite = useCallback((id: string | null) => {
     ++customRequest.current; // A later explicit site selection wins over a pending custom response.
     setCustomState((s) => s.status === 'loading' ? { ...s, status: s.result ? 'done' : 'idle' } : s);
-    smoothly(() => setSelectedId(id));
+    smoothly(() => {
+      setSelectedId(id);
+      if (id !== null) setSystemScale(false);
+    });
   }, []);
   const onCustom = useCallback((coords: { latDeg: number; lonDegEast: number }) => {
     const request = ++customRequest.current;
@@ -273,7 +276,10 @@ export function App() {
       science.setSites([immediate]);
       science.setProfile(id, null);
       setUserPins((prev) => [...prev, immediate]);
-      smoothly(() => setSelectedId(id));
+      smoothly(() => {
+      setSelectedId(id);
+      if (id !== null) setSystemScale(false);
+    });
       void resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL, { id, name }, landerClass).then((res) => {
         if (!userPinProfiles.current.has(id)) return; // removed before backend responded
         const nextSite = { ...res.site, coordNote: res.note };
@@ -371,11 +377,13 @@ export function App() {
   });
   // A guided screen is stored as the panel 'g' + its name (letters only, as the link format requires).
   uiRef.current = { plan: workspace.route === 'plan' && Boolean(workspace.screen), panel: workspace.screen ? `g${workspace.screen}` : [...workspace.open][0], detail: workspace.detail };
-  // The guided path never starts empty: with no site chosen yet, the prepared example is pre-selected.
+  // Switch back to Moon scale if the user opens a site-picking Planner screen while in System view.
   useEffect(() => {
-    if (workspace.screen && !selectedId && sites?.some((s) => s.id === EXAMPLE_SITE_ID)) selectSite(EXAMPLE_SITE_ID);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the guide opens or the site list arrives
-  }, [workspace.screen, sites]);
+    if ((workspace.screen === 'where' || workspace.screen === 'advisor' || workspace.screen === 'find') && systemScale) {
+      smoothly(() => setSystemScale(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the guide screen changes
+  }, [workspace.screen]);
   useEffect(() => {
     if (!entered) return;
     window.history.replaceState(null, '', `${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`);
