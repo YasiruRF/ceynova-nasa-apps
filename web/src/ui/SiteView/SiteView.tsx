@@ -351,15 +351,6 @@ export function SiteView({
             >
               {exag ? 'Discs 6×' : 'True scale 1×'}
             </button>
-            <button
-              type="button"
-              className="mv-nav"
-              aria-pressed={lander}
-              onClick={() => setLander((v) => !v)}
-              title="Show or hide an illustrative lander with solar panels (not a real spacecraft design)"
-            >
-              Lander
-            </button>
             {onToggleTimeline && (
               <button
                 type="button"
@@ -514,10 +505,18 @@ export function SiteView({
             setSunPath(on);
             setEarthPath(on);
           }}
-          watch={`${Boolean(drawer)}${sunPath}${earthPath}`}
+          watch={`${Boolean(drawer)}${sunPath}${earthPath}${lander}`}
           legend={[
             { tone: 'sun', label: 'Sun track over one lunar day' },
             { tone: 'earth', label: 'Earth track over one lunar day' },
+          ]}
+          extraToggles={[
+            {
+              label: 'Lander',
+              checked: lander,
+              onChange: setLander,
+              title: 'Show or hide an illustrative lander with solar panels (not a real spacecraft design)',
+            },
           ]}
         />
 

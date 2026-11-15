@@ -664,7 +664,7 @@ export function MoonView({
             checked={showPaths}
             onChange={setShowPaths}
             watch={`${workspace?.planPage}${[...(workspace?.open ?? [])].join()}${Boolean(selected)}${userPinIds?.size ?? 0}${pinMode}`}
-            systemHighlight={systemScale ? { checked: showSystemBodies, onChange: setShowSystemBodies } : undefined}
+            extraToggles={systemScale ? [{ label: 'Highlight Moon & Earth', checked: showSystemBodies, onChange: setShowSystemBodies }] : undefined}
             pinning={
               onAddUserPin && !systemScale
                 ? {

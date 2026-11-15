@@ -22,11 +22,13 @@ export interface PathsToggleProps {
   watch: unknown;
   /** Optional legend lines shown when checked; defaults to the Moon-scale Sun, Earth and Moon orbit key. */
   legend?: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }>;
-  /** Optional illuminating Earth & Moon indicator toggle (used in System scale). */
-  systemHighlight?: {
+  /** Optional secondary checkbox toggles rendered inside the same box. */
+  extraToggles?: Array<{
+    label: string;
     checked: boolean;
     onChange: (on: boolean) => void;
-  };
+    title?: string;
+  }>;
   /** Optional user-pin placement controls (hidden in System scale). */
   pinning?: {
     active: boolean;
@@ -48,7 +50,7 @@ const DEFAULT_LEGEND: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }> =
  * The "Show paths" box. It sits on whichever side has more free space and glides across when panels open, close or
  * move, so it never covers a panel.
  */
-export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND, systemHighlight, pinning }: PathsToggleProps) {
+export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND, extraToggles, pinning }: PathsToggleProps) {
   const [side, setSide] = useState<Side>('right');
   const [narrow, setNarrow] = useState(false);
   const timer = useRef(0);
@@ -96,17 +98,17 @@ export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND,
           ))}
         </ul>
       )}
-      {systemHighlight && (
-        <label className="mv-paths__row" style={{ marginTop: 8 }}>
+      {extraToggles?.map((toggle) => (
+        <label key={toggle.label} className="mv-paths__row" style={{ marginTop: 8 }} title={toggle.title}>
           <input
             type="checkbox"
-            checked={systemHighlight.checked}
-            onChange={(e) => systemHighlight.onChange(e.target.checked)}
+            checked={toggle.checked}
+            onChange={(e) => toggle.onChange(e.target.checked)}
           />
           <span className="mv-paths__box" aria-hidden="true" />
-          <span className="mv-paths__label">Highlight Moon &amp; Earth</span>
+          <span className="mv-paths__label">{toggle.label}</span>
         </label>
-      )}
+      ))}
       {pinning && (
         <div className="mv-paths__pins">
           <button
