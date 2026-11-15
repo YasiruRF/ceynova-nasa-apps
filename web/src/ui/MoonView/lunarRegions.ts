@@ -1,5 +1,5 @@
 import type { Camera } from '../../gl/bodies';
-import { dot, normalize, type Vec3 } from '../../gl/math';
+import { dot, type Vec3 } from '../../gl/math';
 import { unitFromLatLon } from '../../gl/scenes/moon';
 
 export const POLAR_LAT_DEG = 70;
@@ -79,33 +79,9 @@ function sampleMeridian(lonDeg: number, latStart: number, latEnd: number, stepDe
   return pts;
 }
 
-function regionBoundaryPoints(id: LunarRegionId): Vec3[] {
-  switch (id) {
-    case 'north_pole':
-      return sampleRing(POLAR_LAT_DEG, 0, 360, 5);
-    case 'south_pole':
-      return sampleRing(-POLAR_LAT_DEG, 0, 360, 5);
-    case 'nearside':
-      return [
-        ...sampleRing(-POLAR_LAT_DEG, -90, 90, 5),
-        ...sampleMeridian(90, -POLAR_LAT_DEG, POLAR_LAT_DEG, 5),
-        ...sampleRing(POLAR_LAT_DEG, 90, -90, 5),
-        ...sampleMeridian(-90, POLAR_LAT_DEG, -POLAR_LAT_DEG, 5),
-      ];
-    case 'farside':
-      return [
-        ...sampleRing(-POLAR_LAT_DEG, 90, 270, 5),
-        ...sampleMeridian(270, -POLAR_LAT_DEG, POLAR_LAT_DEG, 5),
-        ...sampleRing(POLAR_LAT_DEG, 270, 90, 5),
-        ...sampleMeridian(90, POLAR_LAT_DEG, -POLAR_LAT_DEG, 5),
-      ];
-  }
-}
-
 /**
- * 2D canvas overlay for the Moon-scale view: draws the subtle polar circles (±70°),
- * Nearside/Farside dividing meridians (±90°), North/South Pole spin-axis markers,
- * and a light surface highlight over the currently hovered lunar segment.
+ * 2D canvas overlay for the Moon-scale view: draws the polar circles (±70°),
+ * Nearside/Farside dividing meridians (±90°), and North/South Pole spin-axis markers.
  */
 export class LunarRegionsOverlay {
   private ctx: CanvasRenderingContext2D | null;
@@ -146,55 +122,17 @@ export class LunarRegionsOverlay {
     const camDist = Math.hypot(cam.pos[0], cam.pos[1], cam.pos[2]) || 1;
     const camDir: Vec3 = [cam.pos[0] / camDist, cam.pos[1] / camDist, cam.pos[2] / camDist];
     const limbDot = 1 / camDist;
-    const limbSin = Math.sqrt(Math.max(0, 1 - limbDot * limbDot));
 
     const isFront = (p: Vec3) => dot(p, camDir) >= limbDot - 1e-4;
 
-    const clampToLimb = (p: Vec3): Vec3 => {
-      const d = dot(p, camDir);
-      if (d >= limbDot) return p;
-      const perp: Vec3 = [p[0] - d * camDir[0], p[1] - d * camDir[1], p[2] - d * camDir[2]];
-      const mag = Math.hypot(perp[0], perp[1], perp[2]);
-      const t = mag > 1e-5 ? [perp[0] / mag, perp[1] / mag, perp[2] / mag] : normalize(cam.right);
-      return [
-        limbDot * camDir[0] + limbSin * t[0],
-        limbDot * camDir[1] + limbSin * t[1],
-        limbDot * camDir[2] + limbSin * t[2],
-      ];
-    };
-
-    // 1. Lightly highlight the hovered segment by projecting its front-clamped boundary.
-    if (hovered) {
-      const pts = regionBoundaryPoints(hovered);
-      ctx.save();
-      ctx.beginPath();
-      let started = false;
-      for (const raw of pts) {
-        const sc = projectPoint(clampToLimb(raw), cam, cssW, cssH, aspect);
-        if (!sc) continue;
-        if (!started) {
-          ctx.moveTo(sc.x, sc.y);
-          started = true;
-        } else {
-          ctx.lineTo(sc.x, sc.y);
-        }
-      }
-      if (started) {
-        ctx.closePath();
-        ctx.fillStyle = `rgba(255, 255, 255, ${(0.085 * alpha).toFixed(3)})`;
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // 2. Draw polar rings (±70°) and Nearside/Farside dividing meridians (±90°).
+    // Draw polar rings (±70°) and Nearside/Farside dividing meridians (±90°) as crisp dotted outlines.
     const strokeCurve = (pts: Vec3[], highlight: boolean) => {
       ctx.save();
       ctx.strokeStyle = highlight
-        ? `rgba(255, 255, 255, ${(0.55 * alpha).toFixed(3)})`
-        : `rgba(255, 255, 255, ${(0.16 * alpha).toFixed(3)})`;
-      ctx.lineWidth = highlight ? 1.3 : 1;
-      ctx.setLineDash(highlight ? [4, 3] : [3, 5]);
+        ? `rgba(255, 255, 255, ${(0.88 * alpha).toFixed(3)})`
+        : `rgba(255, 255, 255, ${(0.42 * alpha).toFixed(3)})`;
+      ctx.lineWidth = highlight ? 1.6 : 1.2;
+      ctx.setLineDash(highlight ? [4, 3] : [2, 4]);
       ctx.beginPath();
       let pen = false;
       for (const p of pts) {
