@@ -107,3 +107,8 @@
 .ef-cell__l { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
 .ef-cell__v { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 .ef-cell small { font-size: 0.75rem; opacity: 0.85; }
+.ef-verdict { border-left: 3px solid currentColor; padding: 6px 10px; font-size: 0.85rem; }
+.ef-verdict[data-outcome='Confirmed'] { color: var(--both, #5fcf8e); }
+.ef-verdict[data-outcome='Possible'] { color: var(--sun, #f2b54a); }
+.ef-verdict[data-outcome='Fail'] { color: var(--warn, #ff8a73); }
+.ef-verdict ul { margin: 4px 0 0; padding-left: 1.1em; opacity: 0.9; }

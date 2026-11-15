@@ -3,6 +3,7 @@ import { pendingMessage } from '../../core/capabilities';
 import type { HorizonProfile, MetricsResult, Site } from '../../core/types';
 import type { ScenarioResult } from '../../data/science';
 import { MetricCards } from '../MetricCards/MetricCards';
+import { classify, type Outcome, type PlannerState } from '../../core/planner';
 import { metricGroups, metricsSummary } from '../MetricCards/format';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
 import { TIER_LABEL } from '../MoonView/labels';
@@ -29,6 +30,36 @@ export interface EvaluateFlowProps {
   detail: Detail;
   onDetail: (d: Detail) => void;
   onCompare: () => void;
+  /** The user's mission limits. When given, the answer says whether the site meets them. */
+  limits?: Pick<PlannerState, 'minSunPct' | 'maxDarknessHrs' | 'minEarthPct' | 'comms'>;
+}
+
+const VERDICT: Record<Outcome, string> = {
+  Confirmed: 'Meets your limits',
+  Possible: 'May meet your limits',
+  Fail: 'Does not meet your limits',
+};
+
+/** Verdict from the planner's own classify(); the margin is the cautious value against each limit. */
+function Verdict({ metrics, limits }: { metrics: MetricsResult; limits: NonNullable<EvaluateFlowProps['limits']> }) {
+  const r = classify(limits, metrics);
+  if (!r) return null;
+  return (
+    <div className="ef-verdict" data-outcome={r.outcome} role="status">
+      <strong>{VERDICT[r.outcome]}</strong>
+      <ul>
+        {r.checks.map((c) => {
+          const margin = c.comparison === 'min' ? c.value.cautious - c.limit : c.limit - c.value.cautious;
+          return (
+            <li key={c.key}>
+              {c.label}: {c.value.cautious.toFixed(c.unit === '%' ? 0 : 1)} {c.unit} against {c.comparison === 'min' ? 'at least' : 'at most'} {c.limit} {c.unit}
+              ({margin >= 0 ? `within by ${margin.toFixed(c.unit === '%' ? 0 : 1)} ${c.unit}` : `short by ${(-margin).toFixed(c.unit === '%' ? 0 : 1)} ${c.unit}`})
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 /** The four numbers that answer the question: two for the Sun, two for Earth. Cautious values only. */
@@ -73,7 +104,7 @@ function TerrainNote({ result }: { result: ScenarioResult | null }) {
  * panel. Simple shows a plain sentence; Science adds the metric cards, the method and its limits. The
  * scenario is the app's own state, so switching detail or leaving the panel never loses it.
  */
-export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare }: EvaluateFlowProps) {
+export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare, limits }: EvaluateFlowProps) {
   const [step, setStep] = useState<Step>(site ? 'results' : 'site');
   const go = (s: Step) => smoothly(() => setStep(s));
   const idx = STEPS.findIndex(([id]) => id === step);
@@ -136,6 +167,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
                 {result && <span className="ef-badge">{TIER_LABEL[result.tier]}</span>}
               </div>
               <TerrainNote result={result} />
+              {limits && <Verdict metrics={metrics} limits={limits} />}
               {detail === 'simple' && <AnswerGrid metrics={metrics} />}
               <p className="ef-caveat">These are geometric visibility results, not a power figure, a radio link or a landing-safety assessment.</p>
               {detail === 'science' && (

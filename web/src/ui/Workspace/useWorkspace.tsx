@@ -126,6 +126,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               result={result}
               detail={detail}
               onDetail={setDetail}
+              limits={planner.plan}
               onCompare={() => (planPage ? setPageTab('compare') : toggle('compare'))}
             />
           );
