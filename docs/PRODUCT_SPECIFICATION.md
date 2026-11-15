@@ -4,12 +4,13 @@
 Help a user answer: where to land, when, how much Sun, when Earth is in direct line of sight, and how sites and dates compare. Results are geometric visibility, never power, a communications link, or landing safety.
 
 ## Information architecture
-Primary navigation, always visible: **Explore | Evaluate | Compare**. Moon / System scale switch sits beside it. Everything else is under **More** (Timeline, Sites, 2D view, Metrics, Clearance, Sky path, Find sites, Date, Power, Method, Learn). Implemented in `ui/ShellNav`.
+Primary navigation, always visible: **Explore | Evaluate | Compare | Plan**. Moon / System scale switch sits beside it. Everything else is under **More** (Timeline, Sites, 2D view, Metrics, Clearance, Sky path, Find sites, Date, Power, Method, Learn). Implemented in `ui/ShellNav`.
 
 | Experience | What it is | Implementation |
 |---|---|---|
 | Explore | The Moon is the screen. Orbit, zoom, select a pin, camera flies to it. No panel open. | `MoonView`, `gl/scenes/moon.ts` |
 | Evaluate | One guided panel: 1 Site, 2 Date, 3 Results. Simple or Science detail. | `ui/EvaluateFlow` |
+| Plan | Mission planner: the user states requirements (min Sun share, min both-visible share, max dark stretch, max Earth blackout, mission length), adds 1 to 6 scenarios (site + start date), sees Meets / Possibly meets / Does not meet per scenario with the numbers, and a summary built from computed values. Requirements are the user's own, never NASA limits. | `ui/MissionPlanner`, `core/missionPlanner.ts`, `core/scoring.ts` |
 | Compare | Existing A/B comparison and example constraint profiles. | `ui/Compare`, `core/scoring.ts` |
 
 ## Progressive disclosure

@@ -6,6 +6,7 @@ import type { PanelItem } from '../PanelManager';
  */
 export const WORKSPACE_PANELS = [
   { id: 'evaluate', title: 'Evaluate', nav: 'Evaluate', width: 400 },
+  { id: 'planner', title: 'Mission planner', nav: 'Plan', width: 420 },
   { id: 'sites', title: 'Sites', nav: 'Sites', width: 340 },
   { id: 'companion', title: '2D view', nav: '2D view', width: 320 },
   { id: 'readouts', title: 'Metrics', nav: 'Metrics', width: 360 },

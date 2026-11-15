@@ -1,0 +1,143 @@
+/* Mission planner. Tokens only. Outcome is text + a shape marker, never colour alone. */
+.mp-lead {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.mp-req {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 12px;
+}
+.mp-field {
+  display: grid;
+  gap: 6px;
+}
+.mp-field__label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+}
+.mp-field__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mp-unit,
+.mp-help {
+  font-size: var(--text-xs);
+  color: var(--text-hud);
+}
+.mp-input {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.mp-input::placeholder {
+  color: var(--text-hud);
+}
+.mp-input:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+.mp-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.mp-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mp-card__n {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.mp-card__tools {
+  display: flex;
+  gap: 4px;
+}
+.mp-pick {
+  display: grid;
+  gap: 10px;
+}
+.mp-tier,
+.mp-warn {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-hud);
+}
+.mp-warn {
+  padding-left: 8px;
+  border-left: 2px solid var(--data-sun);
+}
+.mp-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mp-outcome__mark {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--text-primary);
+  border-radius: 50%;
+}
+.mp-outcome[data-outcome='Confirmed'] .mp-outcome__mark {
+  background: var(--text-primary);
+}
+.mp-outcome[data-outcome='Possible'] .mp-outcome__mark {
+  background: repeating-linear-gradient(45deg, var(--text-primary) 0 2px, transparent 2px 4px);
+}
+.mp-outcome[data-outcome='Fail'] .mp-outcome__mark {
+  border-radius: 0;
+  border-color: var(--accent-red);
+}
+.mp-checks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+.mp-checks li {
+  display: grid;
+  gap: 2px;
+}
+.mp-checks__v {
+  font-family: var(--font-mono);
+  color: var(--text-hud);
+}
+.mp-summary {
+  display: grid;
+  gap: 6px;
+}
+@media (min-width: 641px) {
+  .mp-pick {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -3,11 +3,12 @@ import { createPortal } from 'react-dom';
 import type { WorkspaceBinding } from '../Workspace/workspace';
 
 /** Which primary experience the open panel belongs to. */
-export type Shell = 'explore' | 'evaluate' | 'compare';
+export type Shell = 'explore' | 'evaluate' | 'compare' | 'plan';
 
 
 export function shellOf(open: ReadonlySet<string>): Shell {
   if (open.has('compare')) return 'compare';
+  if (open.has('planner')) return 'plan';
   for (const id of open) if (id !== 'learn' && id !== 'method') return 'evaluate';
   return 'explore';
 }
@@ -36,10 +37,10 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
   const go = (target: Shell) => {
     if (target === shell) return;
     if (target === 'explore') return open.forEach((id) => toggle(id));
-    const id = target === 'compare' ? 'compare' : 'evaluate';
+    const id = target === 'compare' ? 'compare' : target === 'plan' ? 'planner' : 'evaluate';
     if (!open.has(id)) toggle(id);
   };
-  const more = panels.filter((p) => p.id !== 'compare' && p.id !== 'evaluate');
+  const more = panels.filter((p) => p.id !== 'compare' && p.id !== 'evaluate' && p.id !== 'planner');
   const tab = (t: Shell, label: string) => (
     <button type="button" className="mv-nav sn-tab" aria-current={shell === t ? 'page' : undefined} onClick={() => go(t)}>
       {label}
@@ -51,6 +52,7 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
         {tab('explore', 'Explore')}
         {tab('evaluate', 'Evaluate')}
         {tab('compare', 'Compare')}
+        {tab('plan', 'Plan')}
       </div>
       <button
         ref={btn}

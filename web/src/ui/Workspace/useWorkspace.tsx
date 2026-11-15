@@ -11,6 +11,7 @@ import { Compare } from '../Compare/Compare';
 import { EvaluateFlow, type Detail } from '../EvaluateFlow/EvaluateFlow';
 import { FindSites } from '../FindSites/FindSites';
 import { Learn, LearnContext } from '../Learn/Learn';
+import { MissionPlanner, initialPlanner, type PlannerState } from '../MissionPlanner/MissionPlanner';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
 import { MetricCards } from '../MetricCards/MetricCards';
 import { TIER_LABEL } from '../MoonView/labels';
@@ -58,6 +59,8 @@ export interface WorkspaceContext {
 
 export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  // Planner scenarios live here so they survive closing the panel or switching experience.
+  const [planner, setPlanner] = useState<PlannerState | null>(null);
   const [detail, setDetail] = useState<Detail>('simple');
   const [learnId, setLearnId] = useState<ExplainerId | null>(null);
   const toggle = useCallback(
@@ -100,6 +103,11 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               onCompare={() => toggle('compare')}
             />
           );
+        case 'planner': {
+          if (!sites?.length) return <p className="ws-empty">The site list is still loading.</p>;
+          const state = planner ?? initialPlanner(selectedId ?? sites[0].id, windowStartMs);
+          return <MissionPlanner sites={sites} state={state} onState={setPlanner} />;
+        }
         case 'sites':
           return sites ? (
             <SitePicker sites={sites} selectedId={selectedId} onSelect={onSelect} {...sitePicker} />
@@ -162,7 +170,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
       .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
   }, [
     open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn, detail, toggle,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn, detail, toggle, planner,
   ]);
 
   return { open, toggle, items, panels };
