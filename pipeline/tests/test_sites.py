@@ -33,9 +33,9 @@ def entries():
 
 
 # ------------------------------------------------------------------ builder
-def test_there_are_ten_sites_in_the_agreed_order(entries):
+def test_there_are_27_sites_in_the_agreed_order(entries):
     assert [e["id"] for e in entries] == sb.SITE_ORDER
-    assert len(entries) == 10
+    assert len(entries) == 27  # 10 from T1.4, 7 Artemis III candidate sites and 10 Constellation regions (T5.11)
 
 
 def test_every_entry_has_exactly_the_contract_keys_in_order(entries):
@@ -51,15 +51,32 @@ def test_nothing_is_verified_by_the_builder(entries):
     assert all(e["verified"] is False for e in entries)
 
 
-def test_four_terrain_sites_and_six_geometric_sites(entries):
-    terrain = {e["id"] for e in entries if e["tier"] == "terrain_20m"}
-    assert terrain == {"shackleton_rim", "peak_near_shackleton", "malapert_massif", "im2_mons_mouton"}
-    assert sum(e["tier"] == "geometric" for e in entries) == 6
+def test_every_site_is_terrain_aware_at_20_or_60_m(entries):
+    t20 = {e["id"] for e in entries if e["tier"] == "terrain_20m"}
+    assert t20 == {"shackleton_rim", "peak_near_shackleton", "malapert_massif", "im2_mons_mouton"} | {a["id"] for a in sb.ARTEMIS_SITES if a["tier"] == "terrain_20m"}
+    t60 = {e["id"] for e in entries if e["tier"] == "terrain_60m"}
+    assert {"apollo11", "apollo15", "apollo17", "change4", "blue_ghost_1", "im1_odysseus", "peak_near_cabeus_b_pcb01"} <= t60
+    assert {c["id"] for c in sb.CX_SITES} <= t60
+    assert sum(e["tier"] == "geometric" for e in entries) == 0
+
+
+def test_new_sites_are_representative_points_with_their_sources(entries):
+    by = {e["id"]: e for e in entries}
+    for a in sb.ARTEMIS_SITES:
+        e = by[a["id"]]
+        assert e["category"] == "artemis_region" and e["coord_kind"] == "representative" and e["coord_source"] == sb.WUELLER
+        assert (e["lat_deg"], e["lon_deg_east"]) == (float(a["lat_s"]), float(a["lon_s"]))
+        assert "not a NASA-selected landing point" in e["coord_note"] and "unverified" in e["coord_note"]
+    for c in sb.CX_SITES:
+        e = by[c["id"]]
+        assert e["id"].startswith("cx_") and e["category"] == "candidate" and e["coord_kind"] == "representative"
+        assert e["coord_source"].endswith("CX_TARGETS_180.DBF") and "not a landing point" in e["coord_note"]
+        assert abs(e["lat_deg"]) <= sb.SLDEM_LAT_LIMIT
 
 
 def test_terrain_sites_have_three_horizon_files_and_geometric_sites_have_none(entries):
     for e in entries:
-        if e["tier"] == "terrain_20m":
+        if e["tier"] in sb.TERRAIN_TIERS:
             assert e["horizon_files"] == {c: f"horizon/{e['id']}_{c}.json" for c in ("small", "medium", "large")}
         else:
             assert e["horizon_files"] is None
@@ -88,13 +105,13 @@ def test_published_coordinates_match_what_the_pages_state(entries):
     assert by["im1_odysseus"] == (-80.13, 1.44)
     assert by["change4"] == (-45.457, 177.589)
     assert by["im2_mons_mouton"] == (-84.7906, 29.1957)
-    assert by["blue_ghost_1"] == (18.56, 61.81)
+    assert by["blue_ghost_1"] == (18.562, 61.810)
 
 
-def test_blue_ghost_is_labelled_a_target_not_a_touchdown(entries):
+def test_blue_ghost_uses_the_nssdc_touchdown_position(entries):
     bg = next(e for e in entries if e["id"] == "blue_ghost_1")
-    assert bg["coord_kind"] == "target"
-    assert "not the touchdown" in bg["coord_note"]
+    assert bg["coord_kind"] == "touchdown" and bg["coord_source"] == sb.NSSDC_ARTIFACTS
+    assert "18.562 N, 61.810 E" in bg["coord_note"] and "pre-landing target" in bg["coord_note"]
 
 
 def test_tile_sites_are_labelled_representative_points_not_landing_sites(entries):
@@ -131,16 +148,20 @@ def test_validation_rejects_a_missing_source_url(entries):
 
 def test_validation_rejects_a_terrain_site_outside_the_dem(entries):
     entries[0]["lat_deg"] = -70.0
-    assert any("inside the DEM" in p for p in sb.validate_entries(entries))
+    assert any("inside the 80 S DEM" in p for p in sb.validate_entries(entries))
+    cx = next(i for i, e in enumerate(entries) if e["id"] == "cx_tycho")
+    entries[cx]["lat_deg"] = 58.0  # a 150 km patch would leave SLDEM2015
+    assert any("60 m terrain sites need" in p for p in sb.validate_entries(entries))
 
 
 def test_validation_rejects_horizon_files_on_a_geometric_site(entries):
+    entries[4]["tier"] = "geometric"
     entries[4]["horizon_files"] = {"small": "x", "medium": "y", "large": "z"}
     assert any("geometric site must have horizon_files null" in p for p in sb.validate_entries(entries))
 
 
 def test_validation_rejects_wrong_count_and_extra_keys(entries):
-    assert any("expected 10" in p for p in sb.validate_entries(entries[:9]))
+    assert any("expected 27" in p for p in sb.validate_entries(entries[:9]))
     entries[2]["extra"] = 1
     assert any("keys differ" in p for p in sb.validate_entries(entries))
 
