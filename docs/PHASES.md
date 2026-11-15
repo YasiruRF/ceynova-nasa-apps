@@ -524,6 +524,15 @@ Find sites, challenges, explainers, power panel, permalinks, offline, remaining 
 - **Status note:** Deferred, not part of this release. Taken over by P3 from P4 on 2026-11-15 and set to Blocked after investigation (`docs/progress/T5.11.md`). Two blockers: (1) there is no 60 m tier, and `web/src/data/science.ts` maps every terrain resolution above 20 m to `terrain_80m`, so 60 m horizons would carry the wrong badge, method text and margin; doing it honestly needs a `terrain_60m` contract change (CONTRACTS sections 1, 3 and 6, plus a starting margin; reusing the 80 m value of 0.5° would be the cautious choice) and edits in about 8 P2/P4 files. (2) The SLDEM2015 512 ppd tiles at `imbrium.mit.edu` are raw 1.4 GB files and the four sites need 7 of them (9.9 GB) at a measured 0.18 MB/s; fetching only the needed patches by byte ranges (about 450 MB) would take about 5–15 minutes. The PDS label gives heights in km relative to the 1737.4 km sphere. The non-polar sites stay `geometric`, clearly labelled.
 
 
+### T5.12 — Site-view lander, paths, mission card and drag momentum
+
+**Owner:** P4 · **Depends on:** T4.2 · Optional · **Specs:** Part01; Part07; gl/CLAUDE.md
+
+- **Do:** In the first-person site sky view, draw an illustrative generic lander with two solar wings (about 30 shapes, no external assets, labelled illustrative and tagged assumption); add Sun path, Earth path and All paths toggles that draw each body's track over one cycle (Sun 29.53 d, Earth 27.21 d so its loop closes to within about 1°); add a Mission window card that shows only the scenario window and the computed Sun, Earth and both-visible intervals; add a short momentum glide to all drags (Moon view, site view, floating panels). Scrub bars stay direct because they set an exact time.
+- **Deliverable:** `gl/shaders/site.frag.ts` lander, `gl/inertia.ts`, `ui/SiteView/skyTrack.ts`, `ui/SiteView/missionProgress.ts` with tests, and the toggles and card in `ui/SiteView/SiteView.tsx`.
+- **Done when:** The lander, path toggles and card work in the site view at a geometric and a terrain-aware site; drags coast to a stop and respect reduced motion; no descent or surface-operation phases or durations appear that no source supports; typecheck, tests and build pass.
+- **Status note:** Requested by the project owner and built outside the original plan (PR 53). Adds two internal shader uniforms, `uLanderOn` and `uObsHeightM`; the team lead must confirm these are not a contract change. No power output is modelled and there is no Moon path (the viewer stands on the Moon). Not yet tested on a real phone (T6.3).
+
 ## Phase 6 — Validation and freeze
 
 Validation report, usability test, phone test, deployment, recorded fallback, freeze.
