@@ -1,8 +1,19 @@
+from types import SimpleNamespace
+import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 
 import main
+from pipeline.horizon.profile import FORMAT_VERSION, build_profile, validate_profile
 
 client = TestClient(main.app)
+
+
+@pytest.fixture(autouse=True)
+def _clear_horizon_cache():
+    main._cached_horizon.cache_clear()
+    yield
+    main._cached_horizon.cache_clear()
 
 
 def test_health_returns_ok_and_contract_keys():
@@ -40,6 +51,121 @@ def test_allowed_origins_parsing(monkeypatch):
     assert main.allowed_origins() == ["https://a.vercel.app", "http://localhost:5173"]
 
 
-def test_horizon_is_not_defined_yet():
-    # Documents the stub: the real endpoint arrives with the horizon engine (T1.5).
-    assert client.get("/horizon?lat=-89&lon=0").status_code == 404
+@pytest.mark.parametrize(
+    "query",
+    [
+        "",
+        "lat=-85",
+        "lon=0",
+        "lat=abc&lon=0",
+        "lat=nan&lon=0",
+        "lat=-95&lon=0",
+        "lat=-85&lon=200",
+        "lat=-85&lon=0&height_m=-1",
+        "lat=-85&lon=0&max_range_km=0",
+        "lat=-85&lon=0&az_step_deg=0.7",
+    ],
+)
+def test_horizon_rejects_bad_parameters_with_400(query):
+    r = client.get(f"/horizon?{query}" if query else "/horizon")
+    assert r.status_code == 400
+    body = r.json()
+    assert body["error"] == "bad_parameters"
+    assert isinstance(body["detail"], str) and body["detail"]
+
+
+def test_horizon_returns_422_outside_dem_north_of_minus_80():
+    r = client.get("/horizon?lat=-45.457&lon=177.589")
+    assert r.status_code == 422
+    assert r.json()["error"] == "outside_dem"
+
+
+def test_horizon_returns_503_busy_when_dem_missing(monkeypatch, tmp_path):
+    monkeypatch.delenv("DEM_PATH", raising=False)
+    r = client.get("/horizon?lat=-85.0&lon=10.0")
+    assert r.status_code == 503
+    assert r.json()["error"] == "busy"
+
+    monkeypatch.setenv("DEM_PATH", str(tmp_path / "missing.tif"))
+    r2 = client.get("/horizon?lat=-85.0&lon=10.0")
+    assert r2.status_code == 503
+    assert r2.json()["error"] == "busy"
+
+
+def test_horizon_returns_format_2_profile_and_caches_by_rounded_coords_and_height(monkeypatch, tmp_path):
+    dem = tmp_path / "LDEM_80S_80MPP_ADJ.TIF"
+    dem.write_bytes(b"synthetic")
+    monkeypatch.setenv("DEM_PATH", str(dem))
+
+    calls = []
+
+    def fake_run_engine(dem_file, lat_r, lon_r, height_m, max_range_km, az_step_deg):
+        calls.append((dem_file, lat_r, lon_r, height_m, max_range_km, az_step_deg))
+        n = round(360.0 / az_step_deg)
+        result = SimpleNamespace(
+            site_height_m=-312.5,
+            observer_height_m=height_m,
+            lat_deg=lat_r,
+            lon_deg_east=lon_r,
+            az_step_deg=az_step_deg,
+            n=n,
+            elevation_deg=np.linspace(-1.5, 1.5, n),
+            valid=np.ones(n, dtype=np.uint8),
+            partial=False,
+            max_range_km=max_range_km,
+            dem_resolution_m=80.0,
+        )
+        doc = build_profile(
+            result,
+            site_id=f"custom_{lat_r:+.4f}_{lon_r:+.4f}",
+            lander_class="medium",
+            dem_product="LDEM_80S_80MPP_ADJ",
+            dem_retrieved="2026-11-14",
+        )
+        doc["resolution_m"] = doc["dem"]["resolution_m"]
+        return doc
+
+    monkeypatch.setattr(main, "_run_engine", fake_run_engine)
+
+    r1 = client.get("/horizon?lat=-85.40001&lon=30.00002&height_m=2")
+    assert r1.status_code == 200
+    body = r1.json()
+    assert body["format"] == FORMAT_VERSION == 2
+    assert body["lat_deg"] == -85.4
+    assert body["lon_deg_east"] == 30.0
+    assert body["ground_elevation_m"] == -312.5
+    assert body["observer_height_m"] == 2.0
+    assert body["resolution_m"] == 80.0
+    assert body["valid"] == [1] * 720
+    assert body["partial"] is False
+    # Core CONTRACTS §4 validator passes once the extra top-level resolution_m field is stripped.
+    contract_doc = {k: v for k, v in body.items() if k != "resolution_m"}
+    assert validate_profile(contract_doc) == []
+
+    # Coordinate within 1e-4 rounding hits the LRU cache without re-running the engine.
+    r2 = client.get("/horizon?lat=-85.40004&lon=29.99998&height_m=2")
+    assert r2.status_code == 200
+    assert len(calls) == 1
+
+    # Different height_m misses cache and computes with the new height.
+    r3 = client.get("/horizon?lat=-85.40001&lon=30.00002&height_m=5")
+    assert r3.status_code == 200
+    assert r3.json()["observer_height_m"] == 5.0
+    assert len(calls) == 2
+
+
+def test_horizon_maps_engine_outside_dem_to_422(monkeypatch, tmp_path):
+    dem = tmp_path / "LDEM_80S_80MPP_ADJ.TIF"
+    dem.write_bytes(b"synthetic")
+    monkeypatch.setenv("DEM_PATH", str(dem))
+
+    class OutsideDem(Exception):
+        pass
+
+    def fake_outside(*_args):
+        raise OutsideDem("ray left the DEM before first sample")
+
+    monkeypatch.setattr(main, "_run_engine", fake_outside)
+    r = client.get("/horizon?lat=-80.0&lon=0.0")
+    assert r.status_code == 422
+    assert r.json()["error"] == "outside_dem"

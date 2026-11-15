@@ -1,15 +1,34 @@
-"""CeyNova horizon service.
+"""CeyNova horizon service (T1.7, docs/CONTRACTS.md section 5).
 
-STUB (task T1.7, part 1 of 3): only GET /health exists so the deployment can be tested.
-The real GET /horizon (docs/CONTRACTS.md section 5) arrives when the horizon engine (T1.5) is done.
-Until then, /horizon is intentionally not defined: the frontend treats any non-200 reply as
-"terrain data unavailable" and shows a geometric result labelled as such.
+Provides GET /health (cheap wake probe) and GET /horizon (DEM-window terrain horizon
+in format 2 with an LRU cache keyed on schema version 2, rounded coordinates, height,
+range, and azimuth step). If DEM_PATH is unset or unavailable, /horizon returns HTTP 503
+("busy") and the frontend falls back to a labelled geometric horizon.
 """
+from __future__ import annotations
+
+import functools
+import math
 import os
+import re
+import sys
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.horizon.profile import FORMAT_VERSION, build_profile  # noqa: E402
+
+BACKEND_MAX_LAT_DEG = -80.0
+DEFAULT_HEIGHT_M = 2.0
+DEFAULT_MAX_RANGE_KM = 150.0
+DEFAULT_AZ_STEP_DEG = 0.5
+MAX_CACHE_ENTRIES = int(os.environ.get("CACHE_SIZE", "256"))
 
 
 def allowed_origins() -> list[str]:
@@ -18,12 +37,99 @@ def allowed_origins() -> list[str]:
     return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
 
 
+def dem_path() -> Path | None:
+    """Path to the configured DEM if DEM_PATH points at an existing file, else None."""
+    raw = os.environ.get("DEM_PATH", "").strip()
+    if raw:
+        p = Path(raw)
+        if p.is_file():
+            return p
+    return None
+
+
 def dem_name() -> str | None:
     """Product name of the DEM if DEM_PATH points at a file, else None."""
-    path = os.environ.get("DEM_PATH")
-    if path and Path(path).is_file():
-        return Path(path).stem
-    return None
+    p = dem_path()
+    return p.stem if p else None
+
+
+def _dem_retrieved_date() -> str:
+    readme = ROOT / "data" / "README.md"
+    if readme.is_file():
+        m = re.search(r"Retrieved:\s*(\d{4}-\d{2}-\d{2})", readme.read_text(encoding="utf-8"))
+        if m:
+            return m.group(1)
+    return "2026-11-14"
+
+
+def _error(status_code: int, code: str, detail: str) -> JSONResponse:
+    return JSONResponse(status_code=status_code, content={"error": code, "detail": detail})
+
+
+def _parse_finite(raw: str | None, name: str) -> float:
+    if raw is None or raw == "":
+        raise ValueError(f"missing required parameter: {name}")
+    try:
+        val = float(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a number") from exc
+    if not math.isfinite(val):
+        raise ValueError(f"{name} must be a finite number")
+    return val
+
+
+def _round_coord(deg: float) -> float:
+    r = round(deg, 4)
+    return 0.0 if r == 0.0 else r
+
+
+def _run_engine(
+    dem_file: str,
+    lat_r: float,
+    lon_r: float,
+    height_m: float,
+    max_range_km: float,
+    az_step_deg: float,
+) -> dict:
+    """Compute a format-2 profile dict from the configured DEM. Isolated for testability."""
+    from pipeline.horizon.dem import RasterioDem
+    from pipeline.horizon.horizon import compute_horizon
+
+    dem_p = Path(dem_file)
+    with RasterioDem(dem_p) as dem:
+        res = compute_horizon(
+            dem,
+            lat_r,
+            lon_r,
+            height_m=height_m,
+            az_step_deg=az_step_deg,
+            max_range_km=max_range_km,
+        )
+    site_id = f"custom_{lat_r:+.4f}_{lon_r:+.4f}"
+    doc = build_profile(
+        res,
+        site_id=site_id,
+        lander_class="medium",
+        dem_product=dem_p.stem,
+        dem_retrieved=_dem_retrieved_date(),
+    )
+    doc["resolution_m"] = doc["dem"]["resolution_m"]
+    return doc
+
+
+@functools.lru_cache(maxsize=max(1, MAX_CACHE_ENTRIES))
+def _cached_horizon(
+    format_version: int,
+    dem_file: str,
+    lat_r: float,
+    lon_r: float,
+    height_m: float,
+    max_range_km: float,
+    az_step_deg: float,
+) -> dict:
+    # format_version is part of the LRU key per CONTRACTS §5 (never serve legacy v1 entries).
+    assert format_version == FORMAT_VERSION
+    return _run_engine(dem_file, lat_r, lon_r, height_m, max_range_km, az_step_deg)
 
 
 app = FastAPI(title="CeyNova horizon service")
@@ -40,3 +146,71 @@ app.add_middleware(
 def health() -> dict:
     """Cheap on purpose, so a pre-demo ping to wake a sleeping free instance is quick."""
     return {"status": "ok", "dem": dem_name()}
+
+
+@app.get("/horizon")
+def horizon(
+    lat: str | None = None,
+    lon: str | None = None,
+    height_m: str = str(DEFAULT_HEIGHT_M),
+    max_range_km: str | None = None,
+    az_step_deg: str = str(DEFAULT_AZ_STEP_DEG),
+):
+    """Compute a terrain horizon profile (format 2) at rounded (lat, lon). CONTRACTS §5."""
+    try:
+        lat_val = _parse_finite(lat, "lat")
+        lon_val = _parse_finite(lon, "lon")
+        height_val = _parse_finite(height_m, "height_m")
+        default_range = os.environ.get("MAX_RANGE_KM", str(DEFAULT_MAX_RANGE_KM))
+        range_val = _parse_finite(max_range_km if max_range_km is not None else default_range, "max_range_km")
+        step_val = _parse_finite(az_step_deg, "az_step_deg")
+    except ValueError as exc:
+        return _error(400, "bad_parameters", str(exc))
+
+    if not (-90.0 <= lat_val <= 90.0):
+        return _error(400, "bad_parameters", "lat must be between -90 and 90 degrees.")
+    if not (-180.0 <= lon_val <= 180.0):
+        return _error(400, "bad_parameters", "lon must be between -180 and 180 degrees.")
+    if not (0.0 <= height_val <= 1000.0):
+        return _error(400, "bad_parameters", "height_m must be between 0 and 1000 metres.")
+    if not (0.0 < range_val <= 500.0):
+        return _error(400, "bad_parameters", "max_range_km must be between 0 and 500 km.")
+    if step_val <= 0.0:
+        return _error(400, "bad_parameters", "az_step_deg must be positive.")
+    n_rays = round(360.0 / step_val)
+    if n_rays < 1 or abs(n_rays * step_val - 360.0) > 1e-9:
+        return _error(400, "bad_parameters", "az_step_deg must evenly divide 360 degrees.")
+
+    if lat_val > BACKEND_MAX_LAT_DEG:
+        return _error(
+            422,
+            "outside_dem",
+            f"Latitude {lat_val:.4f} is north of {BACKEND_MAX_LAT_DEG} deg for the south-polar DEM.",
+        )
+
+    dem_file = dem_path()
+    if dem_file is None:
+        return _error(503, "busy", "DEM_PATH is not configured or unavailable on this server.")
+
+    lat_r = _round_coord(lat_val)
+    lon_r = _round_coord(lon_val)
+
+    try:
+        profile = _cached_horizon(
+            FORMAT_VERSION,
+            str(dem_file),
+            lat_r,
+            lon_r,
+            float(height_val),
+            float(range_val),
+            float(step_val),
+        )
+    except Exception as exc:
+        msg = str(exc)
+        if type(exc).__name__ == "OutsideDem" or (
+            isinstance(exc, ValueError) and ("outside_dem" in msg.lower() or "outside the dem" in msg.lower())
+        ):
+            return _error(422, "outside_dem", msg)
+        return _error(503, "busy", f"Horizon calculation unavailable: {msg}")
+
+    return dict(profile)
