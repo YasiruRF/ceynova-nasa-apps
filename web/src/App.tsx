@@ -276,7 +276,7 @@ export function App() {
       const num = userPinSeq.current++;
       const id = `user-pin-${num}`;
       const name = `Pin ${num} (${coords.latDeg.toFixed(2)}°, ${coords.lonDegEast.toFixed(2)}°)`;
-      const immediate = buildCustomSite(coords, 'geometric', id, name);
+      const immediate = { ...buildCustomSite(coords, 'geometric', id, name), coordNote: 'Checking terrain data…' };
       userPinProfiles.current.set(id, null);
       science.setSites([immediate]);
       science.setProfile(id, null);
@@ -284,10 +284,11 @@ export function App() {
       smoothly(() => setSelectedId(id));
       void resolveCustomSite(coords, import.meta.env.VITE_BACKEND_URL, { id, name }).then((res) => {
         if (!userPinProfiles.current.has(id)) return; // removed before backend responded
+        const nextSite = { ...res.site, coordNote: res.note };
         userPinProfiles.current.set(id, res.profile ?? null);
-        science.setSites([res.site]);
+        science.setSites([nextSite]);
         science.setProfile(id, res.profile ?? null);
-        setUserPins((prev) => prev.map((p) => (p.id === id ? res.site : p)));
+        setUserPins((prev) => prev.map((p) => (p.id === id ? nextSite : p)));
       });
       return true;
     },
