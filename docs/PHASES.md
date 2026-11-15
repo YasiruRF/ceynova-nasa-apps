@@ -521,6 +521,7 @@ Find sites, challenges, explainers, power panel, permalinks, offline, remaining 
 - **Do:** Download or extract SLDEM2015 (60°S–60°N, ~60 m/pixel) patches for non-polar sites (Apollo 11, 15, 17 and Chang'e-4) and run them through pipeline/horizon/horizon.py so non-polar sites are not limited to geometric horizons.
 - **Deliverable:** Non-polar horizon files in data/horizon/ and a short validation note.
 - **Done when:** Horizon files pass CONTRACTS section 4 checks and carry their 60 m SLDEM2015 tier and source label.
+- **Status note:** Deferred, not part of this release. Taken over by P3 from P4 on 2026-11-15 and set to Blocked after investigation (`docs/progress/T5.11.md`). Two blockers: (1) there is no 60 m tier, and `web/src/data/science.ts` maps every terrain resolution above 20 m to `terrain_80m`, so 60 m horizons would carry the wrong badge, method text and margin; doing it honestly needs a `terrain_60m` contract change (CONTRACTS sections 1, 3 and 6, plus a starting margin; reusing the 80 m value of 0.5° would be the cautious choice) and edits in about 8 P2/P4 files. (2) The SLDEM2015 512 ppd tiles at `imbrium.mit.edu` are raw 1.4 GB files and the four sites need 7 of them (9.9 GB) at a measured 0.18 MB/s; fetching only the needed patches by byte ranges (about 450 MB) would take about 5–15 minutes. The PDS label gives heights in km relative to the 1737.4 km sphere. The non-polar sites stay `geometric`, clearly labelled.
 
 
 ## Phase 6 — Validation and freeze
