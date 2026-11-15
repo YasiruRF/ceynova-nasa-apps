@@ -225,6 +225,7 @@ export function App() {
   );
 
   // Permalink for the current state (T5.6). A custom point is written as custom:<lat>:<lon>.
+  const uiRef = useRef<{ panel?: string; detail?: 'simple' | 'science' }>({ panel: LINK.panel, detail: LINK.detail });
   const permalinkQuery = (tMs: number): string => {
     const c = customState.result?.site;
     const siteId = selectedId === CUSTOM_ID && c ? `custom:${c.latDeg}:${c.lonDegEast}` : selectedId;
@@ -233,6 +234,8 @@ export function App() {
       mode,
       tMs,
       plan: planPage ? encodePlan(plan) : undefined,
+      panel: planPage ? undefined : uiRef.current.panel,
+      detail: uiRef.current.detail === 'science' ? 'science' : undefined,
     });
   };
   useEffect(() => {
@@ -339,6 +342,7 @@ export function App() {
     [plan, planPage, onLoadWindow, compareLoad, win.startMs, selectedId, win, mode, customState.result],
   );
   const workspace = useWorkspace({
+    initial: { panel: LINK.panel, detail: LINK.detail },
     clock,
     clearance,
     timeline,
@@ -365,6 +369,13 @@ export function App() {
     dataError,
     planner: plannerCtx,
   });
+  uiRef.current = { panel: [...workspace.open][0], detail: workspace.detail };
+  useEffect(() => {
+    if (!entered) return;
+    window.history.replaceState(null, '', `${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the open panel and detail level are part of the link
+  }, [workspace.open, workspace.detail]);
+
 
   const openSiteSky = () => {
     if (!selectedId && sites?.[0]) setSelectedId(sites[0].id);

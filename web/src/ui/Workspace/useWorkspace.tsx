@@ -56,6 +56,8 @@ export interface WorkspaceContext {
   horizon: HorizonProfile | null;
   landerClass: import('../../core/types').LanderClass;
   onLanderClass: (c: import('../../core/types').LanderClass) => void;
+  /** Restored from a share link. */
+  initial?: { panel?: string; detail?: 'simple' | 'science' };
   onRetryData: () => void;
   dataError: string | null;
   mode: Mode;
@@ -77,8 +79,11 @@ export interface WorkspaceContext {
 }
 
 export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const [detail, setDetail] = useState<Detail>('simple');
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => {
+    const id = ctx.initial?.panel;
+    return new Set(id && WORKSPACE_PANELS.some((p) => p.id === id && id !== 'pagemain' && id !== 'advisor') ? [id] : []);
+  });
+  const [detail, setDetail] = useState<Detail>(ctx.initial?.detail ?? 'simple');
   const [learnId, setLearnId] = useState<ExplainerId | null>(null);
   // Plain update, not smoothly(): it is called from the questionnaire's submit, where a view transition drops the change.
   const show = useCallback((id: string) => setOpen(new Set([id])), []);

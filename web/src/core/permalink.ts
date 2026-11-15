@@ -10,7 +10,7 @@ const DAY_MS = 86_400_000;
 const CLASSES: readonly LanderClass[] = ['small', 'medium', 'large'];
 
 export type Mode = 'planner' | 'game';
-export interface Permalink { a?: Scenario; b?: Scenario; mode?: Mode; tMs?: number; /** Mission planner state (core/planner.ts encodePlan); opaque here. */ plan?: string; }
+export interface Permalink { a?: Scenario; b?: Scenario; mode?: Mode; tMs?: number; /** Mission planner state (core/planner.ts encodePlan); opaque here. */ plan?: string; /** Open workspace panel id and Simple/Science level; both optional. */ panel?: string; detail?: 'simple' | 'science'; }
 
 function encodeScenario(s: Scenario): string {
   const start = new Date(s.startMs).toISOString().replace('.000Z', 'Z');
@@ -35,6 +35,8 @@ export function encodePermalink(p: Permalink): string {
   if (p.b) q.set('b', encodeScenario(p.b));
   if (p.mode) q.set('mode', p.mode);
   if (p.plan) q.set('plan', p.plan);
+  if (p.panel) q.set('panel', p.panel);
+  if (p.detail) q.set('detail', p.detail);
   if (p.tMs !== undefined && Number.isFinite(p.tMs)) q.set('t', String(Math.round(p.tMs)));
   return q.toString();
 }
@@ -50,6 +52,8 @@ export function decodePermalink(search: string): Permalink {
     mode: mode === 'planner' || mode === 'game' ? mode : undefined,
     tMs: Number.isFinite(tMs) ? tMs : undefined,
     plan: q.get('plan') || undefined,
+    panel: /^[a-z]{2,16}$/.test(q.get('panel') ?? '') ? q.get('panel')! : undefined,
+    detail: q.get('detail') === 'science' || q.get('detail') === 'simple' ? (q.get('detail') as 'simple' | 'science') : undefined,
   };
 }
 
