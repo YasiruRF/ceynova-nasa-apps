@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SPEED_PRESETS, createClock, type ClockScheduler } from '../../core/clock';
-import { elapsedLabel, neighbourSpeed, scrubTo, speedLabel, stateLine, stepMessage, windowFraction } from './timeControlsLogic';
+import { elapsedLabel, fromUtcInput, isLive, neighbourSpeed, timeRelation, toUtcInput, scrubTo, speedLabel, stateLine, stepMessage, windowFraction } from './timeControlsLogic';
 
 /** A scheduler that never fires on its own, so the test controls time. */
 function manualScheduler(): ClockScheduler {
@@ -59,5 +59,37 @@ describe('time controls', () => {
   it('labels elapsed mission time', () => {
     expect(elapsedLabel(3 * DAY + 4 * 3_600_000 + 5, 0)).toBe('T+ 3 d 04 h');
     expect(elapsedLabel(-5, 0)).toBe('T+ 0 d 00 h');
+  });
+});
+
+describe('go to a date and time, live, reverse', () => {
+  it('reads and writes a UTC date-time with minute precision', () => {
+    const t = Date.UTC(2026, 11, 14, 1, 27);
+    expect(toUtcInput(t)).toBe('2026-12-14T01:27');
+    expect(fromUtcInput('2026-12-14T01:27')).toBe(t);
+    expect(fromUtcInput('')).toBeNull();
+    expect(fromUtcInput('2026-13-40T99:99')).toBeNull();
+  });
+
+  it('says past, now or future against the real clock', () => {
+    const now = Date.UTC(2026, 10, 15);
+    expect(timeRelation(now - 3_600_000, now)).toBe('past');
+    expect(timeRelation(now + 30_000, now)).toBe('now');
+    expect(timeRelation(now + 3_600_000, now)).toBe('future');
+  });
+
+  it('is live only when playing forwards at 1 s per second near real time', () => {
+    const now = 1_000_000;
+    expect(isLive(true, 1, now + 1000, now)).toBe(true);
+    expect(isLive(false, 1, now, now)).toBe(false);
+    expect(isLive(true, 3600, now, now)).toBe(false);
+    expect(isLive(true, -1, now, now)).toBe(false);
+    expect(isLive(true, 1, now + 60_000, now)).toBe(false);
+  });
+
+  it('keeps the direction when stepping speed and labels backwards', () => {
+    expect(neighbourSpeed(-3600, 1)).toBe(-21600);
+    expect(speedLabel(-3600)).toBe('1 hour');
+    expect(stateLine(true, -3600)).toBe('Playing backwards · 1 hour per second');
   });
 });
