@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from 'react';
 import { EPHEMERIS_COVERAGE_YEARS } from '../../core/config';
 import type { Site } from '../../core/types';
+import { SourceTag } from '../components';
+import { formatUtc } from '../MoonView/labels';
 import '../workspace.css';
 import '../Compare/Compare.css';
 
@@ -64,9 +66,10 @@ export interface QuickJumpsProps {
  * the landing date of every site that has a sourced one. A date outside the generated ephemeris
  * years is refused with a message; nothing is extrapolated.
  */
-export function QuickJumps({ windowStartMs, windowDurationMs, onWindow, error, onCopyLink }: Omit<QuickJumpsProps, 'sites' | 'busy'> & Partial<Pick<QuickJumpsProps, 'sites' | 'busy'>>) {
+export function QuickJumps({ sites, windowStartMs, windowDurationMs, onWindow, error, busy, onCopyLink }: QuickJumpsProps) {
   const uid = useId();
   const [copied, setCopied] = useState(false);
+  const jumps = quickJumps(sites);
   // The fields keep what the user is typing; the window only moves once the value is a complete, valid one.
   // They are never disabled while a window loads, so typing is never interrupted.
   const [dateDraft, setDateDraft] = useState(isoDate(windowStartMs));
@@ -138,6 +141,23 @@ export function QuickJumps({ windowStartMs, windowDurationMs, onWindow, error, o
       )}
       {error && <p className="ws-note" data-tone="warn" role="alert">{error}</p>}
       <p className="ws-summary">Sun and Earth positions are available for {years}. Times are UTC.</p>
+
+      <section aria-label="Quick-jumps to landing dates">
+        <h3 className="ws-h">Jump to a landing date</h3>
+        <ul className="ws-stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 6 }}>
+          {jumps.map((j) => (
+            <li key={j.siteId}>
+              <button type="button" className="ws-btn ws-btn--quiet ws-btn--wrap" disabled={busy} title={`Date source: ${j.source}`} onClick={() => onWindow(j.startMs, windowDurationMs, j.siteId)}>
+                {j.label} · {isoDate(j.startMs)}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="ws-row"><SourceTag source="nasa" /></div>
+        <p className="ws-summary">
+          Dates come from the mission records cited for each site (hover a button). A jump selects the site and starts the window at 00:00 UTC on that date; the time of day of landing is not used. Now showing {formatUtc(windowStartMs)}.
+        </p>
+      </section>
     </div>
   );
 }
