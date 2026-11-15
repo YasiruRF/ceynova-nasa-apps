@@ -1,0 +1,115 @@
+/* The "Show paths" box: glides to the free side. Tokens only. */
+.mv-paths {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 8px 12px;
+  background: rgba(10, 10, 12, 0.78);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: auto;
+  font-family: var(--font-mono);
+  transition:
+    transform 0.6s var(--ease-praxis),
+    border-color 0.3s ease;
+  animation: mv-paths-in 0.7s var(--ease-praxis) 0.2s both;
+}
+@keyframes mv-paths-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+.mv-paths__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.mv-paths__row input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mv-paths__box {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1.5px solid var(--text-secondary);
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+.mv-paths__row input:checked + .mv-paths__box {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+}
+.mv-paths__row input:checked + .mv-paths__box::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  border: solid var(--bg);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.mv-paths__row input:focus-visible + .mv-paths__box {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+.mv-paths__label {
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+.mv-paths__key {
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--text-hud);
+}
+.mv-paths__key li {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 6px;
+  align-items: center;
+}
+.mv-paths__key i {
+  display: block;
+  height: 0;
+  border-top: 2px solid var(--text-primary);
+}
+.mv-paths__key i[data-b='sun'] {
+  border-color: var(--data-sun);
+}
+.mv-paths__key i[data-b='earth'] {
+  border-color: var(--data-earth);
+}
+.mv-paths__key i[data-b='moon'] {
+  border-top-style: dashed;
+}
+.mv-trails {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-paths {
+    transition: none;
+    animation: none;
+  }
+}

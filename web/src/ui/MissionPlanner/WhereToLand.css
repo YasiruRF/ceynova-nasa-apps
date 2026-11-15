@@ -1,0 +1,271 @@
+/* Advisor results panel. Verdicts use text plus a shape marker, never colour alone. */
+.ar-lead {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-hud);
+}
+.ar-warn {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  border-left: 2px solid var(--data-sun);
+}
+.ar-progress {
+  display: block;
+  height: 3px;
+  margin-top: 6px;
+  background: var(--surface-elevated);
+}
+.ar-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--text-primary);
+  transition: width 0.4s var(--ease-praxis);
+}
+.ar-top {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.ar-rank {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-hud);
+}
+.ar-name {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.ar-meta {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-hud);
+}
+.ar-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ar-verdict__mark {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--text-primary);
+  border-radius: 50%;
+}
+.ar-verdict[data-outcome='Confirmed'] .ar-verdict__mark {
+  background: var(--text-primary);
+}
+.ar-verdict[data-outcome='Possible'] .ar-verdict__mark {
+  background: repeating-linear-gradient(45deg, var(--text-primary) 0 2px, transparent 2px 4px);
+}
+.ar-verdict[data-outcome='Fail'] .ar-verdict__mark {
+  border-radius: 0;
+  border-color: var(--accent-red);
+}
+.ar-donuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.ar-why {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.ar-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-hud);
+}
+.ar-checks li {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 8px;
+}
+.ar-checks__mark {
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  border: 2px solid var(--text-primary);
+  border-radius: 50%;
+}
+.ar-checks__mark[data-ok='yes'] {
+  background: var(--text-primary);
+}
+.ar-checks__mark[data-ok='maybe'] {
+  background: repeating-linear-gradient(45deg, var(--text-primary) 0 2px, transparent 2px 4px);
+}
+.ar-checks__mark[data-ok='no'] {
+  border-radius: 0;
+  border-color: var(--accent-red);
+}
+.ar-show {
+  min-height: 44px;
+  background: var(--text-primary);
+  color: var(--bg);
+  border: 1px solid var(--text-primary);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease-praxis);
+}
+.ar-show:active {
+  transform: scale(0.98);
+}
+.ar-show:focus-visible,
+.ar-row:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+.ar-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.ar-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 10px;
+  padding: 10px;
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ar-row[aria-pressed='true'] {
+  border-color: var(--text-primary);
+  box-shadow: inset 3px 0 0 var(--accent-red);
+}
+.ar-row__n {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-hud);
+}
+.ar-row__main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ar-row__name {
+  font-size: var(--text-sm);
+}
+.ar-row__sub {
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  color: var(--text-hud);
+}
+.ar-mini {
+  display: grid;
+  gap: 3px;
+}
+.ar-mini__bar {
+  display: block;
+  height: 4px;
+  background: var(--data-sun);
+  min-width: 2px;
+}
+.ar-mini__bar[data-tone='earth'] {
+  background: var(--data-earth);
+}
+.ar-more {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-hud);
+}
+.ar-more summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.ar-more ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ar-progress > span,
+  .ar-show {
+    transition: none;
+  }
+}
+
+/* Mark shapes also work on a bare marker (triage strip). Confirmed solid, Possible hatched, Fail square with the accent. */
+.ar-verdict__mark[data-outcome='Confirmed'] {
+  background: var(--text-primary);
+}
+.ar-verdict__mark[data-outcome='Possible'] {
+  background: repeating-linear-gradient(45deg, var(--text-primary) 0 2px, transparent 2px 4px);
+}
+.ar-verdict__mark[data-outcome='Fail'] {
+  border-radius: 0;
+  border-color: var(--accent-red);
+}
+.ar-triage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ar-triage__cell {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.ar-triage__cell strong {
+  font-size: var(--text-lg);
+  color: var(--text-primary);
+}
+.ar-actions {
+  display: grid;
+  gap: 8px;
+}

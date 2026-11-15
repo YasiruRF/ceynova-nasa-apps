@@ -5,6 +5,10 @@ import type { PanelItem } from '../PanelManager';
  * nav button per entry and floats the open ones through the panel manager (a tabbed sheet on phones).
  */
 export const WORKSPACE_PANELS = [
+  { id: 'evaluate', title: 'Evaluate', nav: 'Evaluate', width: 400 },
+  // The planner page (Plan tab): the working panel on the left, the answer on the right.
+  { id: 'pagemain', title: 'Mission planner', nav: 'Plan', width: 460 },
+  { id: 'advisor', title: 'Where to land', nav: 'Where to land', width: 420 },
   { id: 'sites', title: 'Sites', nav: 'Sites', width: 340 },
   { id: 'companion', title: '2D view', nav: '2D view', width: 320 },
   { id: 'readouts', title: 'Metrics', nav: 'Metrics', width: 360 },
@@ -24,6 +28,15 @@ export interface WorkspaceBinding {
   /** Ids of the panels the user has opened. */
   open: ReadonlySet<string>;
   toggle: (id: string) => void;
+  /** Opens one panel on its own (closing any other). */
+  show: (id: string) => void;
+  /** The planner page: a separate mode where Plan, Evaluate, Compare and More work side by side with the answer. */
+  planPage: boolean;
+  enterPlan: () => void;
+  exitPlan: () => void;
+  /** Which tool fills the left panel on the planner page: plan, evaluate, compare or a More panel id. */
+  pageTab: string;
+  setPageTab: (t: string) => void;
   /** Contents of the open panels, in WORKSPACE_PANELS order. */
   items: PanelItem[];
   /** The panels offered in the header for the current mode. */

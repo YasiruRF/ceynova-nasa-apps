@@ -1,0 +1,64 @@
+/* Primary shell navigation. Tokens only (tokens.css); one accent, red underline for current. */
+.sn-tab {
+  min-height: 34px;
+  padding: 0 14px;
+  letter-spacing: 0.14em;
+}
+.sn-more__menu {
+  /* fixed: the header scrolls sideways (overflow), which would clip an absolute menu */
+  position: fixed;
+  z-index: 30;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  gap: 2px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  animation: sn-pop 0.28s var(--ease-praxis) both;
+}
+.sn-more__menu .mv-nav {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 36px;
+}
+@keyframes sn-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+/* Phones: tabs stay in the scrolling top row (40px targets from .mv-nav); the menu spans the width. */
+@media (max-width: 640px) {
+  .sn-tab {
+    padding: 0 10px;
+  }
+  .sn-more__menu {
+    min-width: min(260px, calc(100vw - 24px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sn-more__menu {
+    animation: none;
+  }
+}
+
+/* Hamburger: three bars and the word, so it reads as a menu on every width. */
+.sn-burger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sn-burger__bars {
+  display: grid;
+  gap: 3px;
+  width: 14px;
+}
+.sn-burger__bars i {
+  display: block;
+  height: 2px;
+  background: currentColor;
+}
+.sn-back {
+  border-color: var(--border);
+}

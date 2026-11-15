@@ -21,6 +21,8 @@ import './Compare.css';
 const MAX_SHIFT_DAYS = 365;
 
 export interface CompareProps {
+  /** B starts this many days after A (set when a launch window is loaded from the planner). */
+  initialShift?: number;
   clock: ClockStore;
   /** Every site that can be chosen, custom point included. */
   sites: Site[];
@@ -37,11 +39,11 @@ export interface CompareProps {
  * on one elapsed-time axis, followed by difference sentences filled from computed values, a fidelity
  * warning when the tiers differ, and a pass or fail per constraint judged at the cautious end.
  */
-export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
+export function Compare({ clock, sites, siteA, startMs, mock, initialShift }: CompareProps) {
   const uid = useId();
   const [mode, setMode] = useState<'site' | 'start'>('start');
   const [siteBId, setSiteBId] = useState<string | null>(null);
-  const [shift, setShift] = useState(7);
+  const [shift, setShift] = useState(initialShift ?? 7);
   const [profileId, setProfileId] = useState(EXAMPLE_PROFILES[1].id);
 
   const profile = EXAMPLE_PROFILES.find((p) => p.id === profileId) ?? EXAMPLE_PROFILES[0];

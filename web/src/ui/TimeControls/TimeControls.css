@@ -430,3 +430,15 @@
   font-size: 11px;
   color: var(--text-secondary, var(--text-primary));
 }
+
+/* Slim dock: only play, state, the options toggle and the scrubber until opened. */
+.tc[data-open='false'] .tc-speeds,
+.tc[data-open='false'] .tc-row > .tc-seg:not(.tc-more),
+.tc[data-open='false'] .tc-step,
+.tc[data-open='false'] .tc-when,
+.tc[data-open='false'] .tc-message {
+  display: none;
+}
+.tc-more {
+  margin-left: auto;
+}

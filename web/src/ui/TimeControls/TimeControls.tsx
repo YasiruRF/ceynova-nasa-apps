@@ -55,6 +55,8 @@ export function TimeControls({ clock, eventsAreMock, bar = false, children, onGo
   const rangeEl = useRef<HTMLInputElement>(null);
   const fillEl = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState('');
+  // Slim by default: play, state and scrubber. Speed, loop, events and go-to open on request.
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => toUtcInput(clock.getTimeMs()));
   const editing = useRef(false);
   // The real current time, re-read on every render (playback re-renders about 10 times a second).
@@ -122,7 +124,7 @@ export function TimeControls({ clock, eventsAreMock, bar = false, children, onGo
   };
 
   return (
-    <section className="tc" data-bar={bar} aria-label="Time controls">
+    <section className="tc" data-bar={bar} data-open={open || message !== ''} aria-label="Time controls">
       <div className="tc-row">
         <button
           type="button"
@@ -139,6 +141,10 @@ export function TimeControls({ clock, eventsAreMock, bar = false, children, onGo
           <span className="tc-state__dot" aria-hidden="true" />
           {stateLine(s.playing, s.speedSimSecPerRealSec)}
         </p>
+
+        <button type="button" className="tc-seg tc-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          {open ? 'Less' : 'Speed and date'}
+        </button>
 
         <div className="tc-speeds" role="group" aria-label="Speed: simulated time per real second">
           {SPEED_PRESETS.map((v) => (

@@ -38,9 +38,19 @@
   animation: cn-panel-in 0.5s var(--ease-praxis) both;
 }
 .cn-floating-panel:not([data-dragging='true']) {
+  /* Every move glides: opening at an edge, being pushed by another panel, resizing, and dropping after a drag. */
   transition:
-    transform 0.45s var(--ease-praxis),
-    max-height 0.45s var(--ease-praxis);
+    transform 0.6s var(--ease-praxis),
+    max-height 0.5s var(--ease-praxis),
+    width 0.5s var(--ease-praxis),
+    scale 0.45s var(--ease-praxis),
+    box-shadow 0.45s var(--ease-praxis);
+}
+/* Lifted while it is carried, and it settles back when dropped. */
+.cn-floating-panel[data-dragging='true'] {
+  scale: 1.012;
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.7);
+  cursor: grabbing;
 }
 /* Closing is the reverse of opening: the panel drifts toward the screen edge and blurs out, then is removed. */
 .cn-floating-panel[data-exiting='true'] {
@@ -206,4 +216,13 @@
 
 .cn-sheet[data-open='false'] .cn-sheet__body {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-floating-panel:not([data-dragging='true']) {
+    transition: none;
+  }
+  .cn-floating-panel[data-dragging='true'] {
+    scale: 1;
+  }
 }

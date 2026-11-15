@@ -1,3 +1,5 @@
+import { ShellNav } from '../ShellNav/ShellNav';
+import '../ShellNav/ShellNav.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { sampleAt } from '../../core/ephemeris';
@@ -13,6 +15,9 @@ import { LUNAR_FEATURES, visibleFeatureLabels } from '../../data/lunarFeatures';
 import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
+import { PathsToggle } from './PathsToggle';
+import './PathsToggle.css';
+import { TravelLines } from './travelLines';
 import { useDockReserve } from '../useDockReserve';
 import type { Outcome } from '../../core/types';
 import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
@@ -114,6 +119,12 @@ export function MoonView({
   const [glError, setGlError] = useState<string | null>(null);
   const [texturesReady, setTexturesReady] = useState(false);
   const [chrome, setChrome] = useState(true);
+  // Travel lines: Sun, Earth and Moon paths over the clock window (a 2D overlay on the scene).
+  const [showPaths, setShowPaths] = useState(true);
+  const showPathsRef = useRef(true);
+  showPathsRef.current = showPaths;
+  const trailsCanvas = useRef<HTMLCanvasElement>(null);
+  const trailsRef = useRef<TravelLines | null>(null);
   const [descending, setDescending] = useState(false);
   const prevActiveRef = useRef(active);
 
@@ -131,6 +142,14 @@ export function MoonView({
     const made = MoonScene.create(canvas, {
       tier: q === 'high' || q === 'low' ? q : coarse ? 'low' : 'high',
       onFrame: (cam, w, h) => {
+        const tl = trailsRef.current;
+        if (tl) {
+          if (showPathsRef.current) {
+            const st = clock.getState();
+            tl.sync(st.windowStartMs, st.windowEndMs);
+            tl.draw(cam, w, h, clock.getTimeMs(), sceneRef.current?.getSystemMix() ?? 0);
+          } else tl.clear();
+        }
         const aspect = w / h;
         const placed = placePins(sitesRef.current, cam, aspect);
         const labels = visibleLabels(placed, w, h, selectedRef.current);
@@ -158,6 +177,7 @@ export function MoonView({
     }
     const scene = made.scene;
     sceneRef.current = scene;
+    if (trailsCanvas.current) trailsRef.current = new TravelLines(trailsCanvas.current);
     let alive = true;
     scene
       .loadTextures(import.meta.env.BASE_URL)
@@ -166,6 +186,7 @@ export function MoonView({
     return () => {
       alive = false;
       sceneRef.current = null;
+      trailsRef.current = null;
       scene.dispose();
     };
   }, []);
@@ -192,10 +213,10 @@ export function MoonView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ephemerisReady, texturesReady]);
 
-  // Pins are laid out by the scene's frame callback, so ask for a frame when they change.
+  // Pins and travel lines are drawn by the scene's frame callback, so ask for a frame when they change.
   useEffect(() => {
     sceneRef.current?.invalidate();
-  }, [sites, selectedId, chrome, entered]);
+  }, [sites, selectedId, chrome, entered, showPaths]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -283,7 +304,13 @@ export function MoonView({
       const w = Math.min(WORKSPACE_PANELS.find((p) => p.id === id)?.width ?? 340, window.innerWidth - 16);
       // Start just under the time and sun-position readouts so no text is covered.
       const metaBottom = rootRef.current?.querySelector('.mv-meta')?.getBoundingClientRect().bottom ?? 120;
-      panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
+      if (id === 'pagemain') {
+        // The planner's working panel opens at the left edge, under the header.
+        const headBottom = rootRef.current?.querySelector('.mv-header')?.getBoundingClientRect().bottom ?? 64;
+        panelManager.move(id, { x: 16, y: Math.ceil(headBottom) + 12 }, { width: w, height: 160 }, reserve.left);
+      } else {
+        panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
+      }
     }
     prevOpen.current = openIds;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -292,8 +319,10 @@ export function MoonView({
   const workspaceItems = workspace?.items;
   const panelItems = useMemo<PanelItem[]>(() => {
     // Workspace panels sit on the right, so only the bar and the credit limit their height.
-    const extra = (workspaceItems ?? []).map((i) => ({ ...i, reservedBottom: reserve.right }));
-    if (!panelSite) return extra;
+    // The planner's working panel sits on the left, so it clears the timeline like the site card does.
+    const extra = (workspaceItems ?? []).map((i) => ({ ...i, reservedBottom: i.id === 'pagemain' ? reserve.left : reserve.right }));
+    // On the planner page the selected-site card is not needed: the plan chooses the site.
+    if (!panelSite || workspace?.planPage) return extra;
     return [
       {
         id: 'site',
@@ -344,7 +373,7 @@ export function MoonView({
       },
       ...extra,
     ];
-  }, [panelSite, selected, tag, onSelect, workspaceItems, reserve.left, reserve.right]);
+  }, [panelSite, selected, tag, onSelect, workspaceItems, reserve.left, reserve.right, workspace?.planPage]);
 
   if (glError) {
     return (
@@ -370,6 +399,7 @@ export function MoonView({
       style={active ? undefined : { visibility: 'hidden', pointerEvents: 'none' }}
     >
       <canvas ref={canvasRef} className="mv-canvas" aria-label="The Moon with landing-site pins. Drag to orbit." />
+      <canvas ref={trailsCanvas} className="mv-trails" aria-hidden="true" />
 
       <div className="mv-features" aria-hidden="true">
         {LUNAR_FEATURES.map((f) => (
@@ -399,7 +429,7 @@ export function MoonView({
             data-outcome={outcomes?.[s.id]}
             data-hidden="true"
             aria-pressed={s.id === selectedId}
-            aria-label={`${s.name}. ${TIER_LABEL[s.tier]}.${outcomes?.[s.id] ? ` ${outcomes[s.id]} for the example profile.` : ''}`}
+            aria-label={`${s.name}. ${TIER_LABEL[s.tier]}.${outcomes?.[s.id] ? ` ${outcomes[s.id]} for your answers or profile.` : ''}`}
             ref={(el) => {
               if (el) pinEls.current.set(s.id, el);
               else pinEls.current.delete(s.id);
@@ -464,30 +494,9 @@ export function MoonView({
               </button>
             </div>
             <span className="mv-header__sep" aria-hidden="true" />
-            <div className="mv-header__group" role="group" aria-label="Workspace panels">
-              {onToggleTimeline && (
-                <button
-                  type="button"
-                  className="mv-nav"
-                  aria-pressed={showTimeline}
-                  onClick={onToggleTimeline}
-                >
-                  Timeline
-                </button>
-              )}
-              {workspace &&
-                workspace.panels.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="mv-nav"
-                    aria-pressed={workspace.open.has(p.id)}
-                    onClick={() => workspace.toggle(p.id)}
-                  >
-                    {p.nav}
-                  </button>
-                ))}
-            </div>
+            {workspace && (
+              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} />
+            )}
           </nav>
         )}
 
@@ -531,6 +540,8 @@ export function MoonView({
         {entered && (
           <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
+
+        {entered && <PathsToggle checked={showPaths} onChange={setShowPaths} watch={`${workspace?.planPage}${[...(workspace?.open ?? [])].join()}${Boolean(selected)}`} />}
 
         {entered && children}
       </div>

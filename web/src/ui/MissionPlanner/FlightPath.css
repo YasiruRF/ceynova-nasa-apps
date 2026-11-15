@@ -1,0 +1,226 @@
+/* Flight and time path. Existing tokens; the drawing is schematic. */
+.fp {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.fp-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: radial-gradient(ellipse at 30% 60%, #0d1424 0%, var(--bg) 70%);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.fp-star {
+  fill: #ffffff;
+  opacity: 0.55;
+}
+.fp-moonorbit {
+  fill: none;
+  stroke: var(--text-hud);
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+.fp-parking {
+  fill: none;
+  stroke: var(--text-hud);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.fp-atmo {
+  fill: none;
+  stroke: #7cc4ff;
+  stroke-opacity: 0.35;
+  stroke-width: 3;
+}
+.fp-label {
+  fill: var(--text-hud);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+.fp-note {
+  fill: var(--text-hud);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+.fp-route {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-opacity: 0.35;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 5;
+}
+.fp-flown {
+  fill: none;
+  stroke: var(--data-sun);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.fp-phase circle {
+  fill: var(--bg);
+  stroke: var(--text-hud);
+  stroke-width: 1.2;
+}
+.fp-phase[data-passed='true'] circle {
+  fill: var(--text-primary);
+  stroke: var(--text-primary);
+}
+.fp-phase text {
+  fill: var(--text-data);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+.fp-pulse {
+  fill: none;
+  stroke: var(--data-sun);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fp-pulse 2s var(--ease-praxis) infinite;
+}
+@keyframes fp-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.fp-flame {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: fp-flame 0.18s ease-in-out infinite alternate;
+}
+@keyframes fp-flame {
+  from {
+    transform: scaleX(0.65);
+    opacity: 0.8;
+  }
+  to {
+    transform: scaleX(1.05);
+    opacity: 1;
+  }
+}
+.fp-controls {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.fp-range {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--text-primary);
+}
+.fp-now {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-hud);
+}
+.fp-now strong {
+  color: var(--text-primary);
+  font-weight: 400;
+}
+.fp-bar {
+  position: relative;
+  display: flex;
+  height: 26px;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+.fp-bar > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+.fp-bar__flight {
+  background: repeating-linear-gradient(45deg, var(--surface-elevated) 0 4px, var(--surface) 4px 8px);
+}
+.fp-bar__surface {
+  background: var(--surface-elevated);
+  border-left: 1px solid var(--border);
+}
+.fp-bar > .fp-bar__cursor {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  padding: 0;
+  background: var(--accent-red);
+  pointer-events: none;
+}
+.fp-cap {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--text-hud);
+}
+.fp-phases {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.fp-phases li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-hud);
+  transition: color 0.4s var(--ease-praxis);
+}
+.fp-phases li[data-passed='true'] {
+  color: var(--text-secondary);
+}
+.fp-phases__n {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+}
+.fp-phases li[data-passed='true'] .fp-phases__n {
+  background: var(--text-primary);
+  color: var(--bg);
+  border-color: var(--text-primary);
+}
+.fp-phases strong {
+  display: block;
+  font-weight: 400;
+  color: var(--text-primary);
+}
+.fp-phases__t {
+  display: block;
+  font-family: var(--font-mono);
+}
+.fp-phases__note {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-flame,
+  .fp-pulse {
+    animation: none;
+  }
+  .fp-phases li {
+    transition: none;
+  }
+}
