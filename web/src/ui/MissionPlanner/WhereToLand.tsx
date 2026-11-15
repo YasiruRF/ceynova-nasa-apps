@@ -179,12 +179,9 @@ export function WhereToLand({ plan, sites, onTarget, onShow, onOutcomes, onEdit 
       <details className="ar-more" open>
         <summary>What we could not check</summary>
         <ul>
-          <li>{plan.maxSlopeDeg === null ? 'Surface slope: no slope data yet.' : `Your ${plan.maxSlopeDeg} degree slope limit: recorded, but there is no slope data to check it against.`}</li>
+          <li>Surface slope: no slope data yet.</li>
           <li>Landing hazards (boulders, small craters): no hazard map is used.</li>
           <li>Whether a radio link would actually close: only geometric line of sight to Earth is checked.</li>
-          {plan.goal === 'resources' && <li>Water ice and permanently shadowed regions: not part of this tool yet.</li>}
-          {plan.goal === 'science' && <li>Geology and science value of the site: not scored.</li>}
-          {plan.vehicle === 'crewed' && <li>Crew safety and vehicle limits: this tool is not a landing-safety assessment.</li>}
           <li>Solar mast height ({plan.mastM} m): recorded only. The horizon files assume a 2 m lander.</li>
         </ul>
       </details>

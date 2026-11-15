@@ -13,7 +13,7 @@ import { DataTable } from '../DataTable';
 import { TIER_LABEL } from '../MoonView/labels';
 import { FlightPath } from './FlightPath';
 import { OpsScheduleBar } from './OpsScheduleBar';
-import { GOAL, PRIORITY, REGION, VEHICLE, WHY, type Opt } from './options';
+import { PRIORITY, REGION, WHY, type Opt } from './options';
 import { RegionSketch } from './graphics';
 import { usePicks } from './usePicks';
 import { WindowHeatmap } from './WindowHeatmap';
@@ -152,17 +152,10 @@ export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWi
         <>
           <section className="mp-sec" aria-label="About the mission">
             <h3 className="ws-h">About the mission</h3>
-            <Seg legend="Kind of mission" why={WHY.vehicle} options={VEHICLE} value={plan.vehicle} onChange={(v) => set({ vehicle: v })} />
-            <Seg legend="Main goal" why={WHY.goal} options={GOAL} value={plan.goal} onChange={(v) => set({ goal: v })} />
             <Seg legend="Where on the Moon" why={WHY.region} options={REGION} value={plan.region} onChange={(v) => set({ region: v })} />
             <RegionSketch region={plan.region} />
             <Seg legend="Sites with no terrain data" why={WHY.flat} options={[{ value: 'in', label: 'Include, flagged', hint: '' }, { value: 'out', label: 'Leave out', hint: '' }]} value={plan.includeFlat ? 'in' : 'out'} onChange={(v) => set({ includeFlat: v === 'in' })} />
             <Seg legend="If two sites are close, which matters more" why={WHY.priority} options={PRIORITY} value={plan.priority} onChange={(v) => set({ priority: v })} />
-            <div className="mp-q">
-              <label className="mp-q__legend" htmlFor="mp-slope">Steepest slope you can land on (optional)</label>
-              <p className="mp-q__why">{WHY.slope}</p>
-              <input id="mp-slope" className="mp-input" type="number" min={0} max={45} inputMode="decimal" placeholder="Not sure" value={plan.maxSlopeDeg ?? ''} onChange={(e) => set({ maxSlopeDeg: e.target.value === '' ? null : Number(e.target.value) })} />
-            </div>
           </section>
 
           <section className="mp-sec" aria-label="Spacecraft limits">
