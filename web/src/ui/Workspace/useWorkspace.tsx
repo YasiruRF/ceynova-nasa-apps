@@ -55,6 +55,7 @@ export interface WorkspaceContext {
   activeSite: Site | null;
   horizon: HorizonProfile | null;
   landerClass: import('../../core/types').LanderClass;
+  onLanderClass: (c: import('../../core/types').LanderClass) => void;
   onRetryData: () => void;
   dataError: string | null;
   mode: Mode;
@@ -96,7 +97,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
 
   const {
     clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, planner,
+    sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onLanderClass, onRetryData, dataError, mode, onMode, dateWindow, planner,
   } = ctx;
   const [pageTab, setPageTab] = useState('plan');
   const planPage = planner.page;
@@ -127,6 +128,8 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               detail={detail}
               onDetail={setDetail}
               limits={planner.plan}
+              landerClass={landerClass}
+              onLanderClass={onLanderClass}
               onJump={(t) => clock.setTime(t)}
               onCompare={() => (planPage ? setPageTab('compare') : toggle('compare'))}
             />
@@ -246,7 +249,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
       .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
   }, [
     scienceVersion, computationError, open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, detail, toggle, planner, planPage, pageTab,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, onLanderClass, detail, toggle, planner, planPage, pageTab,
   ]);
 
   const { setPage } = planner;

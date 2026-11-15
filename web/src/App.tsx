@@ -6,6 +6,7 @@ import { availableSample, createYearLoader, httpFetchYear } from './data/ephemer
 import { fetchSites } from './data/sites';
 import { profileOutcomes } from './ui/SitePicker/outcomes';
 import { CUSTOM_ID, MAX_USER_PINS, buildCustomSite, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
+import type { LanderClass } from './core/types';
 import { useWorkspace } from './ui/Workspace/useWorkspace';
 import { smoothly } from './ui/smooth';
 import './ui/smooth.css';
@@ -68,7 +69,7 @@ export function App() {
   const WINDOW_END_MS = win.startMs + win.durationMs;
   const [scale, setScale] = useState<'moon' | 'site'>('moon');
   const [systemScale, setSystemScale] = useState(false);
-  const landerClass = LINK.a?.landerClass ?? 'medium';
+  const [landerClass, setLanderClass] = useState<LanderClass>(LINK.a?.landerClass ?? 'medium');
   const customRequest = useRef(0);
   const windowRequest = useRef(0);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -358,6 +359,7 @@ export function App() {
     activeSite,
     horizon,
     landerClass,
+    onLanderClass: setLanderClass,
     onRetryData: retryScientificData,
     dataError,
     planner: plannerCtx,

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { pendingMessage } from '../../core/capabilities';
-import type { HorizonProfile, MetricsResult, Site } from '../../core/types';
+import type { HorizonProfile, LanderClass, MetricsResult, Site } from '../../core/types';
 import type { ScenarioResult } from '../../data/science';
 import { MetricCards } from '../MetricCards/MetricCards';
 import { classify, type Outcome, type PlannerState } from '../../core/planner';
@@ -32,6 +32,8 @@ export interface EvaluateFlowProps {
   onCompare: () => void;
   /** Moves the clock, so "Show me why" can take the user to the start of the interval behind a number. */
   onJump?: (tMs: number) => void;
+  landerClass?: LanderClass;
+  onLanderClass?: (c: LanderClass) => void;
   /** The user's mission limits. When given, the answer says whether the site meets them. */
   limits?: Pick<PlannerState, 'minSunPct' | 'maxDarknessHrs' | 'minEarthPct' | 'comms'>;
 }
@@ -128,7 +130,7 @@ function TerrainNote({ result }: { result: ScenarioResult | null }) {
  * panel. Simple shows a plain sentence; Science adds the metric cards, the method and its limits. The
  * scenario is the app's own state, so switching detail or leaving the panel never loses it.
  */
-export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare, limits, onJump }: EvaluateFlowProps) {
+export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare, limits, onJump, landerClass, onLanderClass }: EvaluateFlowProps) {
   const [step, setStep] = useState<Step>(site ? 'results' : 'site');
   const go = (s: Step) => smoothly(() => setStep(s));
   const idx = STEPS.findIndex(([id]) => id === step);
@@ -165,6 +167,23 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
       {step === 'date' && (
         <>
           {datePanel}
+          {onLanderClass && (
+            <label className="ef-lander">
+              Lander size
+              <select
+                className="ws-input"
+                value={landerClass}
+                onChange={(e) => {
+                  const c = e.target.value as LanderClass;
+                  smoothly(() => onLanderClass(c));
+                }}
+              >
+                <option value="small">Small</option>
+                <option value="medium">Medium</option>
+                <option value="large">Large</option>
+              </select>
+            </label>
+          )}
           <button type="button" className="ef-next" onClick={() => go('results')}>
             See the answer
           </button>
