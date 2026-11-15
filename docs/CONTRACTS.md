@@ -1,4 +1,4 @@
-# CONTRACTS — interfaces every module must follow
+﻿# CONTRACTS — interfaces every module must follow
 
 These are the shared formats and conventions. Modules are written in parallel (often by AI agents), so **do not change a contract without the owner's approval**. If a task needs a change, stop, write the proposed change in the task's pull request description, and ask the owner.
 
@@ -241,8 +241,8 @@ Module functions (all pure, no DOM, unit-tested):
 | `core/geometry.ts` | `siteFrame(latDeg, lonDeg)`, `skyOf(body, sample, site, heightM): Sky` (§1) |
 | `core/observer.ts` | `resolveObserverAltitudeM(site, horizon, observerHeightM): number` validates matched coordinates/site/height and returns ground plus observer height; `createGeometricHorizon(site, landerClass, observerHeightM)` explicitly assumes zero ground and returns a flat profile with `resolutionM: null` |
 | `core/visibility.ts` | `clearance(sky, horizon, azDeg): number \| null`, `visState(clearance, margin): VisState \| null`, `diskFraction(elDeg, hDeg, angRadDeg)`, `intervals(body, scenario, horizon, margin, context): IntervalsResult`, `intervalsFromSky(startMs, endMs, skyAt, horizon, margin, coverageRanges?): IntervalsResult` |
-| `core/metrics.ts` | `metrics(intervalsSun, intervalsEarth, windowMs)` returns the Part 6 set as `{cautious, optimistic}` ranges |
-| `core/events.ts` | `nextEvents(body, fromMs, searchLimitMs)` returns rise/set ranges, or `null` when no transition is found |
+| `core/metrics.ts` | `metrics(sun: IntervalsResult, earth: IntervalsResult, window: CoverageRange): MetricsResult` — returns independent `sun`, `earth`, and `combined` sections with `status: 'complete' \| 'incomplete'`, coverage summaries, known durations, and nullable named `{ cautious, optimistic }` values (`null` when incomplete; see `docs/T2.4_Metrics_Events.md`) |
+| `core/events.ts` | `eventsFromIntervals(result, fromMs, searchEndMs, marginDeg)` and `nextEvents(body, fromMs, searchEndMs, deps): NextEventsResult` — anchored at `scenario.startMs` with absolute `searchEndMs`, returning discriminated `found` / `none` / `incomplete` (`data_gap`, `clipped_transition`, `unresolved_transition`) per kind (see `docs/T2.4_Metrics_Events.md`) |
 | `core/scoring.ts` | `evaluate(profile, metrics)` returns `Confirmed | Possible | Fail`, and `delayExplorer(site, startRangeMs, durationMs)` |
 | `core/power.ts` | Part 10 formulas (optional) |
 
@@ -305,3 +305,4 @@ For custom points use `siteId = custom:<lat>:<lon>`. `b` is optional. Unknown pa
 - Metric list and edge cases: `Part06_Metrics.md`. Margin values live in one config file `web/src/core/config.ts` so they can be tuned without code changes.
 - Fixed wording: "Sun above terrain horizon", "line of sight to Earth", "Both Sun and Earth visible". Never "sunlit", "power available", or "communication".
 - Every number carries a source tag: **NASA data**, **derived**, or **assumption** (`Part07`).
+- **Incomplete coverage & missing data (`T2.4`):** When any gap exists in a section's requested `[startMs, endMs)` coverage, report known durations and coverage (`knownMs`, `missingMs`, `fraction`), withhold full-window `values` (`null`), and never divide by known time instead. Combined coverage is the temporal intersection of Sun and Earth coverage. Unresolved or clipped transitions return `status: 'incomplete'` rather than inventing zero-width ranges or mapping gaps to `none`.
