@@ -30,6 +30,8 @@ export interface EvaluateFlowProps {
   detail: Detail;
   onDetail: (d: Detail) => void;
   onCompare: () => void;
+  /** Moves the clock, so "Show me why" can take the user to the start of the interval behind a number. */
+  onJump?: (tMs: number) => void;
   /** The user's mission limits. When given, the answer says whether the site meets them. */
   limits?: Pick<PlannerState, 'minSunPct' | 'maxDarknessHrs' | 'minEarthPct' | 'comms'>;
 }
@@ -63,7 +65,19 @@ function Verdict({ metrics, limits }: { metrics: MetricsResult; limits: NonNulla
 }
 
 /** The four numbers that answer the question: two for the Sun, two for Earth. Cautious values only. */
-function AnswerGrid({ metrics }: { metrics: MetricsResult }) {
+const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+
+/** The longest stretch in which the body is below the terrain horizon, taken from the computed intervals. */
+function longestHidden(result: ScenarioResult | null, body: 'sun' | 'earth') {
+  let best: { startMs: number; endMs: number } | null = null;
+  for (const iv of result?.[body] ?? []) {
+    if (iv.state === 'blocked' && (!best || iv.endMs - iv.startMs > best.endMs - best.startMs)) best = iv;
+  }
+  return best;
+}
+
+function AnswerGrid({ metrics, result, onJump }: { metrics: MetricsResult; result: ScenarioResult | null; onJump?: (tMs: number) => void }) {
+  const [why, setWhy] = useState<string | null>(null);
   const g = metricGroups(metrics);
   const pick = (grp: 'sun' | 'earth', key: string) => g.find((x) => x.id === grp)?.items.find((i) => i.key === key)?.value ?? '—';
   const cells: Array<[string, string, string, 'sun' | 'earth']> = [
@@ -72,6 +86,12 @@ function AnswerGrid({ metrics }: { metrics: MetricsResult }) {
     ['Line of sight to Earth', pick('earth', 'earth-fraction'), 'share of your window', 'earth'],
     ['Longest time without Earth', pick('earth', 'earth-out'), '', 'earth'],
   ];
+  const show = (tone: 'sun' | 'earth') => {
+    const iv = longestHidden(result, tone);
+    if (!iv) return;
+    onJump?.(iv.startMs);
+    setWhy(`${tone === 'sun' ? 'The Sun' : 'Earth'} is below the terrain horizon from ${utc(iv.startMs)} to ${utc(iv.endMs)}. The clock is at the start of that period.`);
+  };
   return (
     <div className="ef-grid">
       {cells.map(([label, value, sub, tone]) => (
@@ -79,8 +99,12 @@ function AnswerGrid({ metrics }: { metrics: MetricsResult }) {
           <span className="ef-cell__l">{label}</span>
           <strong className="ef-cell__v">{value}</strong>
           {sub && <small>{sub}</small>}
+          {label.startsWith('Longest') && longestHidden(result, tone) && (
+            <button type="button" className="ef-why" onClick={() => show(tone)}>Show me why</button>
+          )}
         </div>
       ))}
+      {why && <p className="ef-note" role="status" style={{ gridColumn: '1 / -1' }}>{why}</p>}
     </div>
   );
 }
@@ -104,7 +128,7 @@ function TerrainNote({ result }: { result: ScenarioResult | null }) {
  * panel. Simple shows a plain sentence; Science adds the metric cards, the method and its limits. The
  * scenario is the app's own state, so switching detail or leaving the panel never loses it.
  */
-export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare, limits }: EvaluateFlowProps) {
+export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare, limits, onJump }: EvaluateFlowProps) {
   const [step, setStep] = useState<Step>(site ? 'results' : 'site');
   const go = (s: Step) => smoothly(() => setStep(s));
   const idx = STEPS.findIndex(([id]) => id === step);
@@ -168,7 +192,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
               </div>
               <TerrainNote result={result} />
               {limits && <Verdict metrics={metrics} limits={limits} />}
-              {detail === 'simple' && <AnswerGrid metrics={metrics} />}
+              {detail === 'simple' && <AnswerGrid metrics={metrics} result={result} onJump={onJump} />}
               <p className="ef-caveat">These are geometric visibility results, not a power figure, a radio link or a landing-safety assessment.</p>
               {detail === 'science' && (
                 <>
