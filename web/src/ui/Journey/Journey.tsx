@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { smoothly } from '../smooth';
 import type { JourneyScreen, WorkspaceBinding } from '../Workspace/workspace';
 import { setHighlight } from '../Timeline/highlight';
@@ -45,8 +45,8 @@ const HELP: Partial<Record<JourneyScreen, string>> = {
  * site (Where, When, Answer, Brief) or the planner picks it from your limits (Limits, Sites, Summary, Brief).
  * Side trips answer one follow-up and return. It only arranges existing panels; every number comes from them.
  */
-export function Journey({ workspace, hasSite }: { workspace: WorkspaceBinding; hasSite: boolean }) {
-  const { screen, setScreen, render, detail, setDetail, route, hasSummary } = workspace;
+export function Journey({ workspace, hasSite, reservedBottom }: { workspace: WorkspaceBinding; hasSite: boolean; reservedBottom?: number }) {
+  const { screen, setScreen, render, detail, route, hasSummary } = workspace;
   if (!screen) return null;
   const go = (s: JourneyScreen | null) => smoothly(() => { setHighlight(null); setScreen(s); });
   const spine = route === 'plan' ? PLAN : PICK;
@@ -119,7 +119,13 @@ export function Journey({ workspace, hasSite }: { workspace: WorkspaceBinding; h
   }
 
   return (
-    <section className="jr" aria-label="Guided path" data-screen={screen} data-detail={detail}>
+    <section
+      className="jr"
+      aria-label="Guided path"
+      data-screen={screen}
+      data-detail={detail}
+      style={reservedBottom !== undefined ? ({ '--jr-bottom': `${reservedBottom}px` } as CSSProperties) : undefined}
+    >
       <header className="jr-top">
         <ol className="jr-steps" aria-label="Steps">
           {spine.map((s, i) => (
@@ -138,12 +144,8 @@ export function Journey({ workspace, hasSite }: { workspace: WorkspaceBinding; h
           ))}
         </ol>
         <div className="jr-tools">
-          <div role="group" aria-label="Level of detail" className="jr-seg">
-            {(['simple', 'science'] as const).map((d) => (
-              <button key={d} type="button" aria-pressed={detail === d} onClick={() => smoothly(() => setDetail(d))}>{d === 'simple' ? 'Simple' : 'Science'}</button>
-            ))}
-          </div>
           <button type="button" className="jr-ghost" onClick={() => go(null)}>Explore the Moon</button>
+          <button type="button" className="jr-close" onClick={() => go(null)} aria-label="Close planner">×</button>
         </div>
       </header>
 
