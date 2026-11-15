@@ -34,7 +34,9 @@ Free-tier limits for Render and Vercel are **unverified** for 2026. Check them w
 
 | Variable | Example | Purpose |
 |---|---|---|
-| `DEM_PATH` | `/data/LDEM_80S_80MPP_ADJ.TIF` | Path to the DEM on the server |
+| `DEM_PATH` | `/app/dem/LDEM_80S_80MPP_ADJ.TIF` | Path to the DEM on the server (set by `backend/Dockerfile`; leave unset in Render's dashboard so the image's value is used) |
+| `DEM_URL` | `https://pgda.gsfc.nasa.gov/data/LOLA_20mpp/LDEM_80S_80MPP_ADJ.TIF` | Where to download the DEM if it is not at `DEM_PATH` (build time in the Dockerfile, else in the background at start; `backend/dem_fetch.py`) |
+| `DEM_BYTES` | `189158392` | Expected DEM size; a download of any other size is refused (`docs/Prerequisites.md` section 3) |
 | `ALLOWED_ORIGINS` | `https://ceynova-nasa-apps-web.vercel.app,http://localhost:5173` | CORS allow-list (the deployed app's real domain; `ceynova.vercel.app` is an unrelated site) |
 | `PORT` | `8000` | Set by Render |
 | `MAX_RANGE_KM` | `150` | Upper limit for requests |
