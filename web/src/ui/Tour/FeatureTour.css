@@ -1,0 +1,101 @@
+.ft-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: auto;
+}
+
+.ft-spotlight {
+  position: fixed;
+  border-radius: 8px;
+  border: 1px solid var(--accent, #e4e4e7);
+  box-shadow: 0 0 0 9999px rgba(4, 6, 12, 0.68);
+  pointer-events: none;
+  transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
+}
+
+.ft-card {
+  position: fixed;
+  z-index: 901;
+  background: var(--surface, rgba(14, 16, 22, 0.94));
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  color: var(--text-primary);
+}
+
+.ft-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.ft-card__step {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  color: var(--text-hud);
+}
+
+.ft-card__skip {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.ft-card__skip:hover {
+  color: var(--text-primary);
+}
+
+.ft-card__title {
+  margin: 0 0 6px;
+  font-size: var(--text-md, 15px);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ft-card__body {
+  margin: 0 0 14px;
+  font-size: var(--text-sm, 13px);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ft-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ft-btn {
+  padding: 6px 12px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ft-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ft-btn--primary {
+  background: var(--text-primary);
+  color: var(--bg, #07080d);
+  border-color: var(--text-primary);
+}

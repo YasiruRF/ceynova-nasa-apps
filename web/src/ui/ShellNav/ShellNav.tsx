@@ -15,6 +15,8 @@ interface Props {
   workspace: WorkspaceBinding;
   showTimeline: boolean;
   onToggleTimeline?: () => void;
+  /** Replay the step-by-step workspace guide. */
+  onTour?: () => void;
   /** Only the hamburger, listing every panel (used by the site view). */
   menuOnly?: boolean;
   label?: string;
@@ -22,16 +24,14 @@ interface Props {
 
 /** Panels that have their own tab, so they are not repeated in the menu. */
 const OWN_TAB = new Set(['advisor', 'pagemain', 'summary']);
-/** Specialist panels, listed in the menu only in Science mode. */
-const SCIENCE_ONLY = new Set(['companion', 'power']);
 
 /**
  * Primary navigation. On the Moon: EXPLORE | EVALUATE | COMPARE | PLAN. Plan opens the planner page, where it
  * becomes PLAN | EVALUATE | COMPARE beside a "back to Moon" button and the answer on the right. Everything
  * else is in the hamburger menu. It only drives the existing panels.
  */
-export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly = false, label = 'More' }: Props) {
-  const { open, toggle, detail, setDetail, panels, planPage, pageTab, setPageTab, enterPlan, exitPlan } = workspace;
+export function ShellNav({ workspace, showTimeline, onToggleTimeline, onTour, menuOnly = false, label = 'More' }: Props) {
+  const { open, toggle, panels, planPage, pageTab, setPageTab, enterPlan, exitPlan } = workspace;
   const btn = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
@@ -48,7 +48,7 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly =
     const id = target === 'compare' ? 'compare' : 'evaluate';
     if (!open.has(id)) toggle(id);
   };
-  const more = panels.filter((p) => (detail === 'science' || !SCIENCE_ONLY.has(p.id) || open.has(p.id)) && (menuOnly ? p.id !== 'pagemain' && p.id !== 'advisor' && p.id !== 'summary' : !OWN_TAB.has(p.id)));
+  const more = panels.filter((p) => (menuOnly ? p.id !== 'pagemain' && p.id !== 'advisor' && p.id !== 'summary' : !OWN_TAB.has(p.id)));
   const tab = (label: string, current: boolean, onClick: () => void) => (
     <button type="button" className="mv-nav sn-tab" aria-current={current ? 'page' : undefined} onClick={onClick}>
       {label}
@@ -73,7 +73,7 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly =
           </>
         ) : (
           <>
-            {workspace.setScreen && tab('Guide', false, () => workspace.setScreen(workspace.screen ? workspace.screen : 'where'))}
+            {workspace.setScreen && tab('Planner', false, () => workspace.setScreen(workspace.screen ? workspace.screen : 'where'))}
             {tab('Explore', shell === 'explore', () => go('explore'))}
 
           </>
@@ -113,9 +113,11 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly =
                 {p.nav}
               </button>
             ))}
-            <button type="button" role="menuitem" className="mv-nav" aria-pressed={detail === 'science'} onClick={() => setDetail(detail === 'science' ? 'simple' : 'science')}>
-              Science mode
-            </button>
+            {onTour && (
+              <button type="button" role="menuitem" className="mv-nav" onClick={onTour}>
+                Guide tour
+              </button>
+            )}
           </div>,
           document.body,
         )}
