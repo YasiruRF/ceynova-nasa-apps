@@ -76,7 +76,7 @@ export function Journey({ workspace, hasSite }: { workspace: WorkspaceBinding; h
   }
 
   return (
-    <section className="jr" aria-label="Guided path" data-screen={screen}>
+    <section className="jr" aria-label="Guided path" data-screen={screen} data-detail={detail}>
       <header className="jr-top">
         <ol className="jr-steps" aria-label="Steps">
           {SPINE.map((s, i) => (

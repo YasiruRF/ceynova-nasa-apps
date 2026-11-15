@@ -560,31 +560,9 @@ export function MoonView({
           <p className="mv-title__sub">Lunar Landing Site Navigator</p>
           <p className="mv-title__promise">See when the Sun and Earth are above the horizon at a landing site, on any date.</p>
           {onEnter && (
-            <div className="mv-doors">
-              {([
-                ['Check a landing', 'Pick a site and date, get the answer', 'evaluate', 'where'],
-                ['My date slipped', 'See which other dates still work', 'evaluate', 'slip'],
-                ['Learn', 'Stand where Apollo landed, try a challenge', 'learn', 'learn'],
-              ] as const).map(([label, blurb, door, screen], i) => (
-                <button
-                  key={screen}
-                  type="button"
-                  className="mv-enter"
-                  data-primary={i === 0}
-                  tabIndex={entered ? -1 : 0}
-                  onClick={() => {
-                    onEnter(door);
-                    workspace?.setScreen(screen);
-                  }}
-                >
-                  <span className="mv-enter__t">{label}</span>
-                  <span className="mv-enter__d">{blurb}</span>
-                </button>
-              ))}
-              <button type="button" className="mv-explore" tabIndex={entered ? -1 : 0} onClick={() => onEnter()}>
-                Explore the Moon freely
-              </button>
-            </div>
+            <button type="button" className="mv-enter" tabIndex={entered ? -1 : 0} onClick={() => onEnter()}>
+              Check a landing
+            </button>
           )}
         </header>
 

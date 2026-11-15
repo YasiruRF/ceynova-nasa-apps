@@ -59,3 +59,5 @@
   .jr-step { font-size: 10px; letter-spacing: 0.04em; gap: 4px; }
   .jr-h { font-size: var(--text-lg); }
 }
+/* Simple mode hides the specialist outcome overlay selector; Science keeps it. */
+.jr[data-detail='simple'] .sp-outcome { display: none; }
