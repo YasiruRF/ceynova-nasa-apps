@@ -1,6 +1,6 @@
 """Generate the horizon files data/horizon/<site>_<class>.json for the terrain-aware sites (T1.6).
 
-    python -m pipeline.horizon.generate --classes medium        # run from the repository root
+    python -m pipeline.horizon.generate --classes small,medium,large   # run from the repository root
 
 For every site in data/sites.json with tier `terrain_20m` the 20 m LOLA DEM is read window by window and the horizon is computed
 by pipeline/horizon/horizon.py (docs/CONTRACTS.md section 4). Nothing is edited by hand; every file carries its DEM product and
@@ -9,14 +9,15 @@ Horizon format 2 also preserves the ground elevation sampled by that same ray
 march. Regeneration is the migration path for legacy profiles; do not copy a
 height from a different DEM or a catalogue note into an old file.
 
-Observer height. Only the `medium` class has a height so far: the default 2 m from docs/Part03_Fidelity_and_Horizon.md, an
-**assumption** (it is not known to be representative of a real lander). `small` and `large` need real specifications from
-T1.8 and are refused until then.
+Observer height above local ground per lander class comes from data/lander_classes.json (T1.8): small 1.5 m, medium 2 m,
+large 5 m. All three are **example** values (`"example": true`, `source: null`), not sourced lander specifications; the
+files say so through that table, and the app labels them as assumptions (T5.8). A class missing from the table is refused.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import pathlib
 import re
 import sys
@@ -32,7 +33,7 @@ DEM_README = ROOT / "data" / "README.md"
 OUT_DIR = ROOT / "data" / "horizon"
 DEM_PRODUCT = "LDEM_80S_20MPP_ADJ"
 DEM_BYTES = 2_696_082_051
-CLASS_HEIGHT_M = {"medium": 2.0}  # assumption until T1.8 delivers sourced heights for small and large
+LANDER_CLASSES_PATH = ROOT / "data" / "lander_classes.json"
 MAX_RANGE_KM = 150.0
 AZ_STEP_DEG = 0.5
 
@@ -45,16 +46,31 @@ def dem_retrieved_date(readme: pathlib.Path = DEM_README) -> str:
     return m.group(1)
 
 
+def class_heights(path: pathlib.Path = LANDER_CLASSES_PATH) -> dict[str, float]:
+    """Observer height above local ground (m) per lander class, from data/lander_classes.json (T1.8). Example values, not sourced."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    out: dict[str, float] = {}
+    for cid, c in doc["classes"].items():
+        h = c.get("height_m")
+        if c.get("id") != cid or cid not in pf.LANDER_CLASSES:
+            raise ValueError(f"lander_classes.json: bad class entry {cid!r}")
+        if isinstance(h, bool) or not isinstance(h, (int, float)) or not math.isfinite(h) or h < 0:
+            raise ValueError(f"lander_classes.json: {cid} height_m must be a finite number of at least 0")
+        out[cid] = float(h)
+    return out
+
+
 def terrain_sites(sites_path: pathlib.Path = SITES_PATH) -> list[dict]:
     sites = json.loads(sites_path.read_text(encoding="utf-8"))
     return [s for s in sites if s["tier"] == "terrain_20m"]
 
 
 def generate(classes: list[str], site_ids: list[str] | None = None, out_dir: pathlib.Path = OUT_DIR, sites_path: pathlib.Path = SITES_PATH,
-             dem_path: pathlib.Path = DEM_PATH) -> list[pathlib.Path]:
+             dem_path: pathlib.Path = DEM_PATH, classes_path: pathlib.Path = LANDER_CLASSES_PATH) -> list[pathlib.Path]:
+    heights = class_heights(classes_path)
     for c in classes:
-        if c not in CLASS_HEIGHT_M:
-            raise ValueError(f"no sourced observer height for the {c!r} class yet (needs T1.8); only {sorted(CLASS_HEIGHT_M)} can be generated")
+        if c not in heights:
+            raise ValueError(f"no observer height for the {c!r} class in {classes_path.name}; known: {sorted(heights)}")
     if not dem_path.exists() or dem_path.stat().st_size != DEM_BYTES:
         raise FileNotFoundError(f"{dem_path} is missing or is not {DEM_BYTES:,} bytes (docs/Prerequisites.md section 3)")
     sites = terrain_sites(sites_path)
@@ -68,13 +84,13 @@ def generate(classes: list[str], site_ids: list[str] | None = None, out_dir: pat
     with dm.RasterioDem(dem_path) as dem:
         for s in sites:
             for cls in classes:
-                result = hz.compute_horizon(dem, s["lat_deg"], s["lon_deg_east"], height_m=CLASS_HEIGHT_M[cls], az_step_deg=AZ_STEP_DEG, max_range_km=MAX_RANGE_KM)
+                result = hz.compute_horizon(dem, s["lat_deg"], s["lon_deg_east"], height_m=heights[cls], az_step_deg=AZ_STEP_DEG, max_range_km=MAX_RANGE_KM)
                 doc = pf.build_profile(result, s["id"], cls, DEM_PRODUCT, retrieved)
                 path = out_dir / f"{s['id']}_{cls}.json"
                 pf.write_profile(path, doc)
                 written.append(path)
                 shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
-                print(f"{s['id']} ({cls}, {CLASS_HEIGHT_M[cls]} m): valid {sum(doc['valid'])}/{doc['n']}, horizon {min(doc['elevation_deg']):.2f} to {max(doc['elevation_deg']):.2f} deg -> {shown}")
+                print(f"{s['id']} ({cls}, {heights[cls]} m): valid {sum(doc['valid'])}/{doc['n']}, horizon {min(doc['elevation_deg']):.2f} to {max(doc['elevation_deg']):.2f} deg -> {shown}")
     return written
 
 

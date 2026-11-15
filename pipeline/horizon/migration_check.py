@@ -76,7 +76,7 @@ def fresh_ground(docs: list[dict]) -> dict[str, float] | None:
 
 
 def main() -> int:
-    paths = sorted(gen.OUT_DIR.glob("*_*.json"))
+    paths = sorted(gen.OUT_DIR.glob("*_medium.json"))  # the four files that existed as format 1
     rows, all_problems = [], {}
     news = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
     ground = fresh_ground(news)
@@ -118,7 +118,7 @@ def main() -> int:
         "- The DEM band carries no vertical-datum tag: scale 1, offset 0, units unset, no-data NaN, values -7296.8 to 7027.2 m, and the GMT history",
         "  records a kilometre grid multiplied by 1000. The 1737.4 km reference rests on PGDA products 69 and 95, the file's 1737.4 km sphere CRS and the",
         "  T1.5 cross-check (`docs/Part03_Fidelity_and_Horizon.md`), not on a sentence about this product.",
-        "- The 2 m medium observer height is an assumption until T1.8 sources lander heights. Small and large classes have no profiles.",
+        "- The 2 m medium observer height is an example value (T1.8, `data/lander_classes.json`). Small and large profiles were added later by T5.8 and are not part of this migration.",
         "- Ground elevation is the bilinear value at the catalogue coordinates on a 20 m grid; the true surface at a lander's feet can differ.",
         "",
     ]

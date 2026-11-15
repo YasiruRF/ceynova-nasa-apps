@@ -40,8 +40,23 @@ def test_there_is_a_medium_file_for_every_terrain_aware_site():
         assert (HORIZON_DIR / f"{s['id']}_medium.json").exists()
 
 
-def test_only_the_medium_class_exists_until_t18_delivers_heights():
-    assert sorted(p.name for p in HORIZON_DIR.glob("*.json")) == sorted(f"{s['id']}_medium.json" for s in TERRAIN)
+def test_every_lander_class_has_a_file_for_every_terrain_aware_site_and_nothing_else():
+    classes = sorted(gen.class_heights())
+    assert classes == ["large", "medium", "small"]
+    assert sorted(p.name for p in HORIZON_DIR.glob("*.json")) == sorted(f"{s['id']}_{c}.json" for s in TERRAIN for c in classes)
+
+
+@pytest.mark.parametrize("cls", ["small", "large"])
+def test_small_and_large_files_use_the_t18_example_heights_and_the_same_ground(cls):
+    heights = gen.class_heights()
+    for s in TERRAIN:
+        doc, medium = load(s["id"], cls), load(s["id"])
+        assert pf.validate_profile(doc) == []
+        assert doc["lander_class"] == cls and doc["observer_height_m"] == heights[cls]
+        # same site, same DEM sample: only the observer height (and so the skyline) differs
+        assert doc["ground_elevation_m"] == medium["ground_elevation_m"]
+        assert (doc["lat_deg"], doc["lon_deg_east"]) == (medium["lat_deg"], medium["lon_deg_east"])
+        assert s["horizon_files"][cls] == f"horizon/{s['id']}_{cls}.json"
 
 
 @pytest.mark.parametrize("site_id", ["shackleton_rim", "peak_near_shackleton", "malapert_massif", "im2_mons_mouton"])
@@ -187,10 +202,25 @@ def test_the_retrieval_date_comes_from_the_data_readme():
     assert gen.dem_retrieved_date() == "2026-11-14"
 
 
-def test_small_and_large_classes_are_refused_until_t18():
-    for cls in ("small", "large"):
-        with pytest.raises(ValueError, match="T1.8"):
-            gen.generate([cls])
+def test_class_heights_come_from_lander_classes_json():
+    doc = json.loads(gen.LANDER_CLASSES_PATH.read_text(encoding="utf-8"))
+    assert gen.class_heights() == {k: v["height_m"] for k, v in doc["classes"].items()}
+    assert all(v["example"] is True for v in doc["classes"].values())  # example values, not sourced (T1.8)
+
+
+def test_a_class_missing_from_the_table_is_refused(tmp_path):
+    table = tmp_path / "classes.json"
+    table.write_text(json.dumps({"classes": {"medium": {"id": "medium", "height_m": 2.0}}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="no observer height for the 'large' class"):
+        gen.generate(["large"], classes_path=table)
+
+
+@pytest.mark.parametrize("bad", [-1.0, float("nan"), "2", True])
+def test_bad_class_heights_are_refused(tmp_path, bad):
+    table = tmp_path / "classes.json"
+    table.write_text(json.dumps({"classes": {"medium": {"id": "medium", "height_m": bad}}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="height_m"):
+        gen.class_heights(table)
 
 
 def test_unknown_or_geometric_sites_are_refused(tmp_path):
