@@ -243,6 +243,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               startMs={planner.compareLoad?.aStartMs ?? windowStartMs}
               durationMs={dateWindow.windowDurationMs}
               initialShift={planner.compareLoad?.shiftDays}
+              limits={route === 'plan' || !screen ? planner.plan : undefined}
               mock={false}
             />
           );

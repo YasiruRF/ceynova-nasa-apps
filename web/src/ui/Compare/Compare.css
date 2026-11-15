@@ -169,3 +169,8 @@
 .cmp-badge { display: block; font-size: 0.62rem; font-weight: 400; opacity: 0.75; }
 .cmp-better { font-style: normal; opacity: 0.9; }
 .cmp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.cmp-bar { display: block; height: 6px; margin-top: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; overflow: hidden; }
+.cmp-bar i { display: block; height: 100%; border-radius: 3px; }
+.cmp-bar i[data-who='a'] { background: #7dd3fc; }
+.cmp-bar i[data-who='b'] { background: #f0abfc; }
