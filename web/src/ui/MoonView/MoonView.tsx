@@ -392,6 +392,7 @@ export function MoonView({
       {
         id: 'site',
         reservedBottom: reserve.left,
+        onClose: () => onSelect(null),
         content: (
           <div className="mv-card__body">
             <p className="mv-card__name">{panelSite.name}</p>

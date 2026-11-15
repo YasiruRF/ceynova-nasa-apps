@@ -132,6 +132,10 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   // The illustrative solar input lives in Planner mode only (Part 10) and never enters game scoring.
   const panels = useMemo(() => WORKSPACE_PANELS.filter((p) => mode === 'planner' || p.id !== 'power'), [mode]);
 
+  const { setPage } = planner;
+  const enterPlan = useCallback(() => { setOpen(new Set()); setPageTab('plan'); setPage(true); }, [setPage]);
+  const exitPlan = useCallback(() => { setSummaryOpen(false); setPage(false); }, [setPage]);
+
   const built = useMemo(() => {
     const content = (id: WorkspacePanelId | 'brief' | 'dates' | 'lander'): ReactNode => {
       switch (id) {
@@ -301,10 +305,18 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
     // On the planner page the working panel and the answer are always open, side by side with the Moon.
     const shown = planPage ? panels.filter((p) => p.id === 'pagemain' || p.id === 'advisor' || (p.id === 'summary' && summaryOpen)) : panels.filter((p) => open.has(p.id) && p.id !== 'summary');
     const wrap = (id: WorkspacePanelId | 'brief' | 'dates' | 'lander') => <LearnContext.Provider value={openLearn}>{content(id)}</LearnContext.Provider>;
-    return { items: shown.map((p) => ({ id: p.id, width: p.width, content: wrap(p.id) })) as PanelItem[], render: wrap as (id: string) => ReactNode };
-  }, [screen, summaryOpen, summaryData, 
+    const closeFor = (id: WorkspacePanelId) => {
+      if (id === 'summary') return () => setSummaryOpen(false);
+      if (id === 'pagemain' || id === 'advisor') return exitPlan;
+      return () => toggle(id);
+    };
+    return {
+      items: shown.map((p) => ({ id: p.id, width: p.width, content: wrap(p.id), onClose: closeFor(p.id) })) as PanelItem[],
+      render: wrap as (id: string) => ReactNode,
+    };
+  }, [screen, summaryOpen, summaryData,
     scienceVersion, computationError, open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, onLanderClass, show, detail, toggle, planner, planPage, pageTab,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, onLanderClass, show, detail, toggle, planner, planPage, pageTab, exitPlan,
   ]);
 
   const { items, render } = built;
@@ -314,9 +326,6 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
     if (route === 'plan' && screen && planSiteId && planSiteId !== selectedId) onSelect(planSiteId);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the planner's site changes
   }, [planSiteId, route, screen]);
-  const { setPage } = planner;
-  const enterPlan = useCallback(() => { setOpen(new Set()); setPageTab('plan'); setPage(true); }, [setPage]);
-  const exitPlan = useCallback(() => { setSummaryOpen(false); setPage(false); }, [setPage]);
   const planOpen = useMemo<ReadonlySet<string>>(() => new Set(summaryOpen ? ['pagemain', 'advisor', 'summary'] : ['pagemain', 'advisor']), [summaryOpen]);
   return { open: planPage ? planOpen : open, detail, setDetail, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels, summaryOpen, route, hasSummary: summaryData !== null, screen, setScreen, render };
 }

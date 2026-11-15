@@ -107,6 +107,12 @@
   font-weight: 400;
 }
 
+.cn-panel__actions {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
 .cn-floating-panel__body {
   padding: 16px;
   overflow-y: auto;
