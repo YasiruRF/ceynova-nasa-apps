@@ -16,7 +16,8 @@ import { LUNAR_FEATURES, visibleFeatureLabels } from '../../data/lunarFeatures';
 import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
-import { PathsToggle } from './PathsToggle';
+import { PathsBar } from './PathsToggle';
+import { PlayExtrasContext } from '../TimeControls/TimeControls';
 import './PathsToggle.css';
 import { TravelLines } from './travelLines';
 import { LUNAR_REGIONS, LunarRegionsOverlay, classifyLunarRegion, type LunarRegionId } from './lunarRegions';
@@ -393,7 +394,6 @@ export function MoonView({
             <p className="mv-card__name">{panelSite.name}</p>
             <div className="mv-card__chips">
               <Chip>{horizonLoading ? 'Loading selected horizon...' : TIER_LABEL[panelSite.tier]}</Chip>
-              {!panelSite.verified && <Chip>Coordinates not yet double-checked</Chip>}
             </div>
             {horizonReason && !horizonLoading && <p className="ws-note">{horizonReason}</p>}
             <dl className="mv-card__grid">
@@ -405,15 +405,7 @@ export function MoonView({
               <dd>
                 {coordKindLabel(panelSite.coordKind)} {tag && <SourceTag source={tag} />}
               </dd>
-              <dt>Source</dt>
-              <dd className="mv-card__source">{panelSite.coordSource}</dd>
             </dl>
-            {panelSite.coordNote && (
-              <details className="mv-card__note">
-                <summary>How this point was chosen</summary>
-                <p>{panelSite.coordNote}</p>
-              </details>
-            )}
             <div className="mv-card__actions">
               {onOpenSiteSky && !systemScale && (
                 <Chip onClick={() => startDescent(panelSite)}>
@@ -569,10 +561,9 @@ export function MoonView({
           <span className="mv-title__tick" aria-hidden="true" />
           <h1 className="mv-title__mark">CeyNova</h1>
           <p className="mv-title__sub">Lunar Landing Site Navigator</p>
-          <p className="mv-title__promise">See when the Sun and Earth are above the horizon at a landing site, on any date.</p>
           {onEnter && (
             <button type="button" className="mv-enter" tabIndex={entered ? -1 : 0} onClick={() => onEnter()}>
-              Check a landing
+              Enter
             </button>
           )}
         </header>
@@ -680,10 +671,11 @@ export function MoonView({
         )}
 
         {entered && (
-          <PathsToggle
+          <PlayExtrasContext.Provider
+            value={
+          <PathsBar
             checked={showPaths}
             onChange={setShowPaths}
-            watch={`${workspace?.planPage}${[...(workspace?.open ?? [])].join()}${Boolean(selected)}${userPinIds?.size ?? 0}${pinMode}`}
             extraToggles={systemScale ? [{ label: 'Highlight Moon & Earth', checked: showSystemBodies, onChange: setShowSystemBodies }] : undefined}
             pinning={
               onAddUserPin && !systemScale
@@ -706,9 +698,12 @@ export function MoonView({
                 : undefined
             }
           />
+        
+            }
+          >
+            {children}
+          </PlayExtrasContext.Provider>
         )}
-
-        {entered && children}
       </div>
     </main>
   );

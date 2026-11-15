@@ -134,3 +134,36 @@ export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND,
     </div>
   );
 }
+
+/** The same controls as the floating box, as one row inside the play bar. */
+export function PathsBar({ checked, onChange, legend = DEFAULT_LEGEND, extraToggles, pinning }: Omit<PathsToggleProps, 'watch'>) {
+  return (
+    <div className="tc-toggles" role="group" aria-label="View options">
+      <label className="tc-toggle" data-on={checked}>
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        Show paths
+      </label>
+      {checked && (
+        <span className="tc-key">
+          {legend.map((item) => <span key={item.tone}><i data-b={item.tone} />{item.label}</span>)}
+        </span>
+      )}
+      {extraToggles?.map((t) => (
+        <label key={t.label} className="tc-toggle" data-on={t.checked} title={t.title}>
+          <input type="checkbox" checked={t.checked} onChange={(e) => t.onChange(e.target.checked)} />
+          {t.label}
+        </label>
+      ))}
+      {pinning && (
+        <>
+          <button type="button" className="tc-seg" aria-pressed={pinning.active} onClick={pinning.onToggle} title="Toggle pin placement (or Shift+click on the Moon)">
+            {pinning.active ? 'Done pinning' : `Drop pin (${pinning.count}/${pinning.max})`}
+          </button>
+          {pinning.count > 0 && pinning.onClear && <button type="button" className="tc-seg" onClick={pinning.onClear}>Clear pins</button>}
+          {pinning.notice && <span className="tc-key" role="status">{pinning.notice}</span>}
+          {pinning.active && !pinning.notice && <span className="tc-key">Click anywhere on the Moon</span>}
+        </>
+      )}
+    </div>
+  );
+}
