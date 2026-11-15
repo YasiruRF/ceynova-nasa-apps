@@ -32,6 +32,9 @@ export const INTERNAL_UNIFORMS = {
   uDay: 'sampler2D',
   uNight: 'sampler2D',
   uHorizon: 'sampler2D',
+  // illustrative lander (site view)
+  uLanderOn: 'float', // 1 draws the generic lander
+  uObsHeightM: 'float', // eye height above ground, m
   // post-processing
   uSrc: 'sampler2D',
   uBloom: 'sampler2D',

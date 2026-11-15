@@ -1,5 +1,6 @@
 import { kmToWorld } from '../scales';
 import { createGlContext } from '../context';
+import { Inertia } from '../inertia';
 import { RenderLoop } from '../loop';
 import { cross, dot, length, normalize, scale, sub, type Vec3 } from '../math';
 import { PostChain, pickHdrFormat } from '../post/chain';
@@ -202,6 +203,35 @@ const COMPASS_POINTS: ReadonlyArray<{ label: string; azDeg: number }> = [
 ];
 
 /**
+ * Projects a sky direction (azimuth clockwise from north, elevation above the local
+ * horizontal plane) to screen fractions. `visible` is false when behind the camera.
+ */
+export function projectSky(
+  frame: SiteFrame,
+  cam: Camera,
+  aspect: number,
+  azDeg: number,
+  elDeg: number,
+): { x: number; y: number; visible: boolean } {
+  const az = azDeg * DEG;
+  const el = elDeg * DEG;
+  const cosE = Math.cos(el);
+  const sinE = Math.sin(el);
+  const cosA = Math.cos(az);
+  const sinA = Math.sin(az);
+  const dir: Vec3 = [
+    cosE * (cosA * frame.north[0] + sinA * frame.east[0]) + sinE * frame.up[0],
+    cosE * (cosA * frame.north[1] + sinA * frame.east[1]) + sinE * frame.up[1],
+    cosE * (cosA * frame.north[2] + sinA * frame.east[2]) + sinE * frame.up[2],
+  ];
+  const z = dot(dir, cam.forward);
+  if (z <= 0.01) return { x: 0, y: 0, visible: false };
+  const nx = dot(dir, cam.right) / (z * cam.tanHalfFov * aspect);
+  const ny = dot(dir, cam.up) / (z * cam.tanHalfFov);
+  return { x: (nx + 1) / 2, y: (1 - ny) / 2, visible: Math.abs(nx) <= 3 && Math.abs(ny) <= 3 };
+}
+
+/**
  * Projects cardinal and intercardinal compass directions on the 0 deg horizontal
  * plane to screen fractions for DOM HUD labels (CONTRACTS section 8).
  */
@@ -274,8 +304,11 @@ export class SiteScene {
   private frame: FrameInputs | null = null;
   private exag = 1;
   private marginDeg = 0.5;
+  private landerOn = true;
+  private observerHeightM = 2;
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private readonly cleanup: Array<() => void> = [];
+  private readonly inertia = new Inertia((dx, dy) => this.panBy(dx, dy));
 
   private constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -331,6 +364,13 @@ export class SiteScene {
     this.loop.invalidate();
   }
 
+  /** Shows or hides the illustrative lander; `observerHeightM` is the eye height above the ground. */
+  setLander(on: boolean, observerHeightM = this.observerHeightM): void {
+    this.landerOn = on;
+    this.observerHeightM = observerHeightM;
+    this.loop.invalidate();
+  }
+
   getView(): SiteViewState {
     return this.view;
   }
@@ -341,6 +381,7 @@ export class SiteScene {
   }
 
   resetView(): void {
+    this.inertia.cancel();
     this.view = { ...DEFAULT_SITE_VIEW };
     this.loop.invalidate();
   }
@@ -350,6 +391,7 @@ export class SiteScene {
   }
 
   dispose(): void {
+    this.inertia.cancel();
     this.loop.dispose();
     this.cleanup.forEach((fn) => fn());
     this.gl.deleteTexture(this.horizonTex);
@@ -422,6 +464,8 @@ export class SiteScene {
     gl.uniform3f(p.loc('uEarthPosKm'), earthPosKm[0], earthPosKm[1], earthPosKm[2]);
     gl.uniform1f(p.loc('uMarginDeg'), this.marginDeg);
     gl.uniform1f(p.loc('uTimeS'), this.frame?.timeS ?? 0);
+    gl.uniform1f(p.loc('uLanderOn'), this.landerOn ? 1 : 0);
+    gl.uniform1f(p.loc('uObsHeightM'), this.observerHeightM);
 
     const tex = this.bodies.getTextures();
     gl.activeTexture(gl.TEXTURE0);
@@ -439,6 +483,17 @@ export class SiteScene {
     gl.disable(gl.BLEND);
   }
 
+  /** Pans the look direction by a pixel drag delta (also used by the momentum glide). */
+  private panBy(dx: number, dy: number): void {
+    const scaleDeg = this.view.fovDeg / Math.max(this.canvas.clientHeight || 400, 200);
+    this.view = clampSiteView({
+      ...this.view,
+      yawDeg: this.view.yawDeg - dx * scaleDeg,
+      pitchDeg: this.view.pitchDeg + dy * scaleDeg,
+    });
+    this.loop.invalidate();
+  }
+
   private bindInput(): void {
     const el = this.canvas;
     const on = <K extends keyof HTMLElementEventMap>(
@@ -453,6 +508,7 @@ export class SiteScene {
     let pinchDist = 0;
     on('pointerdown', (e) => {
       el.setPointerCapture(e.pointerId);
+      this.inertia.cancel();
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this.pointers.size === 2) {
         const [a, b] = [...this.pointers.values()];
@@ -467,13 +523,8 @@ export class SiteScene {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
       if (this.pointers.size === 1) {
-        const scaleDeg = this.view.fovDeg / Math.max(el.clientHeight || 400, 200);
-        this.view = clampSiteView({
-          ...this.view,
-          yawDeg: this.view.yawDeg - dx * scaleDeg,
-          pitchDeg: this.view.pitchDeg + dy * scaleDeg,
-        });
-        this.loop.invalidate();
+        this.inertia.track(dx, dy, performance.now());
+        this.panBy(dx, dy);
       } else if (this.pointers.size === 2 && pinchDist > 0) {
         const [a, b] = [...this.pointers.values()];
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
@@ -486,6 +537,7 @@ export class SiteScene {
     const up = (e: PointerEvent) => {
       this.pointers.delete(e.pointerId);
       if (this.pointers.size < 2) pinchDist = 0;
+      if (this.pointers.size === 0) this.inertia.release(performance.now());
     };
     on('pointerup', up);
     on('pointercancel', up);

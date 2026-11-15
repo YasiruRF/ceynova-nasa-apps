@@ -157,3 +157,100 @@
     height: 56px;
   }
 }
+
+/* Sun / Earth path overlay (projected each frame in SiteView). */
+.sv-paths {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sv-paths path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sv-path--sun path {
+  stroke: var(--data-sun, #f59e0b);
+}
+
+.sv-path--earth path {
+  stroke: #7cc4ff;
+}
+
+.sv-path__above {
+  stroke-width: 2;
+  opacity: 0.9;
+}
+
+.sv-path__below {
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  opacity: 0.55;
+}
+
+/* Mission window progress card (scenario window + computed intervals only). */
+.sv-mission {
+  position: fixed;
+  left: 24px;
+  top: 212px;
+  z-index: 3;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  background: rgba(10, 10, 12, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: var(--text-xs, 11px);
+  color: var(--text-hud);
+  pointer-events: none;
+}
+
+.sv-mission p,
+.sv-mission dl,
+.sv-mission dd {
+  margin: 0;
+}
+
+.sv-mission__title {
+  color: var(--text-primary);
+}
+
+.sv-mission__track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.sv-mission__fill {
+  display: block;
+  height: 100%;
+  background: var(--text-primary);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.sv-mission__row,
+.sv-mission__states > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* State is also spelled out in text; the marker shape differs so colour is never the only cue. */
+.sv-mission__states dd[data-state='clear']::before { content: '● '; }
+.sv-mission__states dd[data-state='marginal']::before { content: '◐ '; }
+.sv-mission__states dd[data-state='blocked']::before { content: '○ '; }
+
+@media (max-width: 640px) {
+  .sv-mission {
+    display: none;
+  }
+}

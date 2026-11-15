@@ -328,6 +328,7 @@ export function App() {
           onBackToMoon={() => setScale('moon')}
           showTimeline={showTimeline}
           onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
+          mission={timeline}
         >
           <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
           <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />
