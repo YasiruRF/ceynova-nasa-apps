@@ -161,3 +161,11 @@
     animation: none;
   }
 }
+
+.cmp-table-wrap { overflow-x: auto; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.cmp-table th, .cmp-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.cmp-table thead th { position: sticky; top: 0; }
+.cmp-badge { display: block; font-size: 0.62rem; font-weight: 400; opacity: 0.75; }
+.cmp-better { font-style: normal; opacity: 0.9; }
+.cmp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
