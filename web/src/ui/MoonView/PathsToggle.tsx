@@ -22,6 +22,11 @@ export interface PathsToggleProps {
   watch: unknown;
   /** Optional legend lines shown when checked; defaults to the Moon-scale Sun, Earth and Moon orbit key. */
   legend?: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }>;
+  /** Optional illuminating Earth & Moon indicator toggle (used in System scale). */
+  systemHighlight?: {
+    checked: boolean;
+    onChange: (on: boolean) => void;
+  };
   /** Optional user-pin placement controls (hidden in System scale). */
   pinning?: {
     active: boolean;
@@ -43,7 +48,7 @@ const DEFAULT_LEGEND: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }> =
  * The "Show paths" box. It sits on whichever side has more free space and glides across when panels open, close or
  * move, so it never covers a panel.
  */
-export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND, pinning }: PathsToggleProps) {
+export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND, systemHighlight, pinning }: PathsToggleProps) {
   const [side, setSide] = useState<Side>('right');
   const [narrow, setNarrow] = useState(false);
   const timer = useRef(0);
@@ -90,6 +95,17 @@ export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND,
             <li key={item.tone}><i data-b={item.tone} /> {item.label}</li>
           ))}
         </ul>
+      )}
+      {systemHighlight && (
+        <label className="mv-paths__row" style={{ marginTop: 8 }}>
+          <input
+            type="checkbox"
+            checked={systemHighlight.checked}
+            onChange={(e) => systemHighlight.onChange(e.target.checked)}
+          />
+          <span className="mv-paths__box" aria-hidden="true" />
+          <span className="mv-paths__label">Highlight Moon &amp; Earth</span>
+        </label>
       )}
       {pinning && (
         <div className="mv-paths__pins">

@@ -135,6 +135,10 @@ export function MoonView({
   const [showPaths, setShowPaths] = useState(false);
   const showPathsRef = useRef(false);
   showPathsRef.current = showPaths;
+  // Illuminating Moon & Earth indicators in System view (independent of Show paths).
+  const [showSystemBodies, setShowSystemBodies] = useState(true);
+  const showSystemBodiesRef = useRef(true);
+  showSystemBodiesRef.current = showSystemBodies;
   const trailsCanvas = useRef<HTMLCanvasElement>(null);
   const trailsRef = useRef<TravelLines | null>(null);
   const regionsCanvas = useRef<HTMLCanvasElement>(null);
@@ -173,10 +177,15 @@ export function MoonView({
         const tl = trailsRef.current;
         const mix = sceneRef.current?.getSystemMix() ?? 0;
         if (tl) {
-          if (showPathsRef.current) {
-            const st = clock.getState();
-            tl.sync(st.windowStartMs, st.windowEndMs);
-            tl.draw(cam, w, h, clock.getTimeMs(), mix);
+          if (showPathsRef.current || (mix > 0.02 && showSystemBodiesRef.current)) {
+            if (showPathsRef.current) {
+              const st = clock.getState();
+              tl.sync(st.windowStartMs, st.windowEndMs);
+            }
+            tl.draw(cam, w, h, clock.getTimeMs(), mix, {
+              showPaths: showPathsRef.current,
+              showSystemBodies: showSystemBodiesRef.current,
+            });
           } else tl.clear();
         }
         const rl = regionsRef.current;
@@ -253,7 +262,7 @@ export function MoonView({
   // Pins and travel lines are drawn by the scene's frame callback, so ask for a frame when they change.
   useEffect(() => {
     sceneRef.current?.invalidate();
-  }, [sites, selectedId, chrome, entered, showPaths, systemScale, hoverRegion?.id]);
+  }, [sites, selectedId, chrome, entered, showPaths, showSystemBodies, systemScale, hoverRegion?.id]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -655,6 +664,7 @@ export function MoonView({
             checked={showPaths}
             onChange={setShowPaths}
             watch={`${workspace?.planPage}${[...(workspace?.open ?? [])].join()}${Boolean(selected)}${userPinIds?.size ?? 0}${pinMode}`}
+            systemHighlight={systemScale ? { checked: showSystemBodies, onChange: setShowSystemBodies } : undefined}
             pinning={
               onAddUserPin && !systemScale
                 ? {
