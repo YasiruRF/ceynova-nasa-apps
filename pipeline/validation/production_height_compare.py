@@ -31,8 +31,10 @@ def select_observers(entries: list[dict], horizon_dir: pathlib.Path, times) -> l
         site["source_lat_deg"] = source["lat_deg"]
         site["source_lon_deg_east"] = source["lon_deg_east"]
         if site["id"] == "apollo11":
-            if source.get("tier") != "geometric" or source.get("horizon_files") is not None:
-                raise ValueError("Apollo 11 must explicitly use the geometric assumption")
+            # The control case of this comparison is the geometric assumption, whatever the catalogue now holds: since T5.11
+            # Apollo 11 has a 60 m SLDEM2015 horizon, which this frozen T1.9 comparison (and its caches) deliberately does not use.
+            if source.get("tier") not in ("geometric", "terrain_60m"):
+                raise ValueError("Apollo 11 must be geometric or terrain_60m in the catalogue")
             ground, height = 0.0, APOLLO_OBSERVER_HEIGHT_M
             site.update(profile=None, profile_sha256=None, height_source="ASSUMPTION: zero ground, 2 m medium observer")
         else:

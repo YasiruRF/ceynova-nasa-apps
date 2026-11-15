@@ -217,8 +217,8 @@ def read_raster(path: pathlib.Path) -> np.ndarray:
         return ds.read(1)
 
 
-def run_comparison() -> dict[str, dict]:
-    """Compare all 4 curated south-polar sites against Product 69 Sun & Earth rasters."""
+def run_comparison(site_ids: tuple[str, ...] = SOUTH_POLAR_SITE_IDS) -> dict[str, dict]:
+    """Compare 20 m terrain sites (default: the 4 curated south-polar sites) against Product 69 Sun & Earth rasters."""
     sites_doc = json.loads((DATA_DIR / "sites.json").read_text(encoding="utf-8"))
     sites_by_id = {s["id"]: s for s in sites_doc}
 
@@ -227,7 +227,7 @@ def run_comparison() -> dict[str, dict]:
     hourly = load_hourly_ephemeris(range(2024, 2041))
 
     results: dict[str, dict] = {}
-    for site_id in SOUTH_POLAR_SITE_IDS:
+    for site_id in site_ids:
         site = sites_by_id[site_id]
         lat_deg = float(site["lat_deg"])
         lon_deg = float(site["lon_deg_east"])

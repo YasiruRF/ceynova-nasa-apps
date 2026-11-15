@@ -118,7 +118,8 @@ def reference_horizon(height_fn, lat: float, lon: float, h_m: float, az_deg: flo
 def run() -> dict:
     import rasterio
 
-    docs = {p.name: pf.read_profile(p) for p in sorted(gen.OUT_DIR.glob("*_medium.json"))}
+    # The 20 m LOLA files only (T1.6, and the 20 m Artemis III sites of T5.11); 60 m files are checked by pipeline/horizon/t511_check.py.
+    docs = {n: d for n, d in ((p.name, pf.read_profile(p)) for p in sorted(gen.OUT_DIR.glob("*_medium.json"))) if d["dem"]["product"] == gen.DEM_PRODUCT}
     r: dict = {"generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "files": [], "independent": [], "res80": [], "t12": []}
     with dm.RasterioDem(gen.DEM_PATH) as dem, rasterio.open(gen.DEM_PATH) as ds, dm.RasterioDem(DEM_80) as dem80:
         for name, doc in docs.items():

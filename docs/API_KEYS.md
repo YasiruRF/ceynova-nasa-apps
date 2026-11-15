@@ -34,8 +34,10 @@ Free-tier limits for Render and Vercel are **unverified** for 2026. Check them w
 
 | Variable | Example | Purpose |
 |---|---|---|
-| `DEM_PATH` | `/data/LDEM_80S_80MPP_ADJ.TIF` | Path to the DEM on the server |
-| `ALLOWED_ORIGINS` | `https://ceynova.vercel.app,http://localhost:5173` | CORS allow-list |
+| `DEM_PATH` | `/app/dem/LDEM_80S_80MPP_ADJ.TIF` | Path to the DEM on the server (set by `backend/Dockerfile`; leave unset in Render's dashboard so the image's value is used) |
+| `DEM_URL` | `https://pgda.gsfc.nasa.gov/data/LOLA_20mpp/LDEM_80S_80MPP_ADJ.TIF` | Where to download the DEM if it is not at `DEM_PATH` (build time in the Dockerfile, else in the background at start; `backend/dem_fetch.py`) |
+| `DEM_BYTES` | `189158392` | Expected DEM size; a download of any other size is refused (`docs/Prerequisites.md` section 3) |
+| `ALLOWED_ORIGINS` | `https://ceynova-nasa-apps-web.vercel.app,http://localhost:5173` | CORS allow-list (the deployed app's real domain; `ceynova.vercel.app` is an unrelated site) |
 | `PORT` | `8000` | Set by Render |
 | `MAX_RANGE_KM` | `150` | Upper limit for requests |
 | `CACHE_SIZE` | `512` | LRU entries |
@@ -44,8 +46,8 @@ Free-tier limits for Render and Vercel are **unverified** for 2026. Check them w
 
 | Variable | Example | Purpose |
 |---|---|---|
-| `VITE_BACKEND_URL` | `https://ceynova-api.onrender.com` | Horizon service |
-| `VITE_DATA_BASE_URL` | `/data` | Where `ephemeris/`, `horizon/` and `sites.json` are served |
+| `VITE_BACKEND_URL` | `https://ceynova-nasa-apps.onrender.com` | Horizon service (the deployed backend) |
+| `VITE_DATA_BASE_URL` | `/data` | Declared but not read by the app at present: `web/vite.config.ts` serves `ephemeris/`, `horizon/` and `sites.json` at the site root (`<base>`), e.g. `https://ceynova-nasa-apps-web.vercel.app/sites.json` |
 
 ### Local development
 - Copy `.env.example` to `.env`. `.env` is in `.gitignore`.

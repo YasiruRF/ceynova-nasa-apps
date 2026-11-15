@@ -28,6 +28,7 @@ from pipeline.horizon import profile as pf
 
 ROOT = gen.ROOT
 LEGACY_COMMIT = "1a80f9f"  # main after PR #39: contract and code at format 2, data/horizon still format 1
+LEGACY_SITES = ("im2_mons_mouton", "malapert_massif", "peak_near_shackleton", "shackleton_rim")  # format-1 medium files at LEGACY_COMMIT
 REPORT = ROOT / "pipeline" / "reports" / "horizon_format2_migration.md"
 UNCHANGED = ["site_id", "lander_class", "observer_height_m", "lat_deg", "lon_deg_east", "az_step_deg", "az_zero", "az_direction", "n",
              "max_range_km", "partial", "method"]
@@ -76,7 +77,7 @@ def fresh_ground(docs: list[dict]) -> dict[str, float] | None:
 
 
 def main() -> int:
-    paths = sorted(gen.OUT_DIR.glob("*_medium.json"))  # the four files that existed as format 1
+    paths = [gen.OUT_DIR / f"{s}_medium.json" for s in LEGACY_SITES]  # the four files that existed as format 1
     rows, all_problems = [], {}
     news = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
     ground = fresh_ground(news)

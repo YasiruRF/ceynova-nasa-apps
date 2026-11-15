@@ -1,4 +1,4 @@
-"""Build data/sites.json, the ten curated sites (T1.4, docs/CONTRACTS.md section 3, docs/Part02_Sites.md).
+"""Build data/sites.json, the curated sites (T1.4; extended in T5.11; docs/CONTRACTS.md section 3, docs/Part02_Sites.md).
 
     python -m pipeline.sites.build            # run from the repository root
 
@@ -28,10 +28,12 @@ REPORT_PATH = ROOT / "pipeline" / "reports" / "sites_report.md"
 DEM_DIR = ROOT / "data" / "dem"
 PGDA_PRODUCT_78 = "https://pgda.gsfc.nasa.gov/products/78"
 LANDER_CLASSES = ("small", "medium", "large")
-CATEGORIES = {"artemis_region", "apollo", "clps", "national", "custom"}
+CATEGORIES = {"artemis_region", "apollo", "clps", "national", "candidate", "custom"}
 COORD_KINDS = {"touchdown", "target", "representative", "tile_centre"}
-TIERS = {"terrain_20m", "geometric"}
+TIERS = {"terrain_20m", "terrain_60m", "geometric"}
+TERRAIN_TIERS = {"terrain_20m", "terrain_60m"}
 NSSDC = "https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html"
+NSSDC_ARTIFACTS = "https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html"
 NSSDC_NOTE = ("NSSDC lunar module position in the planetocentric mean Earth/polar axis frame (DE421), measured from LRO images "
               "(Wagner et al., Icarus 283, 2017). The NSSDC page was last updated 6 March 2017. Touchdown date not sourced in T1.4.")
 
@@ -44,33 +46,73 @@ SOURCE_SITES: list[dict] = [
                    "The pre-landing LROC page https://www.lroc.asu.edu/images/1401 gave an intended site of 84.78 S, 29.13 E; {intended_gap}",
      "date_landed_utc": "2025-03-06"},
     {"id": "apollo11", "name": "Apollo 11 (lunar module)", "mission": "Apollo 11", "category": "apollo",
-     "lat_deg": 0.67416, "lon_deg_east": 23.47314, "coord_kind": "touchdown", "tier": "geometric",
+     "lat_deg": 0.67416, "lon_deg_east": 23.47314, "coord_kind": "touchdown", "tier": "terrain_60m",
      "coord_source": NSSDC, "coord_note": NSSDC_NOTE, "date_landed_utc": None},
     {"id": "apollo15", "name": "Apollo 15 (lunar module)", "mission": "Apollo 15", "category": "apollo",
-     "lat_deg": 26.13239, "lon_deg_east": 3.63330, "coord_kind": "touchdown", "tier": "geometric",
+     "lat_deg": 26.13239, "lon_deg_east": 3.63330, "coord_kind": "touchdown", "tier": "terrain_60m",
      "coord_source": NSSDC, "coord_note": NSSDC_NOTE, "date_landed_utc": None},
     {"id": "apollo17", "name": "Apollo 17 (lunar module)", "mission": "Apollo 17", "category": "apollo",
-     "lat_deg": 20.1911, "lon_deg_east": 30.7723, "coord_kind": "touchdown", "tier": "geometric",
+     "lat_deg": 20.1911, "lon_deg_east": 30.7723, "coord_kind": "touchdown", "tier": "terrain_60m",
      "coord_source": NSSDC, "coord_note": NSSDC_NOTE, "date_landed_utc": None},
     {"id": "change4", "name": "Chang'e-4 (far side)", "mission": "Chang'e-4", "category": "national",
-     "lat_deg": -45.457, "lon_deg_east": 177.589, "coord_kind": "touchdown", "tier": "geometric",
+     "lat_deg": -45.457, "lon_deg_east": 177.589, "coord_kind": "touchdown", "tier": "terrain_60m",
      "coord_source": "https://www.lroc.asu.edu/posts/1087",
      "coord_note": "LROC post 'Chang'e 4 Lander Coordinates' (Mark Robinson, 11 January 2019): the lander set down on the plains of Von Karman crater at 45.457 S, 177.589 E, plus or minus 20 m, "
                    "located in a NAC image taken before the landing. The same page gives the landing date as 3 January 2019; no time of day was read.",
      "date_landed_utc": "2019-01-03"},
     {"id": "blue_ghost_1", "name": "Blue Ghost Mission 1 (Mare Crisium)", "mission": "Blue Ghost Mission 1", "category": "clps",
-     "lat_deg": 18.56, "lon_deg_east": 61.81, "coord_kind": "target", "tier": "geometric",
-     "coord_source": "https://www.lroc.im-ldi.com/images/1400",
-     "coord_note": "LROC pre-landing page: the landing region is in eastern Mare Crisium, centred at 18.56 N, 61.81 E. This is the target region, not the touchdown point; "
-                   "no touchdown coordinates were found in the LROC pages read. A later LROC post says the lander set down on 2 March 2025 about 4000 m from the centre of Mons Latreille "
-                   "(https://lroc.im-ldi.com/image_tags/Robotic%20Spacecraft).",
+     "lat_deg": 18.562, "lon_deg_east": 61.810, "coord_kind": "touchdown", "tier": "terrain_60m",
+     "coord_source": NSSDC_ARTIFACTS,
+     "coord_note": "NSSDC 'Table of Anthropogenic Impacts and Spacecraft on the Moon' (last updated 13 August 2025): Blue Ghost 1 lander at 18.562 N, 61.810 E, landed 2 March 2025, "
+                   "marked as imaged by the LRO camera; coordinates in the DE421 mean Earth/polar axis frame. Replaces the pre-landing target 18.56 N, 61.81 E "
+                   "(https://www.lroc.im-ldi.com/images/1400) used before T5.11.",
      "date_landed_utc": "2025-03-02"},
     {"id": "im1_odysseus", "name": "IM-1 Odysseus", "mission": "IM-1", "category": "clps",
-     "lat_deg": -80.13, "lon_deg_east": 1.44, "coord_kind": "touchdown", "tier": "geometric",
+     "lat_deg": -80.13, "lon_deg_east": 1.44, "coord_kind": "touchdown", "tier": "terrain_60m",
      "coord_source": "https://www.nasa.gov/missions/lro/nasas-lro-images-intuitive-machines-odysseus-lander/",
      "coord_note": "NASA: Odysseus came to rest at 80.13 S, 1.44 E, elevation 2,579 m, in a degraded 1 km crater where the slope is 12 degrees. NASA gives the landing as 22 February 2024 at 6:24 p.m. EST, "
-                   "which is 23:24 UTC (EST is UTC-5; the conversion is ours). Stays geometric because the site is about 3 km from the edge of the 80 S DEM (docs/Part03).",
+                   "which is 23:24 UTC (EST is UTC-5; the conversion is ours). The site is about 3 km from the edge of the 80 S DEMs, so its horizon comes from the 60 m LOLA 60 S DEM (T5.11).",
      "date_landed_utc": "2024-02-22T23:24:00Z"},
+]
+
+# Artemis III candidate landing sites (T5.11): one site per current Artemis III region not already covered, always the region's
+# first-numbered site ("..01"), so the choice is not a ranking. Values are as given in LandingSites.dbf of the Zenodo record.
+WUELLER = "https://doi.org/10.5281/zenodo.17084058"
+WUELLER_NOTE = ("Candidate landing site {name} in NASA's Artemis III candidate region {region}, from Wueller et al. 2026 (JGR Planets 131, e2025JE009434, "
+                "https://doi.org/10.1029/2025JE009434), companion data on Zenodo (CC-BY-4.0, LandingSites shapefile, field values {lat_s} and {lon_s}). "
+                "A site that meets the authors' Human Landing System slope and illumination criteria, not a NASA-selected landing point. The shapefile's geographic "
+                "system is 'GCS_Moon_2000' on the 1737.4 km sphere; it is taken as MOON_ME (the LOLA frame) without conversion (unverified). "
+                "Region list: NASA, Artemis III site selection update (https://ntrs.nasa.gov/citations/20250011660).")
+ARTEMIS_SITES: list[dict] = [
+    {"id": "haworth_hw01", "name": "Haworth (Artemis III candidate site HW01)", "region": "Haworth", "site": "HW01", "lat_s": "-8.67682e+01", "lon_s": "-2.05140e+01", "tier": "terrain_20m"},
+    {"id": "mons_mouton_plateau_mmp01", "name": "Mons Mouton Plateau (Artemis III candidate site MMP01)", "region": "Mons Mouton Plateau", "site": "MMP01", "lat_s": "-8.51114e+01", "lon_s": "2.67102e+01", "tier": "terrain_20m"},
+    {"id": "nobile_rim_1_nr101", "name": "Nobile Rim 1 (Artemis III candidate site NR101)", "region": "Nobile Rim 1", "site": "NR101", "lat_s": "-8.52950e+01", "lon_s": "3.69168e+01", "tier": "terrain_20m"},
+    {"id": "nobile_rim_2_nr201", "name": "Nobile Rim 2 (Artemis III candidate site NR201)", "region": "Nobile Rim 2", "site": "NR201", "lat_s": "-8.40539e+01", "lon_s": "5.64813e+01", "tier": "terrain_20m"},
+    {"id": "de_gerlache_rim_2_dgr201", "name": "de Gerlache Rim 2 (Artemis III candidate site dGR201)", "region": "de Gerlache Rim 2", "site": "dGR201", "lat_s": "-8.83891e+01", "lon_s": "-6.88647e+01", "tier": "terrain_20m"},
+    {"id": "slater_plain_sp01", "name": "Slater Plain (Artemis III candidate site SP01)", "region": "Slater Plain", "site": "SP01", "lat_s": "-8.74783e+01", "lon_s": "1.24521e+02", "tier": "terrain_20m"},
+    # 150 km rays from 83.8 S leave the 80 S DEMs (587/720 complete on the 20 m DEM), so this one uses the 60 m LOLA 60 S DEM.
+    {"id": "peak_near_cabeus_b_pcb01", "name": "Peak near Cabeus B (Artemis III candidate site PCB01)", "region": "Peak near Cabeus B", "site": "PCB01", "lat_s": "-8.37633e+01", "lon_s": "-6.99829e+01", "tier": "terrain_60m"},
+]
+
+# NASA Constellation Program Regions of Interest (T5.11): ten of the 50, chosen for well-known names across the near side, the
+# limb and one far-side site. Values as given in CX_TARGETS_180.DBF (fields 'Center Lat', 'Center Lon', 'Tier').
+CX_TARGETS = "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/"
+CX_NOTE = ("Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, "
+           "https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, "
+           "LRO Science Targeting Meeting abstract 6022). Constellation tier {tier}. A representative centre of a region, not a landing point; the program is no longer "
+           "active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of "
+           "a few hundred metres are possible).")
+CX_SITES: list[dict] = [
+    {"id": "cx_tycho", "name": "Tycho crater (Constellation region)", "site": "Tycho Crater", "lat": -42.99, "lon": -11.20, "cx_tier": 1},
+    {"id": "cx_copernicus", "name": "Copernicus (Constellation region)", "site": "Copernicus", "lat": 9.85, "lon": -20.01, "cx_tier": 1},
+    {"id": "cx_aristarchus_1", "name": "Aristarchus 1 (Constellation region)", "site": "Aristarchus 1", "lat": 24.56, "lon": -48.95, "cx_tier": 1},
+    {"id": "cx_marius_hills", "name": "Marius Hills (Constellation region)", "site": "Marius Hills", "lat": 13.58, "lon": -55.80, "cx_tier": 2},
+    {"id": "cx_reiner_gamma", "name": "Reiner Gamma (Constellation region)", "site": "Reiner Gamma", "lat": 7.53, "lon": -58.56, "cx_tier": 2},
+    {"id": "cx_gruithuisen", "name": "Gruithuisen domes (Constellation region)", "site": "Gruithuisen", "lat": 36.03, "lon": -40.14, "cx_tier": 1},
+    {"id": "cx_alphonsus", "name": "Alphonsus crater (Constellation region)", "site": "Alphonsus Crater", "lat": -12.56, "lon": -2.16, "cx_tier": 1},
+    {"id": "cx_mare_crisium", "name": "Mare Crisium (Constellation region)", "site": "Mare Crisium", "lat": 10.68, "lon": 58.84, "cx_tier": 1},
+    {"id": "cx_orientale_1", "name": "Orientale 1 (Constellation region, western limb)", "site": "Orientale 1", "lat": -26.20, "lon": -95.38, "cx_tier": 1},
+    {"id": "cx_tsiolkovsky", "name": "Tsiolkovsky crater (Constellation region, far side)", "site": "Tsiolkovsky Crater", "lat": -19.35, "lon": 128.51, "cx_tier": 2},
 ]
 
 # Terrain-aware hero sites whose points are computed from 5 m PGDA tiles (docs/Part02_Sites.md).
@@ -80,7 +122,9 @@ TILE_SITES: list[dict] = [
     {"id": "malapert_massif", "name": "Malapert massif (representative point)", "tile": "Site23", "rule": "summit"},
 ]
 TILE_BYTES = {"Site04": 40_980_806, "Site07": 40_980_808, "Site23": 70_586_804}  # sizes from the PGDA server, checked on download
-SITE_ORDER = ["shackleton_rim", "peak_near_shackleton", "malapert_massif", "im2_mons_mouton", "apollo11", "apollo15", "apollo17", "change4", "blue_ghost_1", "im1_odysseus"]
+SITE_ORDER = (["shackleton_rim", "peak_near_shackleton", "malapert_massif", "im2_mons_mouton", "apollo11", "apollo15", "apollo17", "change4", "blue_ghost_1", "im1_odysseus"]
+              + [a["id"] for a in ARTEMIS_SITES] + [c["id"] for c in CX_SITES])
+SLDEM_LAT_LIMIT = 55.0  # a 150 km SLDEM2015 patch (60 S - 60 N) must fit (pipeline/horizon/patches.py)
 
 
 # --------------------------------------------------------------------------- pure helpers
@@ -107,7 +151,7 @@ def tile_note(spec: dict, pt: dict) -> str:
 
 
 def build_entries(tile_points: dict[str, dict]) -> list[dict]:
-    """The ten entries in SITE_ORDER, with exactly the keys of CONTRACTS section 3. `tile_points` maps site id to a point dict
+    """The entries in SITE_ORDER, with exactly the keys of CONTRACTS section 3. `tile_points` maps site id to a point dict
     holding lat_deg, lon_deg_east, elev_pixel_m and params."""
     by_id: dict[str, dict] = {}
     for spec in TILE_SITES:
@@ -124,9 +168,21 @@ def build_entries(tile_points: dict[str, dict]) -> list[dict]:
         e = {k: src[k] for k in ("id", "name", "mission", "category", "lat_deg", "lon_deg_east", "coord_kind", "coord_source")}
         e["coord_note"] = src["coord_note"].replace("{intended_gap}", f"the two positions are about {gap:.2f} km apart (derived over the 1737.4 km sphere).")
         e.update({"tier": src["tier"], "frame": "MOON_ME",
-                  "horizon_files": horizon_files(src["id"]) if src["tier"] == "terrain_20m" else None,
+                  "horizon_files": horizon_files(src["id"]) if src["tier"] in TERRAIN_TIERS else None,
                   "date_landed_utc": src["date_landed_utc"], "verified": False})
         by_id[src["id"]] = e
+    for a in ARTEMIS_SITES:
+        by_id[a["id"]] = {
+            "id": a["id"], "name": a["name"], "mission": None, "category": "artemis_region",
+            "lat_deg": float(a["lat_s"]), "lon_deg_east": float(a["lon_s"]), "coord_kind": "representative", "coord_source": WUELLER,
+            "coord_note": WUELLER_NOTE.format(name=a["site"], region=a["region"], lat_s=a["lat_s"], lon_s=a["lon_s"]),
+            "tier": a["tier"], "frame": "MOON_ME", "horizon_files": horizon_files(a["id"]), "date_landed_utc": None, "verified": False}
+    for c in CX_SITES:
+        by_id[c["id"]] = {
+            "id": c["id"], "name": c["name"], "mission": None, "category": "candidate",
+            "lat_deg": c["lat"], "lon_deg_east": c["lon"], "coord_kind": "representative", "coord_source": CX_TARGETS + "CX_TARGETS_180.DBF",
+            "coord_note": CX_NOTE.format(tier=c["cx_tier"]) + f" Shapefile name: '{c['site']}'.",
+            "tier": "terrain_60m", "frame": "MOON_ME", "horizon_files": horizon_files(c["id"]), "date_landed_utc": None, "verified": False}
     return [by_id[i] for i in SITE_ORDER]
 
 
@@ -135,8 +191,8 @@ def validate_entries(entries: list[dict]) -> list[str]:
     keys = ["id", "name", "mission", "category", "lat_deg", "lon_deg_east", "coord_kind", "coord_source", "coord_note", "tier", "frame", "horizon_files", "date_landed_utc", "verified"]
     problems: list[str] = []
     ids = [e.get("id") for e in entries]
-    if len(entries) != 10:
-        problems.append(f"expected 10 sites, found {len(entries)}")
+    if len(entries) != len(SITE_ORDER):
+        problems.append(f"expected {len(SITE_ORDER)} sites, found {len(entries)}")
     if len(set(ids)) != len(ids):
         problems.append("duplicate ids")
     for e in entries:
@@ -160,12 +216,14 @@ def validate_entries(entries: list[dict]) -> list[str]:
             problems.append(f"{sid}: coord_note is empty")
         if e["verified"] is not False:
             problems.append(f"{sid}: verified must be false until the second person has checked it")
-        if e["tier"] == "terrain_20m":
+        if e["tier"] in TERRAIN_TIERS:
             hf = e["horizon_files"]
             if not isinstance(hf, dict) or set(hf) != set(LANDER_CLASSES):
                 problems.append(f"{sid}: a terrain-aware site needs horizon_files for small, medium and large")
-            if e["lat_deg"] > -80.0:
-                problems.append(f"{sid}: terrain-aware sites must lie inside the DEM (south of 80 S)")
+            if e["tier"] == "terrain_20m" and e["lat_deg"] > -80.0:
+                problems.append(f"{sid}: 20 m terrain sites must lie inside the 80 S DEM")
+            if e["tier"] == "terrain_60m" and not (abs(e["lat_deg"]) <= SLDEM_LAT_LIMIT or -85.0 <= e["lat_deg"] <= -65.0):
+                problems.append(f"{sid}: 60 m terrain sites need a 150 km patch inside SLDEM2015 (55 S-55 N) or the LOLA 60 S DEM (65 S-85 S)")
         elif e["horizon_files"] is not None:
             problems.append(f"{sid}: a geometric site must have horizon_files null")
         if e["date_landed_utc"] is not None and not str(e["date_landed_utc"])[:4].isdigit():
@@ -229,9 +287,10 @@ def render_report(entries: list[dict], points: dict[str, dict], generated_utc: s
     add("")
     add("- The three tile-derived points are representative points inside named regions, not official landing points. Highest ground says nothing about slopes or hazards.")
     add("- That tile Site04, Site07 and Site23 are Shackleton rim, Peak near Shackleton and Malapert massif comes from `docs/Part02_Sites.md`; it has not been checked against NASA's site list (unverified).")
-    add("- Blue Ghost Mission 1 is the pre-landing target, not the touchdown point. No touchdown coordinates were found.")
+    add("- Blue Ghost Mission 1 now uses the NSSDC touchdown position (LRO-imaged), not the pre-landing target (T5.11).")
+    add("- Artemis III candidate sites (Wueller et al. 2026) and Constellation regions (2009) are representative points: one site per region by a fixed rule, not NASA landing points. Their source coordinates are in the IAU Moon 2000 system and are taken as MOON_ME without conversion (unverified).")
     add("- Landing dates are filled only where a source page stated one; Apollo dates are left empty and belong to T5.5. Chang'e-4 and IM-2 have dates without a time of day.")
-    add("- `horizon_files` lists the small, medium and large file names the contract expects. Only the medium files will exist after T1.6; the others arrive with T5.8.")
+    add("- `horizon_files` lists the small, medium and large file names for every terrain-aware site (`terrain_20m` and `terrain_60m`).")
     add("- The longitude of a point a few kilometres from the pole is very sensitive to position; use the coordinates together with their latitude.")
     add("")
     return "\n".join(L)

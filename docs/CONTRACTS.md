@@ -59,7 +59,7 @@ marginal  : otherwise
 ```
 
 - `H(az)` is linearly interpolated between horizon samples, wrapping at 360°.
-- `margin` (degrees): 0.25 for 20 m terrain, 0.5 for 80 m terrain, 0.05 for geometric. These are starting guesses to be tuned (Part 6).
+- `margin` (degrees): 0.25 for 20 m terrain, 0.4 for 60 m terrain (T5.11), 0.5 for 80 m terrain, 0.05 for geometric. These are starting guesses to be tuned (Part 6).
 
 ### Fraction of a body's disk above the horizon
 
@@ -107,13 +107,13 @@ An array. Each entry:
   "id": "shackleton_rim",
   "name": "Shackleton rim (representative point)",
   "mission": null,
-  "category": "artemis_region | apollo | clps | national | custom",
+  "category": "artemis_region | apollo | clps | national | candidate | custom",
   "lat_deg": 0.0,
   "lon_deg_east": 0.0,
   "coord_kind": "touchdown | target | representative | tile_centre",
   "coord_source": "URL or citation",
   "coord_note": "plain-language note",
-  "tier": "terrain_20m | geometric",
+  "tier": "terrain_20m | terrain_60m | geometric",
   "frame": "MOON_ME",
   "horizon_files": { "small": "horizon/x_small.json", "medium": "horizon/x_medium.json", "large": "horizon/x_large.json" },
   "date_landed_utc": null,
@@ -123,6 +123,8 @@ An array. Each entry:
 
 - `verified` is false until two people have checked `lat/lon` against `coord_source`.
 - Terrain-aware sites have `horizon_files`; geometric sites have `null`.
+- `candidate` (T5.11): a candidate landing region from a published list (NASA Constellation Program Regions of Interest), not a mission.
+- `terrain_60m` (T5.11): the horizon comes from a per-site 60 m patch, `data/dem/patches/<site>.tif` (not committed), built by `pipeline/horizon/patches.py` from SLDEM2015 (55°S–55°N) or the LOLA 60°S DEM `LDEM_60S_60MPP_ADJ` (polar sites whose 150 km rays leave the 80°S DEMs). The horizon file's `dem.product` names the source and `dem.resolution_m` its cell size (59.2 m or 60 m); the app maps a resolution above 20 m and at most 60 m to `terrain_60m`.
 - The curated set is in `Part02_Sites.md`.
 
 ## 4. Horizon file `horizon/<site>_<class>.json`, and the algorithm
@@ -199,7 +201,7 @@ Cross-check for the projection: south polar stereographic with true scale at the
 ```ts
 export type BodyName = 'sun' | 'earth';
 export type VisState = 'clear' | 'marginal' | 'blocked';
-export type Tier = 'terrain_20m' | 'terrain_80m' | 'geometric';
+export type Tier = 'terrain_20m' | 'terrain_60m' | 'terrain_80m' | 'geometric';
 export type LanderClass = 'small' | 'medium' | 'large';
 
 export interface Site { id: string; name: string; latDeg: number; lonDegEast: number;
