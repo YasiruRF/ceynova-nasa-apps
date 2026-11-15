@@ -114,3 +114,4 @@
 .ef-verdict ul { margin: 4px 0 0; padding-left: 1.1em; opacity: 0.9; }
 .ef-why { align-self: flex-start; background: none; border: 0; padding: 4px 0; min-height: 32px; color: inherit; text-decoration: underline; font-size: 0.75rem; cursor: pointer; }
 .ef-lander { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; }
+.ef-words { margin: 0; padding-left: 1.1em; font-size: 0.8rem; opacity: 0.9; }

@@ -67,6 +67,23 @@ function Verdict({ metrics, limits }: { metrics: MetricsResult; limits: NonNulla
 }
 
 /** The four numbers that answer the question: two for the Sun, two for Earth. Cautious values only. */
+/** The four combinations of Sun and Earth in plain words, as shares of the window (marginal moments are left out). */
+function PlainWords({ metrics }: { metrics: MetricsResult }) {
+  if (metrics.combined.status !== 'complete') return null;
+  const p = metrics.combined.knownStatePairsMs;
+  const w = metrics.windowMs;
+  if (!w) return null;
+  const pct = (ms: number) => `${Math.round((ms / w) * 100)}%`;
+  return (
+    <ul className="ef-words" aria-label="Sun and Earth together">
+      <li>Sun and Earth both up: {pct(p.clear.clear)}</li>
+      <li>Sun up, Earth hidden: {pct(p.clear.blocked)}</li>
+      <li>Earth up, Sun hidden: {pct(p.blocked.clear)}</li>
+      <li>Both hidden: {pct(p.blocked.blocked)}</li>
+    </ul>
+  );
+}
+
 const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
 /** The longest stretch in which the body is below the terrain horizon, taken from the computed intervals. */
@@ -211,7 +228,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
               </div>
               <TerrainNote result={result} />
               {limits && <Verdict metrics={metrics} limits={limits} />}
-              {detail === 'simple' && <AnswerGrid metrics={metrics} result={result} onJump={onJump} />}
+              {detail === 'simple' && <><AnswerGrid metrics={metrics} result={result} onJump={onJump} /><PlainWords metrics={metrics} /></>}
               <p className="ef-caveat">These are geometric visibility results, not a power figure, a radio link or a landing-safety assessment.</p>
               {detail === 'science' && (
                 <>
