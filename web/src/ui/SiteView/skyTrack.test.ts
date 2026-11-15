@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPaths } from './skyTrack';
+import { buildPaths, closeLoop, type SkyPoint } from './skyTrack';
 
 const proj = (az: number, el: number) => ({ x: az / 360, y: 0.5 - el / 180, visible: az < 300 });
 
@@ -22,5 +22,30 @@ describe('buildPaths', () => {
 
   it('returns empty strings for no points', () => {
     expect(buildPaths([], proj, 100, 100)).toEqual({ above: '', below: '' });
+  });
+});
+
+describe('closeLoop', () => {
+  // A circle of radius 10 deg centred at el 40, sampled every 3 deg, then 40 more samples of overshoot.
+  const circle: SkyPoint[] = Array.from({ length: 160 }, (_, i) => {
+    const a = (i * 3 * Math.PI) / 180;
+    return { azDeg: 180 + 10 * Math.cos(a), elDeg: 40 + 10 * Math.sin(a) };
+  });
+
+  it('cuts at the sample nearest the start and closes onto the first point', () => {
+    const out = closeLoop(circle, 100);
+    expect(out.length).toBe(122); // samples 0..120 (one full turn) plus the closing point
+    expect(out.at(-1)).toEqual(out[0]);
+    expect(out.at(-2)).toEqual(circle[120]);
+  });
+
+  it('leaves the track alone if the start is unusable or nothing later qualifies', () => {
+    expect(closeLoop([{ azDeg: NaN, elDeg: 0 }, { azDeg: 1, elDeg: 1 }], 0)).toHaveLength(2);
+    expect(closeLoop(circle.slice(0, 50), 100)).toHaveLength(50);
+  });
+
+  it('measures across the 0/360 azimuth wrap', () => {
+    const pts: SkyPoint[] = [{ azDeg: 359.9, elDeg: 10 }, { azDeg: 100, elDeg: 10 }, { azDeg: 0.1, elDeg: 10 }, { azDeg: 200, elDeg: 10 }];
+    expect(closeLoop(pts, 1)).toHaveLength(4); // keeps 0..2, then adds the first point
   });
 });

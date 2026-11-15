@@ -19,16 +19,16 @@ export interface PathStrings {
   below: string;
 }
 
-/** Sun track window: one lunar day (synodic month), sampled every 6 hours. */
-export const TRACK_SPAN_MS = 29.53 * 86_400_000;
 /**
- * Earth track window: Earth's libration loop repeats in about 27.2 days (the nodal period),
- * so a 29.5-day window would overshoot and draw a stray tail. Measured at Apollo 11 the ends
- * are 0.8 degrees apart over 27.21 d against 11 degrees over 29.53 d. The loop is a drifting
- * rosette, not an exact circle, so a small gap remains and is not hidden.
+ * Both tracks are sampled over 31 days (longer than either period) and then trimmed by
+ * `closeLoop`, so each path is one full cycle that meets its own start. Sun: about 29.53 d (a
+ * lunar day). Earth: about 27.2 d (its libration loop; not 29.5, which overshoots).
  */
-export const EARTH_TRACK_SPAN_MS = 27.21 * 86_400_000;
-export const TRACK_STEP_MS = 6 * 3_600_000;
+export const TRACK_SPAN_MS = 31 * 86_400_000;
+/** Sampling step. 2 h keeps the nearest return point within about half a degree for the Sun. */
+export const TRACK_STEP_MS = 2 * 3_600_000;
+/** Closure is only searched at or after 25 days, so the start itself never matches. */
+export const MIN_LOOP_SAMPLES = Math.round((25 * 86_400_000) / TRACK_STEP_MS);
 
 /**
  * Builds two SVG path strings (above / below the horizontal) from az/el points.
@@ -81,4 +81,37 @@ export function buildPaths(
     prevEl = pt.elDeg;
   }
   return out;
+}
+
+const wrap180 = (d: number): number => ((((d + 180) % 360) + 360) % 360) - 180;
+
+function skyDistDeg(a: SkyPoint, b: SkyPoint): number {
+  const dEl = a.elDeg - b.elDeg;
+  const dAz = wrap180(a.azDeg - b.azDeg) * Math.cos(((a.elDeg + b.elDeg) / 2) * (Math.PI / 180));
+  return Math.hypot(dEl, dAz);
+}
+
+/**
+ * Trims a track to one full cycle: finds the sample (at or after `minCount`) that lies closest
+ * to the first point, keeps everything up to it, and appends the first point again so the
+ * drawn path is a closed loop. The joining segment is as short as the 6 h sampling allows
+ * (a fraction of a degree), so it hides no real motion. Returns the input unchanged
+ * when no later sample is usable.
+ */
+export function closeLoop(points: readonly SkyPoint[], minCount = MIN_LOOP_SAMPLES): SkyPoint[] {
+  const first = points[0];
+  if (!first || !Number.isFinite(first.azDeg) || !Number.isFinite(first.elDeg)) return [...points];
+  let best = -1;
+  let bestD = Infinity;
+  for (let i = minCount; i < points.length; i++) {
+    const p = points[i];
+    if (!Number.isFinite(p.azDeg) || !Number.isFinite(p.elDeg)) continue;
+    const d = skyDistDeg(first, p);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  if (best < 0) return [...points];
+  return [...points.slice(0, best + 1), first];
 }

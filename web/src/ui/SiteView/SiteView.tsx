@@ -12,7 +12,7 @@ import { TIER_LABEL, formatLat, formatLonEast, formatUtc } from '../MoonView/lab
 import { useClockFrame } from '../useClock';
 import { STATE_TEXT, formatDuration, missionProgress, type RowState } from './missionProgress';
 import type { TimelineData } from '../Timeline/timelineLayout';
-import { EARTH_TRACK_SPAN_MS, TRACK_SPAN_MS, TRACK_STEP_MS, buildPaths, type SkyPoint } from './skyTrack';
+import { TRACK_SPAN_MS, TRACK_STEP_MS, buildPaths, closeLoop, type SkyPoint } from './skyTrack';
 import './SiteView.css';
 
 export interface SiteViewProps {
@@ -202,15 +202,14 @@ export function SiteView({
       if (tracksRef.current?.key !== key) {
         const trackOf = (body: 'sun' | 'earth'): SkyPoint[] => {
           const pts: SkyPoint[] = [];
-          const span = body === 'earth' ? EARTH_TRACK_SPAN_MS : TRACK_SPAN_MS;
-          for (let t = tMs - span / 2; t <= tMs + span / 2; t += TRACK_STEP_MS) {
+          for (let t = tMs - TRACK_SPAN_MS / 2; t <= tMs + TRACK_SPAN_MS / 2; t += TRACK_STEP_MS) {
             try {
               pts.push(skyOf(body, sampleAt(t), currentSite, altitudeM));
             } catch {
               pts.push({ azDeg: NaN, elDeg: NaN }); // outside the loaded ephemeris: leave a gap
             }
           }
-          return pts;
+          return closeLoop(pts);
         };
         tracksRef.current = { key, sun: trackOf('sun'), earth: trackOf('earth') };
         sceneRef.current?.invalidate();
