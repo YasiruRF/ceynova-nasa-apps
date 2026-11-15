@@ -4,7 +4,7 @@ from __future__ import annotations
 import datetime
 
 import numpy as np
-import tifffile
+import pytest
 
 from pipeline.validation.product69_compare import (
     PRODUCT69_EARTH_TIF,
@@ -13,11 +13,18 @@ from pipeline.validation.product69_compare import (
     format_markdown,
     latlon_to_pixel,
     load_hourly_ephemeris,
+    read_raster,
     run_comparison,
     sample_product69,
 )
 
 UTC = datetime.timezone.utc
+
+# The Product 69 rasters are downloaded, never committed, so CI does not have them.
+needs_rasters = pytest.mark.skipif(
+    not (PRODUCT69_SUN_TIF.exists() and PRODUCT69_EARTH_TIF.exists()),
+    reason="PGDA Product 69 rasters are not downloaded (data/validation/)",
+)
 
 
 def test_stereographic_projection_pole_and_bounds():
@@ -32,9 +39,10 @@ def test_stereographic_projection_pole_and_bounds():
     assert row_out is None and col_out is None
 
 
+@needs_rasters
 def test_product69_rasters_valid_and_in_unit_range():
-    sun = tifffile.imread(PRODUCT69_SUN_TIF)
-    earth = tifffile.imread(PRODUCT69_EARTH_TIF)
+    sun = read_raster(PRODUCT69_SUN_TIF)
+    earth = read_raster(PRODUCT69_EARTH_TIF)
     assert sun.shape == (5058, 5058)
     assert earth.shape == (5058, 5058)
 
@@ -45,6 +53,7 @@ def test_product69_rasters_valid_and_in_unit_range():
     assert e.in_bounds and e.value is not None and 0.0 <= e.value <= 1.0
 
 
+@needs_rasters
 def test_hourly_ephemeris_count_and_monotonic_visibility():
     hourly = load_hourly_ephemeris(range(2024, 2041))
     expected_hours = sum(

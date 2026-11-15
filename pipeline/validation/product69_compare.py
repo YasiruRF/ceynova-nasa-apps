@@ -25,7 +25,7 @@ import pathlib
 from dataclasses import dataclass
 
 import numpy as np
-import tifffile
+import rasterio
 
 from pipeline.ephemeris.format import unpack
 from pipeline.geometry import SUN_RADIUS_KM, site_frame, site_position_km
@@ -41,7 +41,7 @@ DEFAULT_REPORT_PATH = pathlib.Path(__file__).resolve().parent / "product69_table
 PRODUCT69_SUN_TIF = VAL_DIR / "AVGVISIB_85S_060M_201608.TIF"
 PRODUCT69_EARTH_TIF = VAL_DIR / "AVGVISIB_85S_060M_201608_EARTH.TIF"
 
-# GeoTIFF tags verified on AVGVISIB_85S_060M_201608*.TIF via tifffile:
+# GeoTIFF tags verified on AVGVISIB_85S_060M_201608*.TIF (read with tifffile when first inspected):
 STEREO_RADIUS_M = 1_737_400.0
 TIEPOINT_X_M = -151_740.0
 TIEPOINT_Y_M = 151_740.0
@@ -211,13 +211,19 @@ def _fmt_pct(val: float | None) -> str:
     return "outside 85°S grid" if val is None else f"{val * 100.0:.2f}%"
 
 
+def read_raster(path: pathlib.Path) -> np.ndarray:
+    """Band 1 of a Product 69 GeoTIFF as stored (raw int16, no scaling or masking applied)."""
+    with rasterio.open(path) as ds:
+        return ds.read(1)
+
+
 def run_comparison() -> dict[str, dict]:
     """Compare all 4 curated south-polar sites against Product 69 Sun & Earth rasters."""
     sites_doc = json.loads((DATA_DIR / "sites.json").read_text(encoding="utf-8"))
     sites_by_id = {s["id"]: s for s in sites_doc}
 
-    sun_raster = tifffile.imread(PRODUCT69_SUN_TIF)
-    earth_raster = tifffile.imread(PRODUCT69_EARTH_TIF)
+    sun_raster = read_raster(PRODUCT69_SUN_TIF)
+    earth_raster = read_raster(PRODUCT69_EARTH_TIF)
     hourly = load_hourly_ephemeris(range(2024, 2041))
 
     results: dict[str, dict] = {}
