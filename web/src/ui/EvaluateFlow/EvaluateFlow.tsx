@@ -56,7 +56,7 @@ function Verdict({ metrics, limits }: { metrics: MetricsResult; limits: NonNulla
           const margin = c.comparison === 'min' ? c.value.cautious - c.limit : c.limit - c.value.cautious;
           return (
             <li key={c.key}>
-              {c.label}: {c.value.cautious.toFixed(c.unit === '%' ? 0 : 1)} {c.unit} against {c.comparison === 'min' ? 'at least' : 'at most'} {c.limit} {c.unit}
+              {c.label}: {c.value.cautious.toFixed(c.unit === '%' ? 0 : 1)} {c.unit} against {c.comparison === 'min' ? 'at least' : 'at most'} {c.limit} {c.unit}{' '}
               ({margin >= 0 ? `within by ${margin.toFixed(c.unit === '%' ? 0 : 1)} ${c.unit}` : `short by ${(-margin).toFixed(c.unit === '%' ? 0 : 1)} ${c.unit}`})
             </li>
           );
