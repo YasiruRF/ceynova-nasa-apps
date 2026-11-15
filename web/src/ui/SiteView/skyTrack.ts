@@ -92,13 +92,17 @@ function skyDistDeg(a: SkyPoint, b: SkyPoint): number {
 }
 
 /**
- * Trims a track to one full cycle: finds the sample (at or after `minCount`) that lies closest
- * to the first point, keeps everything up to it, and appends the first point again so the
- * drawn path is a closed loop. The joining segment is as short as the 6 h sampling allows
- * (a fraction of a degree), so it hides no real motion. Returns the input unchanged
- * when no later sample is usable.
+ * Trims a track to one full cycle and makes it an exactly closed loop for drawing.
+ *
+ * It finds the sample (at or after `minCount`) that lies closest to the first point and keeps
+ * everything up to it. The two ends still differ slightly because Earth's wobble drifts, so
+ * that leftover is removed by a linear correction that is zero at `anchor` (the current time)
+ * and grows toward both ends, where it is at most half the drift. Display only: the path may
+ * sit up to half the drift (about 0.25 degrees for Earth, 0.01 for the Sun) off the true
+ * position at its ends; at the anchor it is exact. Returns the input unchanged when no later
+ * sample is usable.
  */
-export function closeLoop(points: readonly SkyPoint[], minCount = MIN_LOOP_SAMPLES): SkyPoint[] {
+export function closeLoop(points: readonly SkyPoint[], minCount = MIN_LOOP_SAMPLES, anchor = Math.floor(points.length / 2)): SkyPoint[] {
   const first = points[0];
   if (!first || !Number.isFinite(first.azDeg) || !Number.isFinite(first.elDeg)) return [...points];
   let best = -1;
@@ -113,5 +117,24 @@ export function closeLoop(points: readonly SkyPoint[], minCount = MIN_LOOP_SAMPL
     }
   }
   if (best < 0) return [...points];
-  return [...points.slice(0, best + 1), first];
+
+  const last = points[best];
+  const driftAz = wrap180(last.azDeg - first.azDeg);
+  const driftEl = last.elDeg - first.elDeg;
+  const m = Math.min(Math.max(anchor, 0), best);
+  const out: SkyPoint[] = [];
+  for (let i = 0; i <= best; i++) {
+    const p = points[i];
+    if (!Number.isFinite(p.azDeg) || !Number.isFinite(p.elDeg)) {
+      out.push(p);
+      continue;
+    }
+    const k = (i - m) / best;
+    let az = p.azDeg - driftAz * k;
+    if (az < 0) az += 360;
+    else if (az >= 360) az -= 360;
+    out.push({ azDeg: az, elDeg: p.elDeg - driftEl * k });
+  }
+  out.push(out[0]);
+  return out;
 }

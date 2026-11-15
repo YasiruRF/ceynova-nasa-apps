@@ -49,3 +49,27 @@ describe('closeLoop', () => {
     expect(closeLoop(pts, 1)).toHaveLength(4); // keeps 0..2, then adds the first point
   });
 });
+
+describe('closeLoop drift removal', () => {
+  // A circle whose end has drifted 0.4 deg in elevation and 0.3 deg in azimuth from its start.
+  const drifting: SkyPoint[] = Array.from({ length: 160 }, (_, i) => {
+    const a = (i * 3 * Math.PI) / 180;
+    const f = Math.min(i, 120) / 120;
+    return { azDeg: 180 + 10 * Math.cos(a) + 0.3 * f, elDeg: 40 + 10 * Math.sin(a) + 0.4 * f };
+  });
+
+  it('closes exactly: first point equals the last two', () => {
+    const out = closeLoop(drifting, 100);
+    expect(out.at(-1)).toEqual(out[0]);
+    expect(out.at(-2)?.azDeg).toBeCloseTo(out[0].azDeg, 9);
+    expect(out.at(-2)?.elDeg).toBeCloseTo(out[0].elDeg, 9);
+  });
+
+  it('leaves the anchor point untouched and moves no point by more than the drift', () => {
+    const out = closeLoop(drifting, 100, 60);
+    expect(out[60]).toEqual(drifting[60]);
+    for (let i = 0; i <= 120; i++) {
+      expect(Math.hypot(out[i].azDeg - drifting[i].azDeg, out[i].elDeg - drifting[i].elDeg)).toBeLessThanOrEqual(0.5 + 1e-9);
+    }
+  });
+});
