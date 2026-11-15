@@ -12,8 +12,8 @@ import { SiteScene, placeCompassLabels, projectSky } from '../../gl/scenes/site'
 import { Chip, SourceTag } from '../components';
 import { ShellNav } from '../ShellNav/ShellNav';
 import '../ShellNav/ShellNav.css';
-import { PathsToggle } from '../MoonView/PathsToggle';
-import '../MoonView/PathsToggle.css';
+import { PathsBar } from '../MoonView/PathsToggle';
+import { PlayExtrasContext } from '../TimeControls/TimeControls';
 import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import { TIER_LABEL, formatLat, formatLonEast, formatUtc } from '../MoonView/labels';
 import { useClockFrame } from '../useClock';
@@ -31,6 +31,7 @@ export interface SiteViewProps {
   ephemerisReady: boolean;
   dataError: string | null;
   onBackToMoon: () => void;
+  onLanding?: () => void;
   showTimeline?: boolean;
   onToggleTimeline?: () => void;
   /** Scenario window and computed intervals; drives the mission progress card. */
@@ -53,6 +54,7 @@ export function SiteView({
   ephemerisReady,
   dataError,
   onBackToMoon,
+  onLanding,
   showTimeline = false,
   onToggleTimeline,
   mission = null,
@@ -327,7 +329,13 @@ export function SiteView({
 
       <div className="mv-chrome">
         <nav className="mv-header" aria-label="Systems and panels">
-          <span className="mv-header__brand">
+          <button
+            type="button"
+            className="mv-header__brand"
+            onClick={onLanding}
+            disabled={!onLanding}
+            aria-label="Return to landing"
+          >
             <img
               className="mv-header__logo"
               src={`${import.meta.env.BASE_URL}brand/ceynova-emblem-transparent.svg`}
@@ -335,7 +343,7 @@ export function SiteView({
               aria-hidden="true"
             />
             <span className="mv-header__name">CeyNova</span>
-          </span>
+          </button>
           <div className="mv-header__group" role="group" aria-label="3D scales">
             <button type="button" className="mv-nav" onClick={onBackToMoon}>
               Moon
@@ -348,7 +356,7 @@ export function SiteView({
           <div className="mv-header__group" role="group" aria-label="Sky view controls">
             <button
               type="button"
-              className="mv-nav"
+              className="mv-nav sv-hide-phone"
               aria-pressed={exag}
               onClick={() => setExag((v) => !v)}
               title="Exaggerate Sun and Earth disc angular size"
@@ -358,7 +366,7 @@ export function SiteView({
             {onToggleTimeline && (
               <button
                 type="button"
-                className="mv-nav"
+                className="mv-nav sv-hide-phone"
                 aria-pressed={showTimeline}
                 onClick={onToggleTimeline}
               >
@@ -510,13 +518,14 @@ export function SiteView({
           </aside>
         )}
 
-        <PathsToggle
+        <PlayExtrasContext.Provider
+          value={
+          <PathsBar
           checked={sunPath || earthPath}
           onChange={(on) => {
             setSunPath(on);
             setEarthPath(on);
           }}
-          watch={`${Boolean(drawer)}${sunPath}${earthPath}${lander}`}
           legend={[
             { tone: 'sun', label: 'Sun track over one lunar day' },
             { tone: 'earth', label: 'Earth track over one lunar day' },
@@ -530,8 +539,10 @@ export function SiteView({
             },
           ]}
         />
-
-        {children}
+          }
+        >
+          {children}
+        </PlayExtrasContext.Provider>
       </div>
     </main>
   );

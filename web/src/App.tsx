@@ -391,6 +391,11 @@ export function App() {
     setScale('site');
   };
 
+  const returnToLanding = () => {
+    setScale('moon');
+    setEntered(false);
+  };
+
   return (
     <>
       <MoonView
@@ -408,6 +413,7 @@ export function App() {
           // "Check a landing" starts with a prepared example so the first step is never empty.
           if (door === 'evaluate' && !selectedId && sites?.some((s) => s.id === EXAMPLE_SITE_ID)) selectSite(EXAMPLE_SITE_ID);
         }}
+        onLanding={returnToLanding}
         showTimeline={showTimeline}
         onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
         timelineTableOpen={timelineTableOpen}
@@ -436,6 +442,7 @@ export function App() {
           ephemerisReady={ephemerisReady}
           dataError={dataError}
           onBackToMoon={() => setScale('moon')}
+          onLanding={returnToLanding}
           showTimeline={showTimeline}
           onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
           mission={timeline}

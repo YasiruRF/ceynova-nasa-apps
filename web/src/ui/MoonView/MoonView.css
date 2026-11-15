@@ -373,7 +373,23 @@
   letter-spacing: var(--tracking-hud);
   text-transform: uppercase;
   color: var(--text-primary);
-  padding-right: 4px;
+  background: none;
+  border: 0;
+  padding: 0 4px 0 0;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: opacity 0.15s ease;
+}
+.mv-header__brand:hover:not(:disabled) {
+  opacity: 0.8;
+}
+.mv-header__brand:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+.mv-header__brand:disabled {
+  cursor: default;
 }
 .mv-header__logo {
   height: 18px;
@@ -852,3 +868,10 @@
 
 /* Phones: focus must never scroll the clipped view (it left the sheet floating above the bottom edge). */
 .mv { overflow: clip; }
+
+/* Narrow phones: the top nav must fit in one row without sideways scrolling. */
+@media (max-width: 420px) {
+  .mv-header { gap: 4px; padding-inline: 6px; }
+  .mv-header__brand, .mv-header__sep { display: none; }
+  .mv-header .mv-nav { padding-inline: 9px; letter-spacing: 0.04em; }
+}
