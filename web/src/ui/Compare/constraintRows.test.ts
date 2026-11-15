@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Scenario } from '../../core/types';
-import { EXAMPLE_PROFILES } from '../../mock';
+import { EXAMPLE_PROFILES } from '../../test/synthetic';
 import { FORBIDDEN_WORDS } from '../MethodPanel/methodContent';
 import { constraintRows, marginText } from './constraintRows';
-import { mockScenarioResult } from './mockScenario';
+import { mockScenarioResult } from '../../test/synthetic';
 
 const DAY = 86_400_000;
 const A: Scenario = { siteId: 'shackleton_rim', landerClass: 'medium', startMs: Date.UTC(2026, 10, 14), durationMs: 14 * DAY };

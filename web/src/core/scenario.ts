@@ -54,11 +54,12 @@ export function toElapsed(intervals: Interval[], s: Scenario): Interval[] {
  * Part 8: dates outside the loaded range are disabled with a message.
  */
 export function coverageMessage(s: Scenario): string | null {
-  const { first, last } = EPHEMERIS_COVERAGE_YEARS;
-  const lo = Date.UTC(first, 0, 1);
-  const hi = Date.UTC(last + 1, 0, 1);
-  if (s.startMs >= lo && s.startMs + s.durationMs <= hi) return null;
-  return `The Sun and Earth positions cover ${first} to ${last}. This window is outside that range.`;
+  const fits = EPHEMERIS_COVERAGE_YEARS.some(
+    ({ first, last }) => s.startMs >= Date.UTC(first, 0, 1) && s.startMs + s.durationMs <= Date.UTC(last + 1, 0, 1),
+  );
+  if (fits) return null;
+  const runs = EPHEMERIS_COVERAGE_YEARS.map(({ first, last }) => (first === last ? `${first}` : `${first} to ${last}`)).join(', ');
+  return `The Sun and Earth positions cover ${runs}. This window is outside that range.`;
 }
 
 const TIER_NAME: Record<Tier, string> = {

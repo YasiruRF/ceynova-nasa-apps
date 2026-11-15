@@ -49,3 +49,24 @@ mklink /J data\dem C:\CeyNovaData\dem
 ## Not downloaded in this task
 
 Optional `LDEM_80S_40MPP_ADJ.TIF` (716,299,920 bytes), only if the 80 m result looks too coarse near a site. The other 5 m site tiles (PGDA product 78) and the 75 degree south 30 m DEM are later tasks.
+
+## ephemeris/ (generated, committed) — storage note (T5.7)
+
+Generated with `python -m pipeline.ephemeris.generate --years <range>` from the kernels above (SPICE, `LT+S`, `MOON_ME`; CONTRACTS section 2). Each file is about 491 KB.
+
+| Years | Why | Task |
+|---|---|---|
+| 1969-1972 | Apollo 11, 15 and 17 landing dates | T5.7 |
+| 2019 | Chang'e-4 landing date | T5.7 |
+| 2024-2034 | mission-planning default range | T1.3 |
+| 2035-2040 | later planning dates | T5.7 |
+
+**Decision:** these 22 files (about 10.8 MB) are committed and deployed with the app. The other years of kernel coverage (1973-2018, 2020-2023, 2041-2150; about 78 MB) are **not generated**: they are not needed by any curated site or quick-jump, and committing them would roughly octuple the repository. A date in a year without a file is refused with a clear message ("Ephemeris for <year> has not been generated yet"); nothing is extrapolated. To add a year, run the generator for it and add it to `EPHEMERIS_COVERAGE_YEARS` in `web/src/core/config.ts` and to `YEARS` in `pipeline/tests/test_ephemeris_files.py`.
+
+Before 1972 UTC was not defined by leap seconds, so the 1969-1971 sample times are approximate by a few seconds (well under 0.01 degrees of sky motion; Part05).
+
+## horizon/ (generated, committed) — lander classes and IM-1 note (T1.8, T5.8)
+
+- `data/lander_classes.json` defines the `small` (1.5 m, 1.0 m²), `medium` (2.0 m, 2.0 m²), and `large` (5.0 m, 6.0 m²) example presets (`"example": true`, `source: null` per `Part03` and `Part10`).
+- `im1_odysseus` (`-80.13°`, `1.44°E`) lies ~3.9 km from the northern edge of `LDEM_80S_20MPP_ADJ.TIF` (only 367/720 rays reach 150 km; `pipeline/reports/horizon_check.md` §5). Because the wider `LDEM_75S_30M` (PGDA product 90) is not bundled locally and its seam/datum consistency across 80°S is unverified, `im1_odysseus` remains `"tier": "geometric"` (`Part03` §3.3).
+- `data/horizon/` retains the 4 validated `*_medium.json` files (`shackleton_rim`, `peak_near_shackleton`, `malapert_massif`, `im2_mons_mouton`); generating `*_small.json` and `*_large.json` requires the full `2,696,082,051`-byte `LDEM_80S_20MPP_ADJ.TIF` (`web/src/data/science.ts` falls back to `createGeometricHorizon` with `OBSERVER_HEIGHT_M[cls]` when a class file is absent).

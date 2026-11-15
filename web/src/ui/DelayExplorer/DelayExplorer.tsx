@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { MARGIN_DEG } from '../../core/config';
 import type { Site } from '../../core/types';
-import { mockDelayExplorer } from '../../mock';
+import { delayExplorer } from '../../core/scoring';
+import { useScience } from '../../data/scienceClient';
 import { SourceTag } from '../components';
 import { DataTable } from '../DataTable';
 import { formatUtc } from '../MoonView/labels';
@@ -37,7 +37,7 @@ export interface DelayExplorerProps {
 /**
  * Delay explorer (T3.8). One strip across a year: for every start date, the cautious Sun above terrain
  * horizon share and the longest darkness. The intervals are computed once; each date is an overlap query.
- * Dragging, or the arrow keys, sets scenario B's start. Numbers are mock until core/scoring.ts lands (T2.6).
+ * Dragging, or the arrow keys, sets scenario B's start. The year of Sun intervals is computed once in the worker.
  */
 export function DelayExplorer({ site, startMs, durationMs, shiftDays, onShift }: DelayExplorerProps) {
   const stackEl = useRef<HTMLDivElement>(null);
@@ -46,15 +46,15 @@ export function DelayExplorer({ site, startMs, durationMs, shiftDays, onShift }:
   const renderer = useRef<DelayRenderer | null>(null);
   const widthRef = useRef(0);
 
+  const science = useScience();
+  // One year of Sun intervals, computed once; every start date below is an overlap query on it.
+  const year = science.scenario(
+    { siteId: site.id, landerClass: 'medium', startMs, durationMs: (YEAR_DAYS - 1) * DAY_MS + durationMs },
+    ['sun'],
+  );
   const points = useMemo(
-    () =>
-      mockDelayExplorer(
-        { siteId: site.id, landerClass: 'medium', marginDeg: MARGIN_DEG[site.tier] },
-        [startMs, startMs + (YEAR_DAYS - 1) * DAY_MS],
-        durationMs,
-        DAY_MS,
-      ),
-    [site.id, site.tier, startMs, durationMs],
+    () => (year ? delayExplorer(year.sun, [startMs, startMs + (YEAR_DAYS - 1) * DAY_MS], durationMs, DAY_MS) : []),
+    [year, startMs, durationMs],
   );
   const day = Math.max(0, Math.min(points.length - 1, shiftDays));
 
@@ -119,6 +119,7 @@ export function DelayExplorer({ site, startMs, durationMs, shiftDays, onShift }:
         <h3 className="ws-h">Delay explorer</h3>
         <SourceTag source="derived" />
       </div>
+      {!year && <p className="ws-summary" role="status">Computing a year of Sun intervals for this site…</p>}
       <div
         className="de-stack"
         ref={stackEl}

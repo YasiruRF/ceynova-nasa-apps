@@ -25,11 +25,17 @@ describe('resolveCustomSite', () => {
     expect(r.site.tier).toBe('geometric');
     expect(r.profile).toBeNull();
   });
-  it('falls back to geometric with a visible label when the backend is down or absent', async () => {
+  it('falls back to geometric with a visible label when the backend is down, absent, or times out', async () => {
     const a = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, 'http://b', { fetchFn: down });
     expect(a.site.tier).toBe('geometric');
     expect(a.note).toMatch(/Terrain data unavailable/);
     const b = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, undefined);
     expect(b.site.tier).toBe('geometric');
+    const hang = ((_u: string, init: RequestInit) =>
+      new Promise((_res, rej) => init.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))))) as unknown as typeof fetch;
+    const c = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, 'http://b', { fetchFn: hang, timeoutMs: 15 });
+    expect(c.site.tier).toBe('geometric');
+    expect(c.profile).toBeNull();
+    expect(c.note).toMatch(/did not answer in time/);
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { MockBadge, SourceTag } from '../components';
+import { Help } from '../Learn/Learn';
 import { DataTable } from '../DataTable';
 import { formatUtc } from '../MoonView/labels';
 import { scrubTo } from '../TimeControls/timeControlsLogic';
@@ -97,6 +98,7 @@ export function ClearanceChart({ clock, data, mock }: ClearanceChartProps) {
     <div className="ws-stack cc">
       <div className="ws-row">
         {data && <SourceTag source="derived" />}
+        <Help id="horizon-profile" />
         {data && mock && <MockBadge />}
       </div>
 

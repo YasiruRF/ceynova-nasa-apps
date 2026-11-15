@@ -3,7 +3,7 @@ import type { ClockStore } from '../../core/clock';
 import { elapsedMs, toElapsed } from '../../core/scenario';
 import { CHART_H, ROWS, ROW_LABEL, ROW_SHORT, TimelineRenderer, type Ctx, type Palette, type TimelineData } from '../Timeline/timelineLayout';
 import { useClockFrame } from '../useClock';
-import type { ScenarioResult } from './mockScenario';
+import type { ScenarioResult } from '../../data/science';
 import '../Timeline/Timeline.css';
 
 function readPalette(el: HTMLElement): Palette {

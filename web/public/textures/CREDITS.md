@@ -15,6 +15,6 @@ run with square-root encoding: `s = 2v - 1; slope = sign(s) * s * s`.
 
 Retrieved 2026-11-14. The Earth images were downloaded from `assets.science.nasa.gov`
 (`/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/december/` and
-`/content/dam/science/esd/eo/images/imagerecords/144000/144898/`). The Earth Observatory
-credit names are from memory of the image pages and are **unverified**; check them before
-they go into the submission's citations (T7.2).
+`/content/dam/science/esd/eo/images/imagerecords/144000/144898/`). Earth Observatory credits
+(Reto Stöckli for Blue Marble Next Generation December 2004; Joshua Stevens and Miguel Román
+for Black Marble 2016) were verified and cited in `docs/citations.md` (T7.2).

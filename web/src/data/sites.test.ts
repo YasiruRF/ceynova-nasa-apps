@@ -19,8 +19,9 @@ describe('parseSites', () => {
     const [s] = parseSites([entry]);
     expect(s).toEqual({
       id: 'x', name: 'X', latDeg: -10, lonDegEast: 20, tier: 'geometric', category: 'custom',
-      coordKind: 'target', coordSource: 'test', coordNote: 'note', verified: false,
+      coordKind: 'target', coordSource: 'test', coordNote: 'note', verified: false, dateLandedUtc: null,
     });
+    expect(parseSites([{ ...entry, date_landed_utc: '2019-01-03' }])[0].dateLandedUtc).toBe('2019-01-03');
   });
 
   it('rejects a missing field, a bad latitude, a wrong frame, an unknown tier and a repeated id', () => {

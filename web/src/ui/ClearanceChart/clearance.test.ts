@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Scenario } from '../../core/types';
 import { MARGIN_DEG } from '../../core/config';
-import { mockClearanceSeries, mockIntervals } from '../../mock';
+import { mockClearanceSeries, mockIntervals } from '../../test/synthetic';
 import {
   ClearanceRenderer, CHART_H, clearanceAt, crossings, layoutFor, summaryLine, tableRows, xOf, yOf, yRange,
   type ClearanceData, type ClearancePalette, type Ctx,

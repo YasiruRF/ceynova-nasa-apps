@@ -1,8 +1,8 @@
 import { useId, useMemo, useState, type ClipboardEvent, type FormEvent } from 'react';
 import type { Site } from '../../core/types';
-import type { Outcome } from '../../mock';
-import { EXAMPLE_PROFILES } from '../../mock';
-import { Chip, MockBadge, SourceTag } from '../components';
+import { EXAMPLE_PROFILES } from '../../core/scoring';
+import type { Outcome } from '../../core/types';
+import { Chip, SourceTag } from '../components';
 import { TIER_LABEL } from '../MoonView/labels';
 import { smoothly } from '../smooth';
 import { POLE_MESSAGE, parseCoords, splitPaste } from './customCoords';
@@ -124,7 +124,6 @@ export function SitePicker({ sites, selectedId, onSelect, onCustom, custom, outc
         {outcomes && (
           <>
             <div className="ws-row">
-              <MockBadge />
               <SourceTag source="assumption" />
             </div>
             <ul className="sp-legend">

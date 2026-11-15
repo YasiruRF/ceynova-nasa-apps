@@ -1,6 +1,7 @@
 import { formatDuration, formatPercent } from '../../core/format';
-import { mockConstraintChecks, type ConstraintCheck, type ConstraintKey, type MissionProfile } from '../../mock';
-import type { ScenarioResult } from './mockScenario';
+import { constraintChecks } from '../../core/scoring';
+import type { ConstraintCheck, ConstraintKey, MissionProfile } from '../../core/types';
+import type { ScenarioResult } from '../../data/science';
 
 /**
  * Constraint rows for the compare view (T3.7, Part 8). Each constraint is judged at the CAUTIOUS end of
@@ -59,8 +60,8 @@ const one = (c: ConstraintCheck): ScenarioCheck => ({
 });
 
 export function constraintRows(profile: Pick<MissionProfile, 'constraints'>, a: ScenarioResult, b: ScenarioResult): ConstraintRow[] {
-  const ca = mockConstraintChecks(profile.constraints, a.metrics);
-  const cb = mockConstraintChecks(profile.constraints, b.metrics);
+  const ca = constraintChecks(profile.constraints, a.metrics);
+  const cb = constraintChecks(profile.constraints, b.metrics);
   return ca.map((c, i) => ({
     key: c.key,
     label: CONSTRAINT_LABEL[c.key],

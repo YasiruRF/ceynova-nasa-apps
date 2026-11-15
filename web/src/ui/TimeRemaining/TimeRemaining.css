@@ -12,7 +12,8 @@
 .tr .cn-time-chip {
   font-size: var(--text-md);
   padding: 6px 16px;
-  white-space: nowrap;
+  /* Long messages wrap inside the panel instead of forcing it to scroll sideways. */
+  border-radius: 16px;
   animation: tr-in 0.5s var(--ease-praxis) both;
 }
 .tr .cn-chip {

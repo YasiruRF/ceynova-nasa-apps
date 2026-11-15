@@ -31,7 +31,8 @@ OUT_DIR = ROOT / "data" / "ephemeris"
 
 def unix_to_et(t_unix: int) -> float:
     """UTC instant (Unix seconds) to SPICE ephemeris time. SPICE must be loaded."""
-    stamp = datetime.datetime.fromtimestamp(int(t_unix), ef.UTC).strftime("%Y-%m-%dT%H:%M:%S")
+    # Epoch plus a timedelta: fromtimestamp() rejects times before 1970 on Windows (needed for 1969, T5.7).
+    stamp = (datetime.datetime(1970, 1, 1, tzinfo=ef.UTC) + datetime.timedelta(seconds=int(t_unix))).strftime("%Y-%m-%dT%H:%M:%S")
     return sp.str2et(stamp)
 
 

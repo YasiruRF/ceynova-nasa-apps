@@ -636,17 +636,17 @@ These are not decided or not confirmed. Resolve them in the task named, and writ
 |---|---|---|
 | Event timetable and rules | Start of hacking and the submission deadline (2026-11-15 23:59) are confirmed by the team lead (T0.3, `README.md`). The pitch slot and the rule about building early are still `unverified`. | T0.3 |
 | Chang'e-4 coordinates and date | **Sourced in T1.4** from LROC (45.457 S, 177.589 E, 3 January 2019). P1 still has to check them before `verified` becomes true. | T1.4 |
-| Apollo landing dates | From memory only. Check mission records. | T5.5 |
+| Apollo landing dates | **Resolved in T5.5:** Apollo 11 (`1969-07-20`), Apollo 15 (`1971-07-30`), and Apollo 17 (`1972-12-11`) landing dates verified against NASA NSSDC (`apollo.html`, `apolloland.html`); quick-jumps start at 00:00 UTC in `web/src/ui/QuickJumps/QuickJumps.tsx`. | T5.5 |
 | Blue Ghost touchdown point | Only the LROC target was found. T1.4 searched the LROC pages and found no touchdown coordinates, so the site stays a target. | T1.4 |
 | Kernel coverage and de440s substitution | **Resolved in T1.1:** `de440s.bsp` covers 1849-12-25 to 2150-01-21 UTC for the Sun, Earth and Moon, enough for every planned year; see Part04 and `pipeline/reports/kernel_check.md`. | T1.1 |
 | LT+S correction in a rotating frame | **Settled in T1.2:** spkezr straight into MOON_ME with LT+S matches Horizons to 0.000021 degrees; see pipeline/reports/first_result.md. CONTRACTS section 2 has been updated with this result. | T1.2 |
 | Horizons query syntax for a lunar site | **Confirmed in T1.2** (coord@301, GEODETIC, SITE_COORD east lon, lat, alt km, QUANTITIES 4,13,20). | T1.2 |
 | DEM height reference | **Supported in T1.5**: PGDA products 69 and 95, the Barker et al. 2021 paper and the files' own CRS all give a 1737.4 km sphere; the product 78 and 90 pages do not say it in words. See Part03. CONTRACTS section 1 still carries the old unverified note (owner to update). | T1.5 |
-| Moon texture source | **Resolved in T4.1 for the shader textures:** NASA CGI Moon Kit (SVS 4720) colour and elevation maps, built into 4k textures by `tools/build_textures.py`; sources and credits in `web/public/textures/CREDITS.md`. Feature labels and further Moon Kit use remain T5.10. | T4.3; T5.10 |
+| Moon texture source | **Resolved in T4.1 and T5.10:** NASA CGI Moon Kit (SVS 4720) colour and elevation maps downscaled into 4k offline textures (`tools/build_textures.py`, credits in `web/public/textures/CREDITS.md`); IAU/USGS Gazetteer crater/region labels in `web/src/data/lunarFeatures.json`, separated from landing sites. | T4.3; T5.10 |
 | Moon Trek tile or download service | Page content could not be retrieved. | T4.3 |
-| 75 degree south 30 m DEM for IM-1 | Suitability and size unknown. | T5.8 |
-| Lander class values | Heights and areas must be sourced or labelled example. | T1.8 |
-| Margin values | 0.25, 0.5 and 0.05 degrees are starting guesses to be tuned. | T6.1 |
+| 75 degree south 30 m DEM for IM-1 | **Investigated in T5.8:** IM-1 (`-80.13°`, `1.44°E`) sits ~3.9 km from the 80°S DEM edge (367/720 rays valid; `pipeline/reports/horizon_check.md` §5). `LDEM_75S_30M` (PGDA product 90) is not bundled locally and its 80°S seam is unverified, so `im1_odysseus` stays `geometric`; `small`/`large` 20 m horizon generation awaits the full `2,696,082,051`-byte 20 m DEM (`data/README.md`). | T5.8 |
+| Lander class values | **Resolved in T1.8:** `data/lander_classes.json` defines `small` (1.5 m, 1.0 m²), `medium` (2.0 m, 2.0 m²), and `large` (5.0 m, 6.0 m²), all explicitly marked `"example": true` (`source: null`) and synced with `web/src/core/config.ts`. | T1.8 |
+| Margin values | **Confirmed in T6.1 (`web/src/core/config.ts`, `docs/VALIDATION.md`):** `0.25°` (`terrain_20m`), `0.50°` (`terrain_80m`), and `0.05°` (`geometric`) retained as tuned assumptions backed by sub-cell sensitivity (`0.034°–0.749°`), 20 m vs 80 m diff (`0.133°` mean / `1.37°` max), and interpolation/Horizons bounds. | T6.1 |
 | Time-control speed presets | A proposal, tune on screen. | T3.6 |
 | Mission profile values | Arbitrary starting values, labelled example. | T2.6 |
 | Colour-vision check of the data palette | Not yet tested. | T0.4 |

@@ -4,6 +4,7 @@ import { MARGIN_DEG } from '../../core/config';
 import { createGeometricHorizon, resolveObserverAltitudeM } from '../../core/observer';
 import type { HorizonProfile, Site } from '../../core/types';
 import { SourceTag } from '../components';
+import { Help } from '../Learn/Learn';
 import { STATE_LABEL } from '../MetricCards/format';
 import { useClock } from '../useClock';
 import { computeReadout, formatAz, formatSigned, type Readout } from './readoutData';
@@ -70,6 +71,8 @@ export function Readouts({ clock, site, horizon, ephemerisReady }: ReadoutsProps
       <div className="ws-row">
         <SourceTag source="derived" />
         <SourceTag source="assumption" />
+        <Help id="low-sun" />
+        <Help id="line-of-sight" />
         <span className="ws-summary">Margin {MARGIN_DEG[site.tier]}&deg; is an assumption.</span>
       </div>
     </div>

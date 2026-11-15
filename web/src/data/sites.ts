@@ -47,6 +47,7 @@ export function parseSites(json: unknown): Site[] {
       coordSource: str(e, 'coord_source', i),
       coordNote: typeof e.coord_note === 'string' ? e.coord_note : '',
       verified: e.verified === true,
+      dateLandedUtc: typeof e.date_landed_utc === 'string' ? e.date_landed_utc : null,
     };
   });
 }

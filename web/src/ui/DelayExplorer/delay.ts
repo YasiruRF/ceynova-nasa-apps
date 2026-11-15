@@ -1,5 +1,5 @@
 import { formatDuration, formatPercent } from '../../core/format';
-import type { DelayPoint } from '../../mock';
+import type { DelayPoint } from '../../core/types';
 
 /**
  * Delay explorer strip (T3.8, Part 8). Pure layout and drawing. The points come from one pass over the

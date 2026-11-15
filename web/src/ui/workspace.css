@@ -127,6 +127,13 @@
   background: var(--surface-elevated);
   border-color: var(--text-hud);
 }
+/* For long labels in a narrow panel: the text wraps instead of pushing the panel wider. */
+.ws-btn--wrap {
+  width: 100%;
+  padding: 8px 18px;
+  white-space: normal;
+  text-align: left;
+}
 .ws-toggle {
   min-height: 32px;
   padding: 0 10px;

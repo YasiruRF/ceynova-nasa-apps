@@ -18,7 +18,8 @@ from pipeline.ephemeris import golden as gd
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 EPH_DIR = ROOT / "data" / "ephemeris"
-YEARS = list(range(2024, 2035))
+# T1.3 generated 2024-2034; T5.7 added the Apollo era, 2019 (Chang'e-4) and 2035-2040.
+YEARS = [*range(1969, 1973), 2019, *range(2024, 2041)]
 FIXTURE = ROOT / "tests" / "fixtures" / "ephemeris_golden.json"
 KERNELS_PRESENT = all((ROOT / "data" / "kernels" / n).exists() for n in ("de440s.bsp", "moon_pa_de440_200625.bpc", "naif0012.tls"))
 needs_kernels = pytest.mark.skipif(not KERNELS_PRESENT, reason="SPICE kernels not downloaded (docs/Prerequisites.md)")
@@ -37,7 +38,7 @@ def golden():
 
 
 # ------------------------------------------------------------------ the files
-def test_every_year_2024_to_2034_exists():
+def test_every_generated_year_exists():
     assert [p.name for p in sorted(EPH_DIR.glob("*.bin"))] == [f"{y}.bin" for y in YEARS]
 
 
@@ -87,6 +88,8 @@ def test_no_jumps_between_neighbouring_samples(files):
 
 def test_neighbouring_years_share_their_padding_samples_exactly(files):
     for y in YEARS[:-1]:
+        if y + 1 not in files:
+            continue  # the generated years are not one continuous run
         _, a = files[y]
         _, b = files[y + 1]
         # the last five samples of year y are the instants Dec 31 23:00 .. Jan 1 01:00; they are the first five of y+1

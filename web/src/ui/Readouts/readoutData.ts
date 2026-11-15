@@ -1,7 +1,6 @@
 import { clearanceDeg } from '../../core/horizon';
 import { skyOf } from '../../core/geometry';
 import type { BodyName, EphemerisSample, HorizonProfile, Site, VisState } from '../../core/types';
-import { stateOf } from '../../mock';
 
 /**
  * Live readouts at the clock time (T3.5, Part 6): elevation, azimuth, clearance above the terrain
@@ -28,8 +27,8 @@ export function computeReadout(
 ): Readout {
   const one = (body: BodyName): BodyReadout => {
     const sky = skyOf(body, sample, site, altitudeM);
-    const c = clearanceDeg(sky.elDeg, sky.azDeg, horizon);
-    return { azDeg: sky.azDeg, elDeg: sky.elDeg, clearanceDeg: c, state: c === null ? 'unknown' : stateOf(c, marginDeg) };
+    const c = clearanceDeg(sky.elDeg + sky.angRadDeg, sky.azDeg, horizon) // upper limb (CONTRACTS section 1);
+    return { azDeg: sky.azDeg, elDeg: sky.elDeg, clearanceDeg: c, state: c === null ? 'unknown' : c > marginDeg ? 'clear' : c < -marginDeg ? 'blocked' : 'marginal' };
   };
   return { sun: one('sun'), earth: one('earth') };
 }

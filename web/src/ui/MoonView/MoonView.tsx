@@ -9,11 +9,12 @@ import {
   placePins,
   visibleLabels,
 } from '../../gl/scenes/moon';
+import { LUNAR_FEATURES, visibleFeatureLabels } from '../../data/lunarFeatures';
 import { Chip, SourceTag } from '../components';
 import { PanelManager, usePanelManager, type PanelItem } from '../PanelManager';
 import { useClockFrame } from '../useClock';
 import { useDockReserve } from '../useDockReserve';
-import type { Outcome } from '../../mock';
+import type { Outcome } from '../../core/types';
 import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import {
   TIER_LABEL,
@@ -104,6 +105,7 @@ export function MoonView({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<MoonScene | null>(null);
   const pinEls = useRef(new Map<string, HTMLButtonElement>());
+  const featureEls = useRef(new Map<string, HTMLSpanElement>());
   const timeEl = useRef<HTMLSpanElement>(null);
   const sunEl = useRef<HTMLSpanElement>(null);
   const sitesRef = useRef<Site[]>([]);
@@ -129,7 +131,8 @@ export function MoonView({
     const made = MoonScene.create(canvas, {
       tier: q === 'high' || q === 'low' ? q : coarse ? 'low' : 'high',
       onFrame: (cam, w, h) => {
-        const placed = placePins(sitesRef.current, cam, w / h);
+        const aspect = w / h;
+        const placed = placePins(sitesRef.current, cam, aspect);
         const labels = visibleLabels(placed, w, h, selectedRef.current);
         for (const p of placed) {
           const el = pinEls.current.get(p.id);
@@ -137,6 +140,15 @@ export function MoonView({
           el.style.transform = `translate3d(${(p.x * w).toFixed(1)}px, ${(p.y * h).toFixed(1)}px, 0)`;
           el.dataset.hidden = String(!p.visible);
           el.dataset.label = String(labels.has(p.id));
+        }
+
+        const placedFeatures = placePins(LUNAR_FEATURES, cam, aspect);
+        const shownFeatures = visibleFeatureLabels(placedFeatures, placed, w, h);
+        for (const f of placedFeatures) {
+          const el = featureEls.current.get(f.id);
+          if (!el) continue;
+          el.style.transform = `translate3d(${(f.x * w).toFixed(1)}px, ${(f.y * h).toFixed(1)}px, 0)`;
+          el.dataset.hidden = String(!f.visible || !shownFeatures.has(f.id));
         }
       },
     });
@@ -359,6 +371,22 @@ export function MoonView({
     >
       <canvas ref={canvasRef} className="mv-canvas" aria-label="The Moon with landing-site pins. Drag to orbit." />
 
+      <div className="mv-features" aria-hidden="true">
+        {LUNAR_FEATURES.map((f) => (
+          <span
+            key={f.id}
+            ref={(el) => {
+              if (el) featureEls.current.set(f.id, el);
+              else featureEls.current.delete(f.id);
+            }}
+            className="mv-feature"
+            data-hidden="true"
+          >
+            {f.name}
+          </span>
+        ))}
+      </div>
+
       <div className="mv-pins" aria-hidden={!entered}>
         {(sites ?? []).map((s) => (
           <button
@@ -443,7 +471,7 @@ export function MoonView({
                 </button>
               )}
               {workspace &&
-                WORKSPACE_PANELS.map((p) => (
+                workspace.panels.map((p) => (
                   <button
                     key={p.id}
                     type="button"
@@ -454,12 +482,6 @@ export function MoonView({
                     {p.nav}
                   </button>
                 ))}
-              <button type="button" className="mv-nav" disabled title="Planned (T5.1)">
-                Find Sites
-              </button>
-              <button type="button" className="mv-nav" disabled title="Planned (T5.4)">
-                Power
-              </button>
             </div>
           </nav>
         )}
