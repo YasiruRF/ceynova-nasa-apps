@@ -355,6 +355,7 @@ export function App() {
           showTimeline={showTimeline}
           onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
           mission={timeline}
+          workspace={workspace}
         >
           <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
           <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />

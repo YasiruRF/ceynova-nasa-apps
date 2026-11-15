@@ -15,6 +15,9 @@ interface Props {
   workspace: WorkspaceBinding;
   showTimeline: boolean;
   onToggleTimeline?: () => void;
+  /** Only the hamburger, listing every panel (used by the site view). */
+  menuOnly?: boolean;
+  label?: string;
 }
 
 /** Panels that have their own tab, so they are not repeated in the menu. */
@@ -25,7 +28,7 @@ const OWN_TAB = new Set(['evaluate', 'compare', 'advisor', 'pagemain']);
  * becomes PLAN | EVALUATE | COMPARE beside a "back to Moon" button and the answer on the right. Everything
  * else is in the hamburger menu. It only drives the existing panels.
  */
-export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
+export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly = false, label = 'More' }: Props) {
   const { open, toggle, panels, planPage, pageTab, setPageTab, enterPlan, exitPlan } = workspace;
   const btn = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -43,17 +46,19 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
     const id = target === 'compare' ? 'compare' : 'evaluate';
     if (!open.has(id)) toggle(id);
   };
-  const more = panels.filter((p) => !OWN_TAB.has(p.id));
+  const more = panels.filter((p) => (menuOnly ? p.id !== 'pagemain' && p.id !== 'advisor' : !OWN_TAB.has(p.id)));
   const tab = (label: string, current: boolean, onClick: () => void) => (
     <button type="button" className="mv-nav sn-tab" aria-current={current ? 'page' : undefined} onClick={onClick}>
       {label}
     </button>
   );
-  const chosen = (id: string) => (planPage ? pageTab === id : open.has(id));
-  const pick = (id: string) => (planPage ? setPageTab(id) : toggle(id));
+  const inPlan = planPage && !menuOnly;
+  const chosen = (id: string) => (inPlan ? pageTab === id : open.has(id));
+  const pick = (id: string) => (inPlan ? setPageTab(id) : toggle(id));
 
   return (
     <>
+      {!menuOnly && (
       <div className="mv-header__group" role="group" aria-label="Experience">
         {planPage ? (
           <>
@@ -73,13 +78,14 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
           </>
         )}
       </div>
+      )}
       <button
         ref={btn}
         type="button"
         className="mv-nav sn-burger"
         aria-haspopup="menu"
         aria-expanded={menu !== null}
-        aria-label="More tools"
+        aria-label={`${label}: open any panel`}
         onClick={() => {
           const r = btn.current?.getBoundingClientRect();
           setMenu(menu ? null : { x: Math.max(12, Math.min(r?.left ?? 12, window.innerWidth - 212)), y: (r?.bottom ?? 60) + 8 });
@@ -90,7 +96,7 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
           <i />
           <i />
         </span>
-        <span className="sn-burger__label">More</span>
+        <span className="sn-burger__label">{label}</span>
       </button>
       {menu &&
         createPortal(

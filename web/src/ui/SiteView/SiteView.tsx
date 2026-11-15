@@ -8,6 +8,9 @@ import type { HorizonProfile, Site } from '../../core/types';
 import { frameInputsFromSample } from '../../gl/scenes/moon';
 import { SiteScene, placeCompassLabels, projectSky } from '../../gl/scenes/site';
 import { Chip, SourceTag } from '../components';
+import { ShellNav } from '../ShellNav/ShellNav';
+import '../ShellNav/ShellNav.css';
+import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import { TIER_LABEL, formatLat, formatLonEast, formatUtc } from '../MoonView/labels';
 import { useClockFrame } from '../useClock';
 import { STATE_TEXT, formatDuration, missionProgress, type RowState } from './missionProgress';
@@ -27,6 +30,8 @@ export interface SiteViewProps {
   onToggleTimeline?: () => void;
   /** Scenario window and computed intervals; drives the mission progress card. */
   mission?: TimelineData | null;
+  /** The app's panels. Everything shown in this view opens the panel that holds its data. */
+  workspace?: WorkspaceBinding;
   children?: ReactNode;
 }
 
@@ -45,6 +50,7 @@ export function SiteView({
   showTimeline = false,
   onToggleTimeline,
   mission = null,
+  workspace,
   children,
 }: SiteViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -73,6 +79,27 @@ export function SiteView({
   const [sunPath, setSunPath] = useState(false);
   const [earthPath, setEarthPath] = useState(false);
   showRef.current = { sun: sunPath, earth: earthPath };
+
+  // Every value on screen can be called up: it opens the panel that holds its full data, in a drawer beside the sky.
+  const call = (id: string, label: string) =>
+    workspace
+      ? {
+          role: 'button' as const,
+          tabIndex: 0,
+          title: label + ': open the full data',
+          'data-callable': true,
+          onClick: () => workspace.show(id),
+          onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              workspace.show(id);
+            }
+          },
+        }
+      : {};
+  const activeId = workspace ? [...workspace.open].find((id) => id !== 'pagemain' && id !== 'advisor') : undefined;
+  const drawer = activeId ? workspace?.items.find((i) => i.id === activeId) : undefined;
+  const drawerTitle = WORKSPACE_PANELS.find((p) => p.id === activeId)?.title ?? '';
 
   const onBackRef = useRef(onBackToMoon);
   onBackRef.current = onBackToMoon;
@@ -375,10 +402,11 @@ export function SiteView({
             <button type="button" className="mv-nav" onClick={() => sceneRef.current?.resetView()}>
               Reset view
             </button>
+            {workspace && <ShellNav workspace={workspace} showTimeline={false} menuOnly label="Data" />}
           </div>
         </nav>
 
-        <aside className="sv-badge" aria-label="Active landing site">
+        <aside className="sv-badge" aria-label="Active landing site" {...call('method', 'Site, fidelity and sources')}>
           <p className="sv-badge__name">{site.name}</p>
           <div className="sv-badge__row">
             <Chip>{isGeometric ? 'Geometric (flat 0° horizon)' : TIER_LABEL[site.tier]}</Chip>
@@ -393,7 +421,7 @@ export function SiteView({
           </div>
         </aside>
 
-        <aside className="sv-side-compass" aria-label="Compass and lunar pole direction">
+        <aside className="sv-side-compass" aria-label="Compass and lunar pole direction" {...call('skypath', 'Compass and sky paths')}>
           <div className="sv-side-compass__dial">
             <span className="sv-side-compass__lubber" aria-hidden="true" />
             <svg
@@ -437,13 +465,13 @@ export function SiteView({
         </aside>
 
         <dl className="mv-meta">
-          <div>
+          <div {...call('date', 'Time and window')}>
             <dt>Time</dt>
             <dd>
               <span ref={timeEl}>—</span>
             </dd>
           </div>
-          <div>
+          <div {...call('readouts', 'Sun position and metrics')}>
             <dt>
               Sun <SourceTag source="derived" />
             </dt>
@@ -451,7 +479,7 @@ export function SiteView({
               <span ref={sunSkyEl}>—</span>
             </dd>
           </div>
-          <div>
+          <div {...call('readouts', 'Earth position and metrics')}>
             <dt>
               Earth <SourceTag source="derived" />
             </dt>
@@ -459,14 +487,14 @@ export function SiteView({
               <span ref={earthSkyEl}>—</span>
             </dd>
           </div>
-          <div>
+          <div {...call('learn', 'Scale and what it means')}>
             <dt>Scale</dt>
             <dd>{exag ? 'Site sky (6× discs)' : 'Site sky (1× true)'}</dd>
           </div>
         </dl>
 
         {mission && (
-          <section className="sv-mission" aria-label="Mission window progress">
+          <section className="sv-mission" aria-label="Mission window progress" {...call('chart', 'Mission window clearance')}>
             <p className="sv-mission__title">
               Mission window <SourceTag source="derived" />
             </p>
@@ -496,6 +524,18 @@ export function SiteView({
         <p className="mv-hint">
           Drag to look around · Scroll or pinch to zoom · Esc returns to Moon · Space plays or pauses · H hides the interface
         </p>
+
+        {drawer && (
+          <aside className="sv-drawer" aria-label={drawerTitle}>
+            <header className="sv-drawer__head">
+              <h2 className="sv-drawer__title">{drawerTitle}</h2>
+              <button type="button" className="sv-drawer__close" onClick={() => workspace?.toggle(activeId as string)}>
+                Close
+              </button>
+            </header>
+            <div className="sv-drawer__body">{drawer.content}</div>
+          </aside>
+        )}
 
         {children}
       </div>
