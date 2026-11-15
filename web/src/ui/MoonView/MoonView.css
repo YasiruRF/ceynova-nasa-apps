@@ -852,3 +852,10 @@
 
 /* Phones: focus must never scroll the clipped view (it left the sheet floating above the bottom edge). */
 .mv { overflow: clip; }
+
+/* Narrow phones: the top nav must fit in one row without sideways scrolling. */
+@media (max-width: 420px) {
+  .mv-header { gap: 4px; padding-inline: 6px; }
+  .mv-header__brand, .mv-header__sep { display: none; }
+  .mv-header .mv-nav { padding-inline: 9px; letter-spacing: 0.04em; }
+}

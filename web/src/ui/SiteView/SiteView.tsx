@@ -12,8 +12,8 @@ import { SiteScene, placeCompassLabels, projectSky } from '../../gl/scenes/site'
 import { Chip, SourceTag } from '../components';
 import { ShellNav } from '../ShellNav/ShellNav';
 import '../ShellNav/ShellNav.css';
-import { PathsToggle } from '../MoonView/PathsToggle';
-import '../MoonView/PathsToggle.css';
+import { PathsBar } from '../MoonView/PathsToggle';
+import { PlayExtrasContext } from '../TimeControls/TimeControls';
 import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
 import { TIER_LABEL, formatLat, formatLonEast, formatUtc } from '../MoonView/labels';
 import { useClockFrame } from '../useClock';
@@ -348,7 +348,7 @@ export function SiteView({
           <div className="mv-header__group" role="group" aria-label="Sky view controls">
             <button
               type="button"
-              className="mv-nav"
+              className="mv-nav sv-hide-phone"
               aria-pressed={exag}
               onClick={() => setExag((v) => !v)}
               title="Exaggerate Sun and Earth disc angular size"
@@ -358,7 +358,7 @@ export function SiteView({
             {onToggleTimeline && (
               <button
                 type="button"
-                className="mv-nav"
+                className="mv-nav sv-hide-phone"
                 aria-pressed={showTimeline}
                 onClick={onToggleTimeline}
               >
@@ -510,13 +510,14 @@ export function SiteView({
           </aside>
         )}
 
-        <PathsToggle
+        <PlayExtrasContext.Provider
+          value={
+          <PathsBar
           checked={sunPath || earthPath}
           onChange={(on) => {
             setSunPath(on);
             setEarthPath(on);
           }}
-          watch={`${Boolean(drawer)}${sunPath}${earthPath}${lander}`}
           legend={[
             { tone: 'sun', label: 'Sun track over one lunar day' },
             { tone: 'earth', label: 'Earth track over one lunar day' },
@@ -530,8 +531,10 @@ export function SiteView({
             },
           ]}
         />
-
-        {children}
+          }
+        >
+          {children}
+        </PlayExtrasContext.Provider>
       </div>
     </main>
   );

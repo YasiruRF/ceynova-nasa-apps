@@ -51,6 +51,8 @@ export interface MoonViewProps {
   entered?: boolean;
   /** Called when the user clicks the landing Enter button. */
   onEnter?: (door?: string) => void;
+  /** Called when the user clicks the header brand/logo to return to the landing screen. */
+  onLanding?: () => void;
   /** Whether the timeline strip in the bottom dock is expanded. */
   showTimeline?: boolean;
   /** Toggle the timeline strip in the bottom dock. */
@@ -108,6 +110,7 @@ export function MoonView({
   onSelect,
   entered = true,
   onEnter,
+  onLanding,
   showTimeline = false,
   onToggleTimeline,
   timelineTableOpen = false,
@@ -570,7 +573,13 @@ export function MoonView({
 
         {entered && (
           <nav className="mv-header" aria-label="Systems and panels">
-            <span className="mv-header__brand">
+            <button
+              type="button"
+              className="mv-header__brand"
+              onClick={onLanding}
+              disabled={!onLanding}
+              aria-label="Return to landing"
+            >
               <img
                 className="mv-header__logo"
                 src={`${import.meta.env.BASE_URL}brand/ceynova-emblem-transparent.svg`}
@@ -578,7 +587,7 @@ export function MoonView({
                 aria-hidden="true"
               />
               <span className="mv-header__name">CeyNova</span>
-            </span>
+            </button>
             <div className="mv-header__group" role="group" aria-label="3D scales">
               <button
                 type="button"

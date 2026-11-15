@@ -344,3 +344,15 @@
 /* Face Sun / Face Earth carry the body colours used everywhere else. */
 .sv-look--sun { border-bottom: 2px solid var(--data-sun); }
 .sv-look--earth { border-bottom: 2px solid var(--data-earth); }
+
+/* Phones: the site view's buttons wrap onto two rows instead of scrolling out of sight, and the badge moves down. */
+@media (max-width: 640px) {
+  .mv-header:has(.sv-look) { flex-wrap: wrap; overflow: visible; row-gap: 2px; max-width: calc(100vw - 24px); }
+  .mv-header:has(.sv-look) .mv-header__group { flex-wrap: wrap; }
+  .mv-header:has(.sv-look) .mv-nav[disabled] { display: none; }
+  .mv-header:has(.sv-look) .mv-nav { padding-inline: 9px; min-height: 36px; }
+  .mv-header:has(.sv-look) .sv-hide-phone { display: none; }
+  .mv-header:has(.sv-look) { height: auto; }
+  .mv:has(.sv-look) .mv-meta { display: none; }
+  .sv-badge { top: 104px; }
+}
