@@ -27,7 +27,7 @@ All planetary coordinates, reference frames, terrain models, and surface imagery
   - Source: NASA Planetary Geodesy Data Archive (PGDA), Product 78 — <https://pgda.gsfc.nasa.gov/products/78>
 
 - **LOLA + Kaguya Merged Equatorial Elevation Model (`SLDEM2015`, 60 m/pixel, 60°S–60°N):**
-  - Role: Referenced in project architecture for future non-polar terrain horizon generation (`T5.11`, currently open; non-polar sites currently display `Geometric` sphere status in `data/sites.json`).
+  - Role: Considered for non-polar terrain horizons (`T5.11`), which were **deferred** and are not part of this release. No SLDEM2015 data is used by the app; non-polar sites display `Geometric` in `data/sites.json`.
   - Source: NASA PDS LOLA / JAXA Kaguya — <https://imbrium.mit.edu/EXTRAS/SLDEM2015/>
 
 - **Landing Site Touchdown & Target Coordinates (`data/sites.json`):**
