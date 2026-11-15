@@ -232,14 +232,20 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           return <MethodPanel site={activeSite} horizon={horizon} mock={false} />;
         case 'learn':
           return (
-            <Learn
-              clock={clock}
-              openId={learnId}
-              sunSkyAt={sunSkyAt}
-              earthSkyAt={earthSkyAt}
-              marginDeg={result?.marginDeg}
-              tierLabel={result ? TIER_LABEL[result.tier] : undefined}
-            />
+            <div className="ws-stack">
+              <div className="ws-row">
+                <button type="button" className="ws-btn" onClick={() => show('date')}>Visit a historical landing</button>
+                <button type="button" className="ws-btn" onClick={() => show('find')}>Try a challenge</button>
+              </div>
+              <Learn
+                clock={clock}
+                openId={learnId}
+                sunSkyAt={sunSkyAt}
+                earthSkyAt={earthSkyAt}
+                marginDeg={result?.marginDeg}
+                tierLabel={result ? TIER_LABEL[result.tier] : undefined}
+              />
+            </div>
           );
       }
     };
@@ -249,7 +255,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
       .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
   }, [
     scienceVersion, computationError, open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, onLanderClass, detail, toggle, planner, planPage, pageTab,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, onLanderClass, show, detail, toggle, planner, planPage, pageTab,
   ]);
 
   const { setPage } = planner;
