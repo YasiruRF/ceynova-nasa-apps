@@ -47,8 +47,12 @@ describe('time controls', () => {
   });
 
   it('never claims an event that was not found', () => {
-    expect(stepMessage({ status: 'moved', tMs: 1 }, 'sun', 'rise')).toBe('Moved to the next sunrise.');
-    expect(stepMessage({ status: 'none' }, 'earth', 'set')).toBe('No Earthset before the end of the window.');
+    const ev = { kind: 'rise' as const, earliestMs: 1, latestMs: 2 };
+    expect(stepMessage({ status: 'moved', tMs: 2, event: ev }, 'sun', 'rise')).toBe('Moved to the next sunrise.');
+    expect(stepMessage({ status: 'none', event: null }, 'earth', 'set')).toBe('No Earthset before the end of the window.');
+    expect(stepMessage({ status: 'incomplete', event: null, reason: 'data_gap' }, 'sun', 'rise')).toBe(
+      'Next sunrise unavailable (data gap).',
+    );
     expect(stepMessage({ status: 'unavailable' }, 'sun', 'set')).toMatch(/Select a site/);
   });
 

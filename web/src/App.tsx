@@ -126,7 +126,7 @@ export function App() {
     };
   }, [scale, activeSite, customState.result]);
   useEffect(() => {
-    clock.setEventFinder(result ? eventFinder({ sun: result.sun, earth: result.earth }) : null);
+    clock.setEventFinder(result ? eventFinder({ sun: result.sunResult, earth: result.earthResult }, result.marginDeg) : null);
   }, [result]);
 
   useEffect(() => {

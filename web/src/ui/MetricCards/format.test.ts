@@ -53,8 +53,10 @@ describe('metric groups', () => {
   });
   it('leads with the cautious value and keeps the range for later', () => {
     const f = groups[0].items[0];
-    expect(f.value).toBe(formatPercent(metrics.sun.visibleFraction.cautious));
-    expect(f.range).toBe(formatRange('fraction', metrics.sun.visibleFraction));
+    const sunVF = metrics.sun.status === 'complete' ? metrics.sun.values.visibleFraction : null;
+    expect(sunVF).not.toBeNull();
+    expect(f.value).toBe(formatPercent(sunVF!.cautious));
+    expect(f.range).toBe(formatRange('fraction', sunVF!));
   });
   it('uses only the fixed vocabulary', () => {
     const text = JSON.stringify(groups).toLowerCase() + metricsSummary(metrics).toLowerCase();

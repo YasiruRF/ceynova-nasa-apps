@@ -16,7 +16,10 @@ export function profileOutcomes(
   const out: Record<string, Outcome> = {};
   for (const s of sites) {
     const r = science.scenario({ siteId: s.id, landerClass: 'medium', startMs, durationMs: profile.durationMs });
-    if (r) out[s.id] = evaluate(profile, r.metrics);
+    if (r) {
+      const res = evaluate(profile, r.metrics);
+      if (res.status === 'complete') out[s.id] = res.outcome;
+    }
   }
   return out;
 }

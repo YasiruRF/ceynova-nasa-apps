@@ -43,7 +43,12 @@ describe('layout', () => {
   });
   it('scales darkness by its maximum and never divides by zero', () => {
     expect(extentOf([]).maxDarknessMs).toBe(1);
-    expect(extentOf([{ startMs: 0, sunFractionCautious: 1, longestDarknessMs: 0 }]).maxDarknessMs).toBe(1);
+    expect(extentOf([{
+      startMs: 0, endMs: DAY_MS,
+      coverage: { ranges: [{ startMs: 0, endMs: DAY_MS }], knownMs: DAY_MS, missingMs: 0, fraction: 1 },
+      knownDurationsMs: { clear: DAY_MS, marginal: 0, blocked: 0 },
+      status: 'complete', sunFractionCautious: 1, longestDarknessMs: 0,
+    }]).maxDarknessMs).toBe(1);
   });
 });
 

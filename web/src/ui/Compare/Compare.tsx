@@ -62,7 +62,25 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
     tierB = rb.tier;
     const change: ScenarioChange =
       mode === 'site' ? { kind: 'site', fromName: siteA.name, toName: siteB?.name ?? siteA.name } : { kind: 'start', shiftDays: shift };
-    return { coverage: null, a, b, tierB, ra, rb, chips: differenceChips(change, ra.metrics, rb.metrics), rows: constraintRows(profile, ra, rb) };
+    const toScenarioMetrics = (m: typeof ra.metrics) => ({
+      windowMs: m.windowMs,
+      sun: {
+        visibleFraction: m.sun.status === 'complete' ? m.sun.values.visibleFraction : { cautious: 0, optimistic: 0 },
+        longestOutageMs: m.sun.status === 'complete' ? m.sun.values.longestOutageMs : { cautious: 0, optimistic: 0 },
+      },
+      earth: {
+        visibleFraction: m.earth.status === 'complete' ? m.earth.values.visibleFraction : { cautious: 0, optimistic: 0 },
+        longestOutageMs: m.earth.status === 'complete' ? m.earth.values.longestOutageMs : { cautious: 0, optimistic: 0 },
+      },
+      bothFraction: m.combined.status === 'complete' ? m.combined.values.bothVisibleFraction : { cautious: 0, optimistic: 0 },
+    });
+    const complete = ra.metrics.sun.status === 'complete' && ra.metrics.earth.status === 'complete' && ra.metrics.combined.status === 'complete'
+      && rb.metrics.sun.status === 'complete' && rb.metrics.earth.status === 'complete' && rb.metrics.combined.status === 'complete';
+    return {
+      coverage: null, a, b, tierB, ra, rb,
+      chips: complete ? differenceChips(change, toScenarioMetrics(ra.metrics), toScenarioMetrics(rb.metrics)) : ['Incomplete coverage for one or both scenarios.'],
+      rows: constraintRows(profile, ra, rb),
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` changes when a result arrives
   }, [siteA, siteB, mode, shift, startMs, profile, science, version]);
 
@@ -194,8 +212,9 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
               </li>
             </ul>
             <p className="ws-summary">
-              Cautious share of the window, Sun above terrain horizon: A {formatPercent(view.ra.metrics.sun.visibleFraction.cautious)}, B{' '}
-              {formatPercent(view.rb.metrics.sun.visibleFraction.cautious)}. Both start at T+0.
+              Cautious share of the window, Sun above terrain horizon: A{' '}
+              {view.ra.metrics.sun.status === 'complete' ? formatPercent(view.ra.metrics.sun.values.visibleFraction.cautious) : 'incomplete'}, B{' '}
+              {view.rb.metrics.sun.status === 'complete' ? formatPercent(view.rb.metrics.sun.values.visibleFraction.cautious) : 'incomplete'}. Both start at T+0.
             </p>
           </section>
 
@@ -213,11 +232,31 @@ export function Compare({ clock, sites, siteA, startMs, mock }: CompareProps) {
               label="Show the numbers"
               columns={['Metric', 'A', 'B']}
               rows={[
-                ['Sun above terrain horizon', formatPercent(view.ra.metrics.sun.visibleFraction.cautious), formatPercent(view.rb.metrics.sun.visibleFraction.cautious)],
-                ['Longest darkness', formatDuration(view.ra.metrics.sun.longestOutageMs.cautious), formatDuration(view.rb.metrics.sun.longestOutageMs.cautious)],
-                ['Line of sight to Earth', formatPercent(view.ra.metrics.earth.visibleFraction.cautious), formatPercent(view.rb.metrics.earth.visibleFraction.cautious)],
-                ['Longest Earth blackout', formatDuration(view.ra.metrics.earth.longestOutageMs.cautious), formatDuration(view.rb.metrics.earth.longestOutageMs.cautious)],
-                ['Both Sun and Earth visible', formatPercent(view.ra.metrics.bothFraction.cautious), formatPercent(view.rb.metrics.bothFraction.cautious)],
+                [
+                  'Sun above terrain horizon',
+                  view.ra.metrics.sun.status === 'complete' ? formatPercent(view.ra.metrics.sun.values.visibleFraction.cautious) : '—',
+                  view.rb.metrics.sun.status === 'complete' ? formatPercent(view.rb.metrics.sun.values.visibleFraction.cautious) : '—',
+                ],
+                [
+                  'Longest darkness',
+                  view.ra.metrics.sun.status === 'complete' ? formatDuration(view.ra.metrics.sun.values.longestOutageMs.cautious) : '—',
+                  view.rb.metrics.sun.status === 'complete' ? formatDuration(view.rb.metrics.sun.values.longestOutageMs.cautious) : '—',
+                ],
+                [
+                  'Line of sight to Earth',
+                  view.ra.metrics.earth.status === 'complete' ? formatPercent(view.ra.metrics.earth.values.visibleFraction.cautious) : '—',
+                  view.rb.metrics.earth.status === 'complete' ? formatPercent(view.rb.metrics.earth.values.visibleFraction.cautious) : '—',
+                ],
+                [
+                  'Longest Earth blackout',
+                  view.ra.metrics.earth.status === 'complete' ? formatDuration(view.ra.metrics.earth.values.longestOutageMs.cautious) : '—',
+                  view.rb.metrics.earth.status === 'complete' ? formatDuration(view.rb.metrics.earth.values.longestOutageMs.cautious) : '—',
+                ],
+                [
+                  'Both Sun and Earth visible',
+                  view.ra.metrics.combined.status === 'complete' ? formatPercent(view.ra.metrics.combined.values.bothVisibleFraction.cautious) : '—',
+                  view.rb.metrics.combined.status === 'complete' ? formatPercent(view.rb.metrics.combined.values.bothVisibleFraction.cautious) : '—',
+                ],
               ]}
             />
           </section>

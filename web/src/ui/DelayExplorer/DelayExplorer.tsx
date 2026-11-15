@@ -53,7 +53,7 @@ export function DelayExplorer({ site, startMs, durationMs, shiftDays, onShift }:
     ['sun'],
   );
   const points = useMemo(
-    () => (year ? delayExplorer(year.sun, [startMs, startMs + (YEAR_DAYS - 1) * DAY_MS], durationMs, DAY_MS) : []),
+    () => (year ? delayExplorer(year.sunResult, { candidateStarts: { startMs, endMs: startMs + YEAR_DAYS * DAY_MS }, durationMs, stepMs: DAY_MS }).points : []),
     [year, startMs, durationMs],
   );
   const day = Math.max(0, Math.min(points.length - 1, shiftDays));

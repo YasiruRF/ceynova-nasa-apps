@@ -29,7 +29,8 @@ describe('science store', () => {
     expect(cb).toHaveBeenCalled();
     const r = store.scenario(s)!;
     expect(r.tier).toBe('geometric');
-    expect(r.metrics.sun.visibleFraction.cautious).toBe(0.5);
+    expect(r.metrics.sun.status).toBe('complete');
+    if (r.metrics.sun.status === 'complete') expect(r.metrics.sun.values.visibleFraction.cautious).toBe(0.5);
     expect(compute).toHaveBeenCalledTimes(2); // one job per body
     expect(store.scenario(s)).toBe(r); // cached
   });

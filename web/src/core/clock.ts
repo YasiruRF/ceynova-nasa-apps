@@ -14,7 +14,7 @@
  * can drive the clock by hand.
  */
 
-import type { BodyName } from './types';
+import type { BodyName, EventAvailability, EventRange, VisibilityEventKind } from './types';
 
 export interface ClockState {
   tMs: number;
@@ -25,17 +25,17 @@ export interface ClockState {
   loop: boolean;
 }
 
-export type EventKind = 'rise' | 'set';
+export type EventKind = VisibilityEventKind;
 
 /**
- * Finds the next event time after `fromMs`, no later than `limitMs`, or null when there is none.
- * Supplied later by core/events.ts (T2.4). The clock never invents an event.
+ * Finds the next event after `fromMs`, before exclusive `limitMs`, preserving none vs incomplete.
+ * Supplied by core/events.ts (T2.4). The clock never invents an event.
  */
-export type NextEventFinder = (body: BodyName, kind: EventKind, fromMs: number, limitMs: number) => number | null;
+export type NextEventFinder = (body: BodyName, kind: EventKind, fromMs: number, limitMs: number) => EventAvailability;
 
 export type StepResult =
-  | { status: 'moved'; tMs: number }
-  | { status: 'none' } // no transition before the window end
+  | { status: 'moved'; tMs: number; event: EventRange }
+  | Extract<EventAvailability, { status: 'none' | 'incomplete' }>
   | { status: 'unavailable' }; // no event finder connected yet
 
 export interface ClockScheduler {
@@ -283,16 +283,25 @@ export function createClock(opts: ClockOptions): ClockStore {
     },
 
     stepToNextEvent(body, kind) {
+      if (tMs >= windowEndMs) return { status: 'none', event: null };
       if (!finder) return { status: 'unavailable' };
-      const found = finder(body, kind, tMs, windowEndMs);
-      if (found === null || !Number.isFinite(found) || found <= tMs || found > windowEndMs) {
-        return { status: 'none' };
+      const res = finder(body, kind, tMs, windowEndMs);
+      if (res.status !== 'found') return res;
+      const ev = res.event;
+      if (
+        ev.kind !== kind ||
+        !Number.isFinite(ev.earliestMs) ||
+        !Number.isFinite(ev.latestMs) ||
+        !(tMs < ev.earliestMs && ev.earliestMs <= ev.latestMs && ev.latestMs < windowEndMs)
+      ) {
+        throw new RangeError(`Malformed event range from finder: ${JSON.stringify(ev)}`);
       }
+      const targetMs = kind === 'set' ? ev.earliestMs : ev.latestMs;
       if (playing) store.pause();
-      tMs = found;
+      tMs = targetMs;
       emitFrame();
       publishNow();
-      return { status: 'moved', tMs: found };
+      return { status: 'moved', tMs: targetMs, event: ev };
     },
 
     dispose() {

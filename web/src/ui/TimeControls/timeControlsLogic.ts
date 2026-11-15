@@ -34,6 +34,7 @@ export function stepMessage(result: StepResult, body: BodyName, kind: EventKind)
   const name = body === 'sun' ? label.toLowerCase() : label; // Earth keeps its capital
   if (result.status === 'moved') return `Moved to the next ${name}.`;
   if (result.status === 'none') return `No ${name} before the end of the window.`;
+  if (result.status === 'incomplete') return `Next ${name} unavailable (${result.reason.replace('_', ' ')}).`;
   return 'Select a site to step between its events.';
 }
 

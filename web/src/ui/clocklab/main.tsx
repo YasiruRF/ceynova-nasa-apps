@@ -140,7 +140,12 @@ function Lab() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           <button style={btn} onClick={() => {
             const r = clock.stepToNextEvent('sun', 'rise');
-            setStepMsg(r.status === 'unavailable' ? 'Step to next event: not connected yet (needs core/events.ts, T2.4).' : r.status === 'none' ? 'No transition before the window end.' : `Moved to ${fmt(r.tMs)}.`);
+            setStepMsg(
+              r.status === 'unavailable' ? 'Step to next event: not connected yet (needs core/events.ts, T2.4).'
+                : r.status === 'none' ? 'No transition before the window end.'
+                : r.status === 'incomplete' ? `Search incomplete (${r.reason.replace('_', ' ')}).`
+                : `Moved to ${fmt(r.tMs)}.`,
+            );
           }}>Next sunrise</button>
           <span style={{ color: 'var(--text-secondary)', alignSelf: 'center' }}>{stepMsg}</span>
         </div>
