@@ -77,7 +77,7 @@ def main():
     for tid in rows:
         visit(tid, [])
 
-    phases_ids = re.findall(r"^### (T\d+\.\d+) — ", PHASES.read_text(), flags=re.M)
+    phases_ids = re.findall(r"^### (T\d+\.\d+) — ", PHASES.read_text(encoding="utf-8"), flags=re.M)
     if len(phases_ids) != len(set(phases_ids)):
         problems.append("PHASES.md has a duplicated task heading")
     for tid in sorted(set(rows) - set(phases_ids), key=key):
