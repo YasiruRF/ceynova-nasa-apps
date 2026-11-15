@@ -124,7 +124,7 @@ export function createClock(opts: ClockOptions): ClockStore {
 
   const clamp = (t: number) => Math.min(windowEndMs, Math.max(windowStartMs, t));
   tMs = clamp(tMs);
-  if (!(speed > 0) || !Number.isFinite(speed)) throw new RangeError(`Clock speed must be > 0, got ${speed}`);
+  if (speed === 0 || !Number.isFinite(speed)) throw new RangeError(`Clock speed must be non-zero and finite, got ${speed}`);
 
   // The snapshot React reads. Replaced only when panels are notified, so getState() never allocates.
   let snapshot: ClockState = makeSnapshot();
@@ -179,13 +179,16 @@ export function createClock(opts: ClockOptions): ClockStore {
     if (disposed || !playing) return;
     const dtMs = lastFrameMs === null ? 0 : Math.min(MAX_FRAME_DT_MS, Math.max(0, nowMs - lastFrameMs));
     lastFrameMs = nowMs;
-    let next = tMs + dtMs * speed; // dt in real ms times sim s per real s = sim ms
+    let next = tMs + dtMs * speed; // dt in real ms times sim s per real s = sim ms (negative speed runs backwards)
     let stopped = false;
-    if (next >= windowEndMs) {
+    let wrapped = false;
+    const span = windowEndMs - windowStartMs;
+    if (next >= windowEndMs || next < windowStartMs) {
       if (loop) {
-        next = windowStartMs + ((next - windowStartMs) % (windowEndMs - windowStartMs));
+        next = windowStartMs + ((((next - windowStartMs) % span) + span) % span);
+        wrapped = true;
       } else {
-        next = windowEndMs;
+        next = speed > 0 ? windowEndMs : windowStartMs;
         playing = false;
         stopped = true;
       }
@@ -196,6 +199,9 @@ export function createClock(opts: ClockOptions): ClockStore {
       lastFrameMs = null;
       publishNow();
     } else {
+      // A wrap jumps the time across the whole window: tell the panels now, not up to 100 ms later,
+      // so they never show end-of-window values next to a renderer already back at the start.
+      if (wrapped) publishNow();
       publishThrottled();
       frameId = sched.requestFrame(onFrame);
     }
@@ -235,7 +241,9 @@ export function createClock(opts: ClockOptions): ClockStore {
 
     play() {
       if (disposed || playing) return;
-      if (tMs >= windowEndMs) tMs = windowStartMs; // pressing play at the end starts again
+      // Pressing play at the end of the window starts again (at the far end when running backwards).
+      if (speed > 0 && tMs >= windowEndMs) tMs = windowStartMs;
+      else if (speed < 0 && tMs <= windowStartMs) tMs = windowEndMs;
       playing = true;
       lastFrameMs = null;
       frameId = sched.requestFrame(onFrame);
@@ -251,7 +259,7 @@ export function createClock(opts: ClockOptions): ClockStore {
     },
 
     setSpeed(v) {
-      if (!(v > 0) || !Number.isFinite(v)) throw new RangeError(`Clock speed must be > 0, got ${v}`);
+      if (v === 0 || !Number.isFinite(v)) throw new RangeError(`Clock speed must be non-zero and finite, got ${v}`);
       speed = v;
       publishNow();
     },

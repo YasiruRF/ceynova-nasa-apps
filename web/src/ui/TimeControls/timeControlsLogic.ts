@@ -13,12 +13,14 @@ const SPEED_LABEL: Record<number, string> = {
 
 /** Simulated time that passes in one real second, in words. */
 export function speedLabel(simSecPerRealSec: number): string {
-  return SPEED_LABEL[simSecPerRealSec] ?? `${simSecPerRealSec} s`;
+  const v = Math.abs(simSecPerRealSec);
+  return SPEED_LABEL[v] ?? `${v} s`;
 }
 
 /** The line that is always on screen, so a screenshot is unambiguous (Part 7). */
 export function stateLine(playing: boolean, simSecPerRealSec: number): string {
-  return `${playing ? 'Playing' : 'Paused'} · ${speedLabel(simSecPerRealSec)} per second`;
+  const dir = simSecPerRealSec < 0 ? ' backwards' : '';
+  return `${playing ? 'Playing' : 'Paused'}${dir} · ${speedLabel(simSecPerRealSec)} per second`;
 }
 
 export const EVENT_LABEL: Record<BodyName, Record<EventKind, string>> = {
@@ -48,9 +50,38 @@ export function windowFraction(tMs: number, startMs: number, endMs: number): num
 
 /** The next faster or slower preset; stays put at either end. */
 export function neighbourSpeed(current: number, direction: 1 | -1): number {
-  const i = SPEED_PRESETS.indexOf(current as (typeof SPEED_PRESETS)[number]);
-  if (i < 0) return SPEED_PRESETS[2];
-  return SPEED_PRESETS[Math.min(SPEED_PRESETS.length - 1, Math.max(0, i + direction))];
+  const sign = current < 0 ? -1 : 1;
+  const i = SPEED_PRESETS.indexOf(Math.abs(current) as (typeof SPEED_PRESETS)[number]);
+  if (i < 0) return sign * SPEED_PRESETS[2];
+  return sign * SPEED_PRESETS[Math.min(SPEED_PRESETS.length - 1, Math.max(0, i + direction))];
+}
+
+/** Within this distance of the real current time the clock counts as "now". */
+export const NOW_TOLERANCE_MS = 60_000;
+
+export type TimeRelation = 'past' | 'now' | 'future';
+
+/** Is the simulated time before, at or after the real current time? */
+export function timeRelation(tMs: number, realNowMs: number): TimeRelation {
+  if (Math.abs(tMs - realNowMs) <= NOW_TOLERANCE_MS) return 'now';
+  return tMs < realNowMs ? 'past' : 'future';
+}
+
+/** Following the real clock: playing forwards at 1 s per second and within a few seconds of real now. */
+export function isLive(playing: boolean, speed: number, tMs: number, realNowMs: number): boolean {
+  return playing && speed === 1 && Math.abs(tMs - realNowMs) <= 5_000;
+}
+
+/** `datetime-local` value (minute precision) for a time, written in UTC. */
+export function toUtcInput(tMs: number): string {
+  return new Date(tMs).toISOString().slice(0, 16);
+}
+
+/** Time from a `datetime-local` value read as UTC, or null when it is empty or invalid. */
+export function fromUtcInput(value: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) return null;
+  const ms = Date.parse(`${value}Z`);
+  return Number.isFinite(ms) ? ms : null;
 }
 
 /** Elapsed mission time, for the scrubber read-out: "T+ 3 d 04 h". */

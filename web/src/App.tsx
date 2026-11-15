@@ -195,6 +195,25 @@ export function App() {
       .catch((err: Error) => setWindowError(err.message))
       .finally(() => setWindowBusy(false));
   }, []);
+  // "Go to a date and time" and Live (time controls). The window is moved so that a quarter of it lies
+  // before the chosen moment, which leaves room to run time backwards. The ephemeris years load first;
+  // a date with no data rejects with its message and nothing moves.
+  const goTo = useCallback(async (tMs: number, live: boolean) => {
+    const { windowStartMs, windowEndMs } = clock.getState();
+    const durationMs = windowEndMs - windowStartMs;
+    if (tMs < windowStartMs || tMs > windowEndMs) {
+      const startMs = tMs - durationMs / 4;
+      await yearLoader.ensureWindow(startMs, startMs + durationMs);
+      clock.pause();
+      clock.setWindow(startMs, startMs + durationMs);
+      setWin({ startMs, durationMs });
+    }
+    clock.pause();
+    if (live) clock.setSpeed(1);
+    else if (clock.getState().speedSimSecPerRealSec === 1) clock.setSpeed(3600);
+    clock.setTime(tMs);
+    if (live) clock.play();
+  }, []);
   const copyLink = useCallback(() => {
     const url = `${window.location.origin}${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`;
     void navigator.clipboard?.writeText(url);
@@ -296,7 +315,7 @@ export function App() {
         outcomes={outcomes}
       >
         <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
-        <TimeControls clock={clock} eventsAreMock={false} bar={Boolean(selected)} />
+        <TimeControls clock={clock} eventsAreMock={false} bar={Boolean(selected)} onGoTo={goTo} />
       </MoonView>
       {scale === 'site' && activeSite && (
         <SiteView
@@ -311,7 +330,7 @@ export function App() {
           onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
         >
           <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
-          <TimeControls clock={clock} eventsAreMock={false} bar />
+          <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />
         </SiteView>
       )}
     </>
