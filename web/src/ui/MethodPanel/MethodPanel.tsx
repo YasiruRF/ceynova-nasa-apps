@@ -50,7 +50,7 @@ export function MethodPanel({ site, horizon, mock }: MethodPanelProps) {
             <dt>Fidelity tier</dt>
             <dd>{TIER_NAME[site.tier]}</dd>
             <dt>DEM resolution</dt>
-            <dd>{site.tier === 'geometric' ? 'None (flat horizon)' : `${horizon?.resolutionM ?? (site.tier === 'terrain_20m' ? 20 : 80)} m`}</dd>
+            <dd>{site.tier === 'geometric' ? 'None (flat horizon)' : `${horizon?.resolutionM ?? (site.tier === 'terrain_20m' ? 20 : site.tier === 'terrain_60m' ? 60 : 80)} m`}</dd>
             <dt>Margin</dt>
             <dd>
               {MARGIN_DEG[site.tier]}° <SourceTag source="assumption" />

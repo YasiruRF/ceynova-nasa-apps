@@ -6,7 +6,7 @@ import type { Site, Tier } from '../core/types';
  * filled in: an entry that lacks a required field is an error, not a guess.
  */
 
-const TIERS: readonly Tier[] = ['terrain_20m', 'terrain_80m', 'geometric'];
+const TIERS: readonly Tier[] = ['terrain_20m', 'terrain_60m', 'terrain_80m', 'geometric'];
 
 export class SitesError extends Error {}
 

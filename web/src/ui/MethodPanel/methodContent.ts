@@ -33,16 +33,20 @@ export interface Dem {
 export const DEMS: Dem[] = [
   { product: 'LDEM_80S_20MPP_ADJ', resolutionM: 20, note: 'LOLA south polar DEM; the terrain-aware 20 m tier' },
   { product: 'LDEM_80S_80MPP_ADJ', resolutionM: 80, note: 'LOLA south polar DEM; the terrain-aware 80 m tier and the backend default' },
+  { product: 'SLDEM2015', resolutionM: 59, note: 'LOLA + Kaguya DEM, 60 S to 60 N; per-site patches for the terrain-aware 60 m tier (59 m within 30 km, 118 m beyond)' },
+  { product: 'LDEM_60S_60MPP_ADJ', resolutionM: 60, note: 'LOLA DEM, 60 S to 90 S; 60 m patches for polar sites whose horizon reaches past 80 S' },
 ];
 
 export const TIER_NAME: Record<Tier, string> = {
   terrain_20m: 'Terrain-aware, 20 m DEM',
+  terrain_60m: 'Terrain-aware, 60 m DEM',
   terrain_80m: 'Terrain-aware, 80 m DEM',
   geometric: 'Geometric, flat horizon',
 };
 
 export const TIER_MEANING: Record<Tier, string> = {
   terrain_20m: 'The horizon is ray-marched over the 20 m LOLA DEM, so ridges and craters are part of the result.',
+  terrain_60m: 'The horizon is ray-marched over a 60 m DEM patch (SLDEM2015 away from the poles, LOLA 60 S near them). Narrow ridges can be smoothed, so ranges are a little wider than at 20 m.',
   terrain_80m: 'The horizon is ray-marched over the 80 m LOLA DEM. It can smooth narrow ridges, so ranges are wider.',
   geometric: 'The horizon is flat at zero elevation. Terrain is not part of this result.',
 };
@@ -66,7 +70,7 @@ export interface Note {
 
 export const ASSUMPTIONS: Note[] = [
   {
-    text: 'The margin around the horizon (0.25, 0.5 and 0.05 degrees) is a starting guess from DEM resolution. It has not been tuned against validation data.',
+    text: 'The margin around the horizon (0.25, 0.4, 0.5 and 0.05 degrees) is a starting guess from DEM resolution. It has not been tuned against validation data.',
     source: 'assumption',
     from: 'docs/Part06_Metrics.md',
   },

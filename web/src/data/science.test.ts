@@ -46,6 +46,14 @@ describe('science store', () => {
     expect(r.sun.map((i) => [i.startMs, i.endMs, i.state])).toEqual([[4 * H, 5 * H, 'clear'], [5 * H, 6 * H, 'blocked']]);
   });
 
+  it('maps the DEM resolution of a horizon to its tier, including the 60 m tier (T5.11)', () => {
+    expect(tierOf({ resolutionM: null })).toBe('geometric');
+    expect(tierOf({ resolutionM: 20 })).toBe('terrain_20m');
+    expect(tierOf({ resolutionM: 59.2252938 })).toBe('terrain_60m'); // SLDEM2015 patch cell
+    expect(tierOf({ resolutionM: 60 })).toBe('terrain_60m'); // LDEM_60S_60MPP_ADJ
+    expect(tierOf({ resolutionM: 80 })).toBe('terrain_80m');
+  });
+
   it('computes a terrain site with a missing horizon file as geometric, and says so', async () => {
     const store = createScienceStore({ compute: half, fetchHorizonJson: async () => null });
     store.setSites([site('t', 'terrain_20m')]);

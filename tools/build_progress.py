@@ -31,6 +31,7 @@ BANNED = ("sunlit", "power available", "communication", "best site", "landing sa
 
 TIER_LABEL = {
     "terrain_20m": "Terrain-aware, 20 m DEM",
+    "terrain_60m": "Terrain-aware, 60 m DEM",
     "terrain_80m": "Terrain-aware, 80 m DEM",
     "geometric": "Geometric (flat horizon, no terrain)",
 }

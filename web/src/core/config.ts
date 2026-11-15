@@ -6,6 +6,7 @@ import type { Tier } from './types';
  */
 export const MARGIN_DEG: Record<Tier, number> = {
   terrain_20m: 0.25,
+  terrain_60m: 0.4, // T5.11: between the 20 m and 80 m guesses, scaled with DEM resolution (assumption)
   terrain_80m: 0.5,
   geometric: 0.05,
 };

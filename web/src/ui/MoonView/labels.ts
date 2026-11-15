@@ -4,6 +4,7 @@ import type { Source } from '../components';
 /** Tier badge text. Every pin carries its tier as a visible label (Part 2). */
 export const TIER_LABEL: Record<Tier, string> = {
   terrain_20m: 'Terrain-aware · 20 m',
+  terrain_60m: 'Terrain-aware · 60 m',
   terrain_80m: 'Terrain-aware · 80 m',
   geometric: 'Geometric · flat horizon',
 };
