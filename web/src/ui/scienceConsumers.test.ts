@@ -10,7 +10,6 @@ import { useScience } from '../data/scienceClient';
 import type { Site } from '../core/types';
 import { Compare } from './Compare/Compare';
 import { DelayExplorer } from './DelayExplorer/DelayExplorer';
-import { Challenges } from './Challenges/Challenges';
 import { FindSites } from './FindSites/FindSites';
 import { MissionPlanner } from './MissionPlanner/MissionPlanner';
 import { WhereToLand } from './MissionPlanner/WhereToLand';
@@ -27,7 +26,7 @@ function makeStore(compute: ComputeFn) {
 }
 
 describe('existing scenario panels retain selected class and explicit failures', () => {
-  it('propagates large-class selection through Compare/delay, challenges, planner and pin outcomes', async () => {
+  it('propagates large-class selection through Compare/delay, planner and pin outcomes', async () => {
     const compute = vi.fn<ComputeFn>(async (s) => ({ intervals: [],
       gaps: [{ startMs: s.startMs, endMs: s.startMs + s.durationMs, reason: 'ephemeris_gap' }] }));
     const science = makeStore(compute);
@@ -35,7 +34,6 @@ describe('existing scenario panels retain selected class and explicit failures',
     const plan = { ...defaultPlanner(startMs), siteId: site.id, includeFlat: true };
     try {
       renderToStaticMarkup(createElement(Compare, { clock, sites: [site], siteA: site, startMs, mock: false, landerClass: 'large' }));
-      renderToStaticMarkup(createElement(Challenges, { site, startMs, science, landerClass: 'large' }));
       renderToStaticMarkup(createElement(MissionPlanner, { plan, onPlan: () => {}, sites: [site], clock,
         sitePanel: null, onLoadWindow: () => {}, loadedStartMs: startMs, permalink: () => '', landerClass: 'large' }));
       profileOutcomes([site], EXAMPLE_PROFILES[0], startMs, science, 'large');
@@ -48,14 +46,13 @@ describe('existing scenario panels retain selected class and explicit failures',
       }
     } finally { clock.dispose(); }
   });
-  it('shows computation errors/retry rather than perpetual computing in Compare, delay, challenges and planner picks', async () => {
-    const science = makeStore(async () => { throw Error('fixture offline'); });
+  it('shows computation errors/retry rather than perpetual computing in Compare, delay and planner picks', async () => {
+    makeStore(async () => { throw Error('fixture offline'); });
     const clock = createClock({ windowStartMs: startMs, windowEndMs: startMs + 86400000 });
     const plan = { ...defaultPlanner(startMs), siteId: site.id, includeFlat: true };
     const renderers = [
       () => renderToStaticMarkup(createElement(Compare, { clock, sites: [site], siteA: site, startMs, mock: false, landerClass: 'large' })),
       () => renderToStaticMarkup(createElement(DelayExplorer, { site, startMs, durationMs: 86400000, shiftDays: 0, onShift: () => {}, landerClass: 'large' })),
-      () => renderToStaticMarkup(createElement(Challenges, { site, startMs, science, landerClass: 'large' })),
       () => renderToStaticMarkup(createElement(WhereToLand, { plan, sites: [site], landerClass: 'large', onTarget: () => {},
         onShow: () => {}, onOutcomes: () => {}, onEdit: () => {} })),
     ];
@@ -74,7 +71,7 @@ describe('existing scenario panels retain selected class and explicit failures',
     const science: ScienceStore = makeStore(async (s) => ({ intervals: [],
       gaps: [{ startMs: s.startMs, endMs: s.startMs + s.durationMs, reason: 'ephemeris_gap' }] }));
     const render = () => renderToStaticMarkup(createElement(FindSites, { sites: [site], selectedId: site.id,
-      onSelect: () => {}, mode: 'planner', onMode: () => {}, profileId: EXAMPLE_PROFILES[0].id,
+      onSelect: () => {}, profileId: EXAMPLE_PROFILES[0].id,
       onProfile: () => {}, outcomes: {}, windowStartMs: startMs, challenges: { science, startMs, landerClass: 'large' } }));
     render(); await settle();
     expect(render()).toContain('incomplete coverage; full-window outcome unavailable');
