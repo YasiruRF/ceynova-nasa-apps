@@ -8,13 +8,12 @@ import { ClearanceChart } from '../ClearanceChart/ClearanceChart';
 import type { ClearanceData } from '../ClearanceChart/clearance';
 import { Companion2D } from '../Companion2D/Companion2D';
 import { Compare } from '../Compare/Compare';
-import { AdvisorResults } from '../Advisor/AdvisorResults';
-import type { Answers } from '../../core/missionAdvisor';
-import type { Outcome } from '../../core/scoringTypes';
+import type { Outcome, PlannerState } from '../../core/planner';
 import { EvaluateFlow, type Detail } from '../EvaluateFlow/EvaluateFlow';
 import { FindSites } from '../FindSites/FindSites';
 import { Learn, LearnContext } from '../Learn/Learn';
-import { MissionPlanner, initialPlanner, type PlannerState } from '../MissionPlanner/MissionPlanner';
+import { MissionPlanner } from '../MissionPlanner/MissionPlanner';
+import { WhereToLand } from '../MissionPlanner/WhereToLand';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
 import { MetricCards } from '../MetricCards/MetricCards';
 import { TIER_LABEL } from '../MoonView/labels';
@@ -58,13 +57,23 @@ export interface WorkspaceContext {
   mode: Mode;
   onMode: (m: Mode) => void;
   dateWindow: Omit<QuickJumpsProps, 'sites'>;
-  advisor: { answers: Answers | null; onOpenForm: () => void; onOutcomes: (o: Record<string, Outcome> | null) => void };
+  planner: {
+    plan: PlannerState;
+    setPlan: (p: PlannerState) => void;
+    page: boolean;
+    setPage: (on: boolean) => void;
+    onOutcomes: (o: Record<string, Outcome> | null) => void;
+    /** Jumps the clock to a window and keeps the site; the app also pins Compare's scenario B to it. */
+    onLoadWindow: (startMs: number, siteId: string) => void;
+    /** Scenario A and B starts for Compare after a window was loaded, or null. */
+    compareLoad: { aStartMs: number; shiftDays: number; nonce: number } | null;
+    loadedStartMs: number;
+    permalink: () => string;
+  };
 }
 
 export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  // Planner scenarios live here so they survive closing the panel or switching experience.
-  const [planner, setPlanner] = useState<PlannerState | null>(null);
   const [detail, setDetail] = useState<Detail>('simple');
   const [learnId, setLearnId] = useState<ExplainerId | null>(null);
   // Plain update, not smoothly(): it is called from the questionnaire's submit, where a view transition drops the change.
@@ -84,8 +93,10 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
 
   const {
     clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, advisor,
+    sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, planner,
   } = ctx;
+  const [pageTab, setPageTab] = useState('plan');
+  const planPage = planner.page;
   const selectedSite = sites?.find((s) => s.id === selectedId) ?? null;
   // The illustrative solar input lives in Planner mode only (Part 10) and never enters game scoring.
   const panels = useMemo(() => WORKSPACE_PANELS.filter((p) => mode === 'planner' || p.id !== 'power'), [mode]);
@@ -106,25 +117,43 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               result={result}
               detail={detail}
               onDetail={setDetail}
-              onCompare={() => toggle('compare')}
+              onCompare={() => (planPage ? setPageTab('compare') : toggle('compare'))}
             />
           );
         case 'advisor':
-          return advisor.answers && sites ? (
-            <AdvisorResults
-              answers={advisor.answers}
+          return sites ? (
+            <WhereToLand
+              plan={planner.plan}
               sites={sites}
+              onTarget={(siteId) => {
+                planner.setPlan({ ...planner.plan, siteId });
+                onSelect(siteId);
+              }}
               onShow={(startMs, durationMs, siteId) => dateWindow.onWindow(startMs, durationMs, siteId)}
-              onEdit={advisor.onOpenForm}
-              onOutcomes={advisor.onOutcomes}
+              onOutcomes={planner.onOutcomes}
+              onEdit={() => setPageTab('plan')}
             />
           ) : (
-            <p className="ws-empty">Answer a few questions first.</p>
+            <p className="ws-empty">The site list is still loading.</p>
           );
-        case 'planner': {
-          if (!sites?.length) return <p className="ws-empty">The site list is still loading.</p>;
-          const state = planner ?? initialPlanner(selectedId ?? sites[0].id, windowStartMs);
-          return <MissionPlanner sites={sites} state={state} onState={setPlanner} />;
+        case 'pagemain': {
+          if (pageTab === 'plan') {
+            return sites ? (
+              <MissionPlanner
+                plan={planner.plan}
+                onPlan={planner.setPlan}
+                sites={sites}
+                clock={clock}
+                sitePanel={<SitePicker sites={sites} selectedId={planner.plan.siteId ?? selectedId} onSelect={(siteId) => { planner.setPlan({ ...planner.plan, siteId, windowStartMs: null }); onSelect(siteId); }} {...sitePicker} />}
+                onLoadWindow={planner.onLoadWindow}
+                loadedStartMs={planner.loadedStartMs}
+                permalink={planner.permalink}
+              />
+            ) : (
+              <p className="ws-empty">The site list is still loading.</p>
+            );
+          }
+          return content(pageTab as WorkspacePanelId);
         }
         case 'sites':
           return sites ? (
@@ -148,7 +177,17 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
         case 'skypath':
           return <SkyPath clock={clock} data={skyPath} />;
         case 'compare':
-          return <Compare clock={clock} sites={sites ?? []} siteA={selectedSite} startMs={windowStartMs} mock={false} />;
+          return (
+            <Compare
+              key={planner.compareLoad?.nonce ?? 0}
+              clock={clock}
+              sites={sites ?? []}
+              siteA={selectedSite}
+              startMs={planner.compareLoad?.aStartMs ?? windowStartMs}
+              initialShift={planner.compareLoad?.shiftDays}
+              mock={false}
+            />
+          );
         case 'find':
           return (
             <FindSites
@@ -183,14 +222,18 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           );
       }
     };
-    return panels
-      .filter((p) => open.has(p.id))
+    // On the planner page the working panel and the answer are always open, side by side with the Moon.
+    const shown = planPage ? panels.filter((p) => p.id === 'pagemain' || p.id === 'advisor') : panels.filter((p) => open.has(p.id));
+    return shown
       .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
   }, [
     open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn, detail, toggle, planner, advisor,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn, detail, toggle, planner, planPage, pageTab,
   ]);
 
-  const onPlan = useCallback(() => (advisor.answers ? show('advisor') : advisor.onOpenForm()), [advisor, show]);
-  return { open, toggle, show, onPlan, items, panels };
+  const { setPage } = planner;
+  const enterPlan = useCallback(() => { setOpen(new Set()); setPageTab('plan'); setPage(true); }, [setPage]);
+  const exitPlan = useCallback(() => setPage(false), [setPage]);
+  const planOpen = useMemo<ReadonlySet<string>>(() => new Set(['pagemain', 'advisor']), []);
+  return { open: planPage ? planOpen : open, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels };
 }

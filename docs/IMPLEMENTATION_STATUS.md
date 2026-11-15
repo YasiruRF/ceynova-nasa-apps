@@ -1,6 +1,6 @@
 # Implementation status (redesign)
 
-Verified 2026-11-15: `tsc --noEmit` clean, 589 tests pass (2 skipped, pre-existing), dev build exercised in the browser at desktop and 375 px width. Planner added after the first commit.
+Verified 2026-11-15: `tsc --noEmit` clean, 603 tests pass (2 skipped, pre-existing), dev build exercised in the browser at desktop and 375 px width. Planner added after the first commit.
 
 ## Built
 | Item | Where | Verified |
@@ -11,8 +11,10 @@ Verified 2026-11-15: `tsc --noEmit` clean, 589 tests pass (2 skipped, pre-existi
 | Terrain / slope placeholder from the registry | `EvaluateFlow` TerrainNote, `core/capabilities.ts` | shows "awaiting validated elevation data" |
 | Slim time dock | `ui/TimeControls` | 61 px collapsed vs 112 px open (site selected) |
 | Capability registry (7 statuses, 12 capabilities) | `core/capabilities.ts` | typecheck |
-| Mission planner: own requirements, 1 to 6 scenarios (add, duplicate, remove, edit site and date), outcome per scenario, summary | `ui/MissionPlanner`, `core/missionPlanner.ts` (+3 tests) | 2 scenarios, differing outcomes (Confirmed / Possible) from real metrics |
-| Mission advisor: 5-step questionnaire page (11 questions, each with why), then Moon beside a results panel with ring gauges, Sun/Earth/both timeline bars, plain-language why, per-limit checks, all-sites list, and verdict rings on the Moon pins | `ui/Advisor`, `core/missionAdvisor.ts` (+4 tests), `docs/Mission_Questionnaire.md` | Crewed south-pole answers returned 5 sites that fit; solar-only 29.5-day answers returned "does not fit" with closest sites and real numbers (e.g. Chang'e-4 far side: 0% Earth) |
+| Planner page (Plan tab): Back to Moon, Plan / Evaluate / Compare tabs and a hamburger More menu on the left; Where to land on the right beside the Moon; selected-site card hidden | `ui/ShellNav`, `ui/Workspace`, `ui/MoonView` | Entered, switched tabs, opened More > Method in the left panel |
+| Mission Planner, 3 steps: mission questions and limits (presets, sliders, live triage), trade-offs with a 365-day launch strip and top-3 windows, surface operations bar with critical events, schedule table and Copy Mission Brief | `ui/MissionPlanner`, `core/planner.ts` (+20 tests) | Real data: 154 of 365 days Confirmed for Malapert massif; Load window moved the clock and Compare B (+322 d); schedule and table rendered |
+| Where to land panel: triage counts, top match with rings, timelines, why, checks, all sites, not-checked list; Moon pins show Confirmed / Possible / Fail | `ui/MissionPlanner/WhereToLand.tsx` | Pins carried outcomes |
+| Permalink `plan=` restores planner parameters and the loaded window | `core/planner.ts` encode/decode, `core/permalink.ts` | Round-trip tests; URL updated in the browser |
 | Docs: audit, product spec, design system, backend contracts | `docs/` | written |
 
 ## Not built or not verified
@@ -25,5 +27,5 @@ Verified 2026-11-15: `tsc --noEmit` clean, 589 tests pass (2 skipped, pre-existi
 - **No new unit tests** for ShellNav, EvaluateFlow or the registry; only manual browser checks and the existing suite.
 - **Accessibility audit** (screen reader pass, contrast measurement of new elements) not run; new controls use native buttons, `aria-current`, `aria-expanded`.
 - Planner/Game mode and the new detail toggle are separate settings.
-- **Advisor limits**: answers are not saved across reloads or in the permalink; slope, hazards, shadowed regions and link budget are asked or noted but not scored; ranking weights are an assumption shown on screen; lander class fixed to medium; up to 5 start dates tried when flexible; Apollo and other flat-horizon sites are included by default and flagged.
-- Plan tab now opens the advisor; the earlier scenario planner moved to More as "Scenarios".
+- **Planner limits**: the mast height is recorded only; the 365-day strip uses Sun and darkness only (Earth is checked for the top windows); lander class fixed to medium; slope, hazards, shadowed regions and radio link are noted but not scored; ranking weights are an assumption; the planner's earlier multi-scenario list was removed (Compare covers A/B).
+- **Spec differences**: outcome colours use the existing palette plus ring and hatch shapes (no emerald or coral added); tokens live in `web/src/ui/tokens.css`, not `web/src/styles/tokens.css`; the tab is labelled Plan; offline service-worker work for presets and mobile bottom-sheet behaviour were not verified or changed; opening a shared plan link while the page has zero width can place both panels on the left.

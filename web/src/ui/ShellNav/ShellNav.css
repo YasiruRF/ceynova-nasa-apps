@@ -42,3 +42,23 @@
     animation: none;
   }
 }
+
+/* Hamburger: three bars and the word, so it reads as a menu on every width. */
+.sn-burger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sn-burger__bars {
+  display: grid;
+  gap: 3px;
+  width: 14px;
+}
+.sn-burger__bars i {
+  display: block;
+  height: 2px;
+  background: currentColor;
+}
+.sn-back {
+  border-color: var(--border);
+}

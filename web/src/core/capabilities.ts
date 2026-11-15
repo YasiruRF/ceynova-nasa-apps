@@ -35,7 +35,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'sun-earth-intervals', name: 'Sun above terrain horizon and line of sight to Earth', status: 'IMPLEMENTED',
     requiredData: 'Ephemeris and horizon profile per site', requiredService: 'Web Worker (worker/intervals.worker.ts)',
     requiredCalculations: 'Elevation against horizon plus margin, interval partition', component: 'core/visibility.ts',
-    dependencies: ['ephemeris', 'terrain-horizon'], notes: 'Geometric visibility only. Not a communications link or a power value.',
+    dependencies: ['ephemeris', 'terrain-horizon'], notes: 'Geometric visibility only. Not a radio link or a power value.',
   },
   {
     id: 'terrain-horizon', name: 'Terrain-aware horizon', status: 'PARTIALLY_IMPLEMENTED',

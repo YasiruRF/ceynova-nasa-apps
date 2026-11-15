@@ -17,9 +17,7 @@ import { decodePermalink, encodePermalink, parseCustomId, type Mode } from './co
 import type { EphemerisSample } from './core/types';
 import { clearanceSeries, skyAt, skyTrack, tierOf } from './data/science';
 import { useScience } from './data/scienceClient';
-import { AdvisorForm } from './ui/Advisor/AdvisorForm';
-import type { Answers } from './core/missionAdvisor';
-import type { Outcome } from './core/scoringTypes';
+import { decodePlan, defaultPlanner, encodePlan, type Outcome, type PlannerState } from './core/planner';
 import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
@@ -31,6 +29,7 @@ const DAY_MS = 86_400_000;
 // window starts now and runs for one lunar day and night (29.5 days, Part 5).
 const LINK = decodePermalink(window.location.search);
 const LINK_CUSTOM = LINK.a ? parseCustomId(LINK.a.siteId) : null;
+const TODAY_UTC_MS = Math.floor(Date.now() / DAY_MS) * DAY_MS;
 const INITIAL_WINDOW = { startMs: LINK.a?.startMs ?? Date.now(), durationMs: LINK.a?.durationMs ?? 29.5 * DAY_MS };
 const yearLoader = createYearLoader(httpFetchYear(import.meta.env.BASE_URL));
 /** Ephemeris sample on the main thread, or null when that time is not loaded. */
@@ -62,8 +61,11 @@ export function App() {
   const [ephemerisReady, setEphemerisReady] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(LINK.a && !LINK_CUSTOM ? LINK.a.siteId : null);
-  const [entered, setEntered] = useState(Boolean(LINK.a));
+  const [entered, setEntered] = useState(Boolean(LINK.a || LINK.plan));
   const [mode, setMode] = useState<Mode>(LINK.mode ?? 'planner');
+  // Mission planner state (core/planner.ts); the planner page is a mode of the Moon view.
+  const [plan, setPlan] = useState<PlannerState>(() => decodePlan(LINK.plan, TODAY_UTC_MS) ?? defaultPlanner(TODAY_UTC_MS));
+  const [planPage, setPlanPage] = useState(Boolean(LINK.plan));
   // The mission window (Part 5): a start and a duration. The clock window always matches it.
   const [win, setWin] = useState(INITIAL_WINDOW);
   const [windowBusy, setWindowBusy] = useState(false);
@@ -221,7 +223,7 @@ export function App() {
     const url = `${window.location.origin}${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`;
     void navigator.clipboard?.writeText(url);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- permalinkQuery is rebuilt every render from current state
-  }, [selectedId, win, mode, customState.result]);
+  }, [selectedId, win, mode, customState.result, plan, planPage]);
   const dateWindow = useMemo(
     () => ({ windowStartMs: win.startMs, windowDurationMs: win.durationMs, onWindow: changeWindow, error: windowError, busy: windowBusy, onCopyLink: copyLink }),
     [win, changeWindow, windowError, windowBusy, copyLink],
@@ -235,13 +237,14 @@ export function App() {
       a: siteId ? { siteId, startMs: win.startMs, durationMs: win.durationMs, landerClass: 'medium' } : undefined,
       mode,
       tMs,
+      plan: planPage ? encodePlan(plan) : undefined,
     });
   };
   useEffect(() => {
     if (!entered) return;
     window.history.replaceState(null, '', `${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rewritten when the scenario or the mode changes, not every frame
-  }, [entered, selectedId, win, mode, customState.result]);
+  }, [entered, selectedId, win, mode, customState.result, plan, planPage]);
 
   // Picking or clearing a site changes the layout (side card, full bar, hint): do it as a smooth morph.
   const selectSite = useCallback((id: string | null) => smoothly(() => setSelectedId(id)), []);
@@ -268,13 +271,24 @@ export function App() {
     () => ({ onCustom, custom: customState, outcomeProfileId, onOutcomeProfile: setOutcomeProfileId, outcomes }),
     [onCustom, customState, outcomeProfileId, outcomes],
   );
-  // Mission questionnaire (docs/Mission_Questionnaire.md): answers, the form page, and the pin verdicts it paints.
-  const [advisorAnswers, setAdvisorAnswers] = useState<Answers | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [advisorOutcomes, setAdvisorOutcomes] = useState<Record<string, Outcome> | null>(null);
-  const advisor = useMemo(
-    () => ({ answers: advisorAnswers, onOpenForm: () => setFormOpen(true), onOutcomes: setAdvisorOutcomes }),
-    [advisorAnswers],
+  // Mission planner (docs/Mission_Questionnaire.md, core/planner.ts). The planner page is a mode of the Moon view.
+  const [plannerOutcomes, setPlannerOutcomes] = useState<Record<string, Outcome> | null>(null);
+  const [compareLoad, setCompareLoad] = useState<{ aStartMs: number; shiftDays: number; nonce: number } | null>(null);
+  // A launch window from the planner: move the clock to touchdown and pin Compare's scenario B to it (A is the earliest date).
+  const onLoadWindow = useCallback(
+    (startMs: number, siteId: string) => {
+      changeWindow(startMs, plan.durationDays * DAY_MS, siteId);
+      setCompareLoad((c) => ({ aStartMs: plan.startMs, shiftDays: Math.round((startMs - plan.startMs) / DAY_MS), nonce: (c?.nonce ?? 0) + 1 }));
+    },
+    [changeWindow, plan.durationDays, plan.startMs],
+  );
+  const plannerCtx = useMemo(
+    () => ({
+      plan, setPlan, page: planPage, setPage: setPlanPage, onOutcomes: setPlannerOutcomes, onLoadWindow, compareLoad, loadedStartMs: win.startMs,
+      permalink: () => `${window.location.origin}${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- permalinkQuery is rebuilt every render from current state
+    [plan, planPage, onLoadWindow, compareLoad, win.startMs, selectedId, win, mode, customState.result],
   );
   const workspace = useWorkspace({
     clock,
@@ -297,7 +311,7 @@ export function App() {
     sitePicker,
     activeSite,
     horizon,
-    advisor,
+    planner: plannerCtx,
   });
 
   const openSiteSky = () => {
@@ -324,7 +338,7 @@ export function App() {
         workspace={workspace}
         systemScale={systemScale}
         onSystemScale={(on) => smoothly(() => setSystemScale(on))}
-        outcomes={advisorOutcomes ?? outcomes}
+        outcomes={plannerOutcomes ?? outcomes}
       >
         <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
         <TimeControls clock={clock} eventsAreMock={false} bar={Boolean(selected)} onGoTo={goTo} />
@@ -345,18 +359,6 @@ export function App() {
           <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
           <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />
         </SiteView>
-      )}
-      {formOpen && (
-        <AdvisorForm
-          initial={advisorAnswers}
-          defaultStartMs={WINDOW_START_MS}
-          onClose={() => setFormOpen(false)}
-          onSubmit={(a) => {
-            setAdvisorAnswers(a);
-            setFormOpen(false);
-            workspace.show('advisor');
-          }}
-        />
       )}
     </>
   );

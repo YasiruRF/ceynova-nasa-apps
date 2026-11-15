@@ -229,3 +229,43 @@
     transition: none;
   }
 }
+
+/* Mark shapes also work on a bare marker (triage strip). Confirmed solid, Possible hatched, Fail square with the accent. */
+.ar-verdict__mark[data-outcome='Confirmed'] {
+  background: var(--text-primary);
+}
+.ar-verdict__mark[data-outcome='Possible'] {
+  background: repeating-linear-gradient(45deg, var(--text-primary) 0 2px, transparent 2px 4px);
+}
+.ar-verdict__mark[data-outcome='Fail'] {
+  border-radius: 0;
+  border-color: var(--accent-red);
+}
+.ar-triage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ar-triage__cell {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.ar-triage__cell strong {
+  font-size: var(--text-lg);
+  color: var(--text-primary);
+}
+.ar-actions {
+  display: grid;
+  gap: 8px;
+}

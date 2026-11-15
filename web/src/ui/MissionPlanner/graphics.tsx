@@ -1,21 +1,6 @@
-import './AdvisorForm.css';
-import type { Region } from '../../core/missionAdvisor';
+import './graphics.css';
+import type { Region } from '../../core/planner';
 import type { Interval } from '../../core/types';
-
-/** Where your stay sits inside one 29.5-day Moon cycle. */
-export function StayBar({ stayDays }: { stayDays: number }) {
-  const pct = Math.min(100, (stayDays / 29.5) * 100);
-  return (
-    <figure className="gx-stay" aria-label={`Your ${stayDays}-day stay against a 29.5-day day and night cycle`}>
-      <div className="gx-stay__track" aria-hidden="true">
-        <span className="gx-stay__fill" style={{ width: `${pct}%` }} />
-      </div>
-      <figcaption>
-        Your stay: <strong>{stayDays} days</strong> of a 29.5-day cycle. Away from the poles, about half of every cycle is dark.
-      </figcaption>
-    </figure>
-  );
-}
 
 const REGION_NOTE: Record<Region, string> = {
   any: 'Every site we have is compared.',
@@ -84,9 +69,9 @@ export function DayBars({ sun, earth, both, startMs, endMs }: { sun: Interval[];
   const days = Math.round((endMs - startMs) / 86_400_000 * 10) / 10;
   return (
     <div className="gx-bars">
-      <Bar label="Sunlight" tone="sun" intervals={sun} startMs={startMs} endMs={endMs} summary="Sunlight over the stay: filled where the Sun is up" />
-      <Bar label="Earth in view" tone="earth" intervals={earth} startMs={startMs} endMs={endMs} summary="Earth in direct line of sight over the stay: filled where Earth is visible" />
-      <Bar label="Both at once" tone="both" intervals={both} startMs={startMs} endMs={endMs} summary="Sun and Earth together over the stay: filled where both are available" />
+      <Bar label="Sun above terrain horizon" tone="sun" intervals={sun} startMs={startMs} endMs={endMs} summary="Sun above terrain horizon over the stay: filled where available" />
+      <Bar label="Line of sight to Earth" tone="earth" intervals={earth} startMs={startMs} endMs={endMs} summary="Line of sight to Earth over the stay: filled where available" />
+      <Bar label="Both Sun and Earth visible" tone="both" intervals={both} startMs={startMs} endMs={endMs} summary="Both Sun and Earth visible over the stay: filled where available" />
       <div className="gx-axis" aria-hidden="true">
         <span>Start</span>
         <span>Day {Math.round(days / 2)}</span>

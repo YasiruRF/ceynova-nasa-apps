@@ -110,7 +110,7 @@ export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, res
             <>
               <h3 className="ws-h">{site.name}</h3>
               <p className="ws-summary">{metricsSummary(metrics)}</p>
-              <p className="ef-caveat">These are geometric visibility results, not a power figure, a communications link or a landing-safety assessment.</p>
+              <p className="ef-caveat">These are geometric visibility results, not a power figure, a radio link or a landing-safety assessment.</p>
               <TerrainNote result={result} />
               {detail === 'science' && (
                 <>

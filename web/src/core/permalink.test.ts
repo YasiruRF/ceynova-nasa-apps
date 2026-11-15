@@ -46,3 +46,12 @@ describe('service worker (web/public/sw.js)', () => {
     expect(sw).toContain("'fetch'");
   });
 });
+
+describe('plan parameter (mission planner)', () => {
+  it('carries the planner state through unchanged and ignores an empty value', () => {
+    const q = encodePermalink({ mode: 'planner', plan: 'p.custom~su.60' });
+    expect(decodePermalink(q).plan).toBe('p.custom~su.60');
+    expect(decodePermalink('plan=').plan).toBeUndefined();
+    expect(encodePermalink({ mode: 'game' })).not.toContain('plan');
+  });
+});

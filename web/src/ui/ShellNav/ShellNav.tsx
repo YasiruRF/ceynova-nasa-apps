@@ -3,12 +3,10 @@ import { createPortal } from 'react-dom';
 import type { WorkspaceBinding } from '../Workspace/workspace';
 
 /** Which primary experience the open panel belongs to. */
-export type Shell = 'explore' | 'evaluate' | 'compare' | 'plan';
-
+export type Shell = 'explore' | 'evaluate' | 'compare';
 
 export function shellOf(open: ReadonlySet<string>): Shell {
   if (open.has('compare')) return 'compare';
-  if (open.has('advisor') || open.has('planner')) return 'plan';
   for (const id of open) if (id !== 'learn' && id !== 'method') return 'evaluate';
   return 'explore';
 }
@@ -19,12 +17,16 @@ interface Props {
   onToggleTimeline?: () => void;
 }
 
+/** Panels that have their own tab, so they are not repeated in the menu. */
+const OWN_TAB = new Set(['evaluate', 'compare', 'advisor', 'pagemain']);
+
 /**
- * Primary navigation: EXPLORE | EVALUATE | COMPARE. Everything else lives in the "More" menu, so the
- * default screen shows three choices instead of a dozen. It only drives the existing panels.
+ * Primary navigation. On the Moon: EXPLORE | EVALUATE | COMPARE | PLAN. Plan opens the planner page, where it
+ * becomes PLAN | EVALUATE | COMPARE beside a "back to Moon" button and the answer on the right. Everything
+ * else is in the hamburger menu. It only drives the existing panels.
  */
 export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
-  const { open, toggle, panels } = workspace;
+  const { open, toggle, panels, planPage, pageTab, setPageTab, enterPlan, exitPlan } = workspace;
   const btn = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
@@ -34,39 +36,61 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
     return () => window.removeEventListener('keydown', esc);
   }, [menu]);
   const shell = shellOf(open);
-  const go = (target: Shell) => {
+  const go = (target: Shell | 'plan') => {
+    if (target === 'plan') return enterPlan();
     if (target === shell) return;
     if (target === 'explore') return open.forEach((id) => toggle(id));
-    if (target === 'plan') return workspace.onPlan();
     const id = target === 'compare' ? 'compare' : 'evaluate';
     if (!open.has(id)) toggle(id);
   };
-  const more = panels.filter((p) => p.id !== 'compare' && p.id !== 'evaluate' && p.id !== 'advisor');
-  const tab = (t: Shell, label: string) => (
-    <button type="button" className="mv-nav sn-tab" aria-current={shell === t ? 'page' : undefined} onClick={() => go(t)}>
+  const more = panels.filter((p) => !OWN_TAB.has(p.id));
+  const tab = (label: string, current: boolean, onClick: () => void) => (
+    <button type="button" className="mv-nav sn-tab" aria-current={current ? 'page' : undefined} onClick={onClick}>
       {label}
     </button>
   );
+  const chosen = (id: string) => (planPage ? pageTab === id : open.has(id));
+  const pick = (id: string) => (planPage ? setPageTab(id) : toggle(id));
+
   return (
     <>
       <div className="mv-header__group" role="group" aria-label="Experience">
-        {tab('explore', 'Explore')}
-        {tab('evaluate', 'Evaluate')}
-        {tab('compare', 'Compare')}
-        {tab('plan', 'Plan')}
+        {planPage ? (
+          <>
+            <button type="button" className="mv-nav sn-tab sn-back" onClick={exitPlan}>
+              Back to Moon
+            </button>
+            {tab('Plan', pageTab === 'plan', () => setPageTab('plan'))}
+            {tab('Evaluate', pageTab === 'evaluate', () => setPageTab('evaluate'))}
+            {tab('Compare', pageTab === 'compare', () => setPageTab('compare'))}
+          </>
+        ) : (
+          <>
+            {tab('Explore', shell === 'explore', () => go('explore'))}
+            {tab('Evaluate', shell === 'evaluate', () => go('evaluate'))}
+            {tab('Compare', shell === 'compare', () => go('compare'))}
+            {tab('Plan', false, () => go('plan'))}
+          </>
+        )}
       </div>
       <button
         ref={btn}
         type="button"
-        className="mv-nav"
+        className="mv-nav sn-burger"
         aria-haspopup="menu"
         aria-expanded={menu !== null}
+        aria-label="More tools"
         onClick={() => {
           const r = btn.current?.getBoundingClientRect();
           setMenu(menu ? null : { x: Math.max(12, Math.min(r?.left ?? 12, window.innerWidth - 212)), y: (r?.bottom ?? 60) + 8 });
         }}
       >
-        More
+        <span className="sn-burger__bars" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="sn-burger__label">More</span>
       </button>
       {menu &&
         createPortal(
@@ -78,14 +102,7 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
               </button>
             )}
             {more.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                role="menuitem"
-                className="mv-nav"
-                aria-pressed={open.has(p.id) ? true : undefined}
-                onClick={() => toggle(p.id)}
-              >
+              <button key={p.id} type="button" role="menuitem" className="mv-nav" aria-pressed={chosen(p.id) ? true : undefined} onClick={() => pick(p.id)}>
                 {p.nav}
               </button>
             ))}

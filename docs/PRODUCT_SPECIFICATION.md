@@ -10,7 +10,7 @@ Primary navigation, always visible: **Explore | Evaluate | Compare | Plan**. Moo
 |---|---|---|
 | Explore | The Moon is the screen. Orbit, zoom, select a pin, camera flies to it. No panel open. | `MoonView`, `gl/scenes/moon.ts` |
 | Evaluate | One guided panel: 1 Site, 2 Date, 3 Results. Simple or Science detail. | `ui/EvaluateFlow` |
-| Plan | Mission advisor: a questionnaire page (docs/Mission_Questionnaire.md) then the Moon beside a graphic results panel (best match, rings, timelines, why, other sites, what was not checked). The scenario planner (More > Scenarios) is the manual version: the user states requirements (min Sun share, min both-visible share, max dark stretch, max Earth blackout, mission length), adds 1 to 6 scenarios (site + start date), sees Meets / Possibly meets / Does not meet per scenario with the numbers, and a summary built from computed values. Requirements are the user's own, never NASA limits. | `ui/MissionPlanner`, `core/missionPlanner.ts`, `core/scoring.ts` |
+| Plan | The planner page: a separate mode with Back to Moon, Plan, Evaluate, Compare and a hamburger More menu. Left: the working panel (Mission Planner in 3 steps, or Evaluate, Compare, or a More tool). Right: Where to land. The Moon stays between them with Confirmed / Possible / Fail on the pins. The selected-site card is hidden because the plan chooses the site. | `ui/MissionPlanner`, `core/planner.ts` |
 | Compare | Existing A/B comparison and example constraint profiles. | `ui/Compare`, `core/scoring.ts` |
 
 ## Progressive disclosure

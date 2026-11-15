@@ -9,22 +9,20 @@ Questions come from how real landing-site studies decide. Each row says whether 
 - Polar sites: good light, limited Earth visibility. Equatorial near-side sites: strong Earth contact, poorer polar lighting. Relays widen the options. [Artemis III study](https://arxiv.org/html/2406.19863v1).
 - Most current CLPS landers are solar powered and designed for one lunar day; the night is about 354 hours; surviving it needs batteries, heaters or radioisotope heat. Night survival depends on both sunlight and direct-to-Earth availability. [NASA night-survival slides](https://ntrs.nasa.gov/api/citations/20220018215/downloads/Overnight%20Power%20and%20Thermal%20Solutions%20for%20Small%20Landers%20final2.pdf), [NASA CLPS slides](https://ntrs.nasa.gov/api/citations/20220018194/downloads/CLPS-StN-20221206-somervill.pdf).
 
-## The questions
-| # | Question | Why we ask | Used how | Scored today |
-|---|---|---|---|---|
-| 1 | Robotic or crewed? | Crewed stays and comms needs differ | Presets the stay length; context | No (context) |
-| 2 | Main goal (science, resources, technology demo, outreach) | Resource goals care about shadowed regions | Shown in the "not checked" list | No (needs shadowed-region data) |
-| 3 | Earliest landing date | Date sets the lighting | Start of the window | Yes |
-| 4 | How flexible is the date (fixed, 2 weeks, 1 month) | Artemis kept several windows open | Tries 5 start dates, keeps the best per site | Yes |
-| 5 | How long do you stay | Sunlight need follows stay length | Window length | Yes |
-| 6 | How does the lander get power through the dark | Most landers die at night | Longest dark stretch allowed | Yes |
-| 7 | How long can you go without hearing from Earth | Direct-to-Earth link drives site choice | Longest Earth blackout allowed | Yes (geometry only) |
-| 8 | Where on the Moon | Poles vs near side vs far side trade-off | Filters sites by position | Yes |
-| 9 | Include sites with no terrain data | Flat horizon can flatter a site | Include flagged, or leave out | Yes |
-| 10 | What matters most (power, contact, balance) | Breaks ties between sites | Ranking weights (our assumption) | Yes |
-| 11 | Steepest slope you can land on | Slope is a core safety factor | Recorded | No (needs slope data) |
+## How the questions are asked now
+The questionnaire lives inside the Mission Planner (Plan tab), not on a separate form.
 
-## Ranking rule (assumption, shown on screen)
-1. Sites that meet every requirement on the cautious reading come first, then "possibly" (optimistic reading only), then the rest.
-2. Within a group: weighted share of the stay. Power first 60% Sun / 10% Earth / 30% both; contact first 10 / 60 / 30; balanced 35 / 30 / 35.
-3. Sun and Earth visibility are geometric. They are not power, a communications link, or landing safety.
+| Where | Question or control | Why | Scored today |
+|---|---|---|---|
+| Step 1, About the mission | Robotic or crewed; main goal | Context; resource goals need shadowed-crater data | No (listed as not checked) |
+| Step 1 | Region; include sites with no terrain data; what matters more (Sun, Earth, balance); steepest slope | Filters and ties; slope is a core safety factor | Region, terrain filter, tie-break: yes. Slope: no (no data) |
+| Step 1, Spacecraft limits | Preset; min Sun above terrain horizon %; max longest darkness h; min line of sight to Earth % | The limits every site is judged against (user assumptions) | Yes |
+| Step 2 | Target site; earliest touchdown date; duration 3/7/14/28 d; solar mast; Direct-to-Earth or relay | Trade-offs and the 365-day launch search | Site, date, duration, comms: yes. Mast: recorded only (horizon files assume a 2 m lander) |
+| Step 3 | Window to load; time zone; copy brief | Surface schedule | Yes |
+
+## Ranking and outcomes (assumptions shown on screen)
+1. Outcome per site or date: Confirmed (every limit met on the cautious reading), Possible (only on the optimistic reading), Fail.
+2. Sites inside an outcome group are ordered by a weighted share: Sun above terrain horizon / line of sight to Earth / both. Sun first 60/10/30, Earth first 10/60/30, balanced 35/30/35.
+3. Launch windows: contiguous Confirmed start days; the day with the most cautious slack represents each run; runs are ranked by slack, then length; the slip buffer is the number of further Confirmed days after it.
+4. The 365-day strip checks Sun above terrain horizon and darkness; line of sight to Earth is checked for the top windows. Possible there means only the optimistic Sun share meets the limit.
+5. All results are geometric. They are not a power figure, a radio link or a landing-safety assessment.

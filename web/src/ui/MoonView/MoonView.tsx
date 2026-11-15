@@ -285,7 +285,13 @@ export function MoonView({
       const w = Math.min(WORKSPACE_PANELS.find((p) => p.id === id)?.width ?? 340, window.innerWidth - 16);
       // Start just under the time and sun-position readouts so no text is covered.
       const metaBottom = rootRef.current?.querySelector('.mv-meta')?.getBoundingClientRect().bottom ?? 120;
-      panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
+      if (id === 'pagemain') {
+        // The planner's working panel opens at the left edge, under the header.
+        const headBottom = rootRef.current?.querySelector('.mv-header')?.getBoundingClientRect().bottom ?? 64;
+        panelManager.move(id, { x: 16, y: Math.ceil(headBottom) + 12 }, { width: w, height: 160 }, reserve.left);
+      } else {
+        panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
+      }
     }
     prevOpen.current = openIds;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -294,8 +300,10 @@ export function MoonView({
   const workspaceItems = workspace?.items;
   const panelItems = useMemo<PanelItem[]>(() => {
     // Workspace panels sit on the right, so only the bar and the credit limit their height.
-    const extra = (workspaceItems ?? []).map((i) => ({ ...i, reservedBottom: reserve.right }));
-    if (!panelSite) return extra;
+    // The planner's working panel sits on the left, so it clears the timeline like the site card does.
+    const extra = (workspaceItems ?? []).map((i) => ({ ...i, reservedBottom: i.id === 'pagemain' ? reserve.left : reserve.right }));
+    // On the planner page the selected-site card is not needed: the plan chooses the site.
+    if (!panelSite || workspace?.planPage) return extra;
     return [
       {
         id: 'site',
@@ -346,7 +354,7 @@ export function MoonView({
       },
       ...extra,
     ];
-  }, [panelSite, selected, tag, onSelect, workspaceItems, reserve.left, reserve.right]);
+  }, [panelSite, selected, tag, onSelect, workspaceItems, reserve.left, reserve.right, workspace?.planPage]);
 
   if (glError) {
     return (
