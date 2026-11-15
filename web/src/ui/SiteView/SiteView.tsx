@@ -6,10 +6,13 @@ import { siteFrame, skyOf } from '../../core/geometry';
 import { createGeometricHorizon, resolveObserverAltitudeM } from '../../core/observer';
 import type { HorizonProfile, Site } from '../../core/types';
 import { frameInputsFromSample } from '../../gl/scenes/moon';
-import { SiteScene, placeCompassLabels } from '../../gl/scenes/site';
+import { SiteScene, placeCompassLabels, projectSky } from '../../gl/scenes/site';
 import { Chip, SourceTag } from '../components';
 import { TIER_LABEL, formatLat, formatLonEast, formatUtc } from '../MoonView/labels';
 import { useClockFrame } from '../useClock';
+import { STATE_TEXT, formatDuration, missionProgress, type RowState } from './missionProgress';
+import type { TimelineData } from '../Timeline/timelineLayout';
+import { TRACK_SPAN_MS, TRACK_STEP_MS, buildPaths, closeLoop, type SkyPoint } from './skyTrack';
 import './SiteView.css';
 
 export interface SiteViewProps {
@@ -22,8 +25,12 @@ export interface SiteViewProps {
   onBackToMoon: () => void;
   showTimeline?: boolean;
   onToggleTimeline?: () => void;
+  /** Scenario window and computed intervals; drives the mission progress card. */
+  mission?: TimelineData | null;
   children?: ReactNode;
 }
+
+type Tracks = { key: string; sun: SkyPoint[]; earth: SkyPoint[] };
 
 const COMPASS_KEYS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 
@@ -37,6 +44,7 @@ export function SiteView({
   onBackToMoon,
   showTimeline = false,
   onToggleTimeline,
+  mission = null,
   children,
 }: SiteViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -50,11 +58,21 @@ export function SiteView({
   const earthSkyEl = useRef<HTMLSpanElement>(null);
   const siteRef = useRef(site);
   siteRef.current = site;
+  const tracksRef = useRef<Tracks | null>(null);
+  const pathEls = useRef<Record<string, SVGPathElement | null>>({});
+  const showRef = useRef({ sun: false, earth: false });
+  const missionRef = useRef(mission);
+  missionRef.current = mission;
+  const mpEls = useRef<Record<string, HTMLElement | null>>({});
 
   const [glError, setGlError] = useState<string | null>(null);
   const [texturesReady, setTexturesReady] = useState(false);
   const [exag, setExag] = useState(false);
   const [chrome, setChrome] = useState(true);
+  const [lander, setLander] = useState(true);
+  const [sunPath, setSunPath] = useState(false);
+  const [earthPath, setEarthPath] = useState(false);
+  showRef.current = { sun: sunPath, earth: earthPath };
 
   const onBackRef = useRef(onBackToMoon);
   onBackRef.current = onBackToMoon;
@@ -74,6 +92,16 @@ export function SiteView({
           if (!el) continue;
           el.style.transform = `translate3d(${(l.x * w).toFixed(1)}px, ${(l.y * h).toFixed(1)}px, 0)`;
           el.dataset.hidden = String(!l.visible);
+        }
+        const tracks = tracksRef.current;
+        const show = showRef.current;
+        const aspect = w / h;
+        const project = (az: number, el: number) => projectSky(frame, cam, aspect, az, el);
+        for (const body of ['sun', 'earth'] as const) {
+          const on = show[body] && tracks !== null;
+          const d = on ? buildPaths(tracks[body], project, w, h) : { above: '', below: '' };
+          pathEls.current[`${body}-above`]?.setAttribute('d', d.above);
+          pathEls.current[`${body}-below`]?.setAttribute('d', d.below);
         }
         const yawDeg = sceneRef.current?.getView().yawDeg ?? 180;
         if (dialEl.current) {
@@ -128,7 +156,8 @@ export function SiteView({
     scene.setSite(site, altitudeM);
     scene.setHorizon(matchingHorizon);
     scene.setMarginDeg(MARGIN_DEG[site.tier]);
-  }, [site, horizon]);
+    scene.setLander(lander, effectiveHorizon.observerHeightM);
+  }, [site, horizon, lander]);
 
   useEffect(() => {
     sceneRef.current?.setExag(exag ? 6 : 1);
@@ -151,6 +180,41 @@ export function SiteView({
         : null;
     const effectiveHorizon = matchingHorizon ?? createGeometricHorizon(currentSite, 'medium', 2);
     const altitudeM = resolveObserverAltitudeM(currentSite, effectiveHorizon, effectiveHorizon.observerHeightM);
+    const mp = missionRef.current ? missionProgress(missionRef.current, tMs) : null;
+    const set = (k: string, text: string, state?: RowState) => {
+      const el = mpEls.current[k];
+      if (!el) return;
+      el.textContent = text;
+      if (state) el.dataset.state = state;
+    };
+    if (mp) {
+      const bar = mpEls.current.bar;
+      if (bar) bar.style.transform = `scaleX(${mp.fraction.toFixed(4)})`;
+      set('day', `Day ${mp.day} of ${mp.totalDays}`);
+      set('left', `${formatDuration(mp.remainingMs)} left`);
+      set('sun', STATE_TEXT[mp.sun], mp.sun);
+      set('earth', STATE_TEXT[mp.earth], mp.earth);
+      set('both', STATE_TEXT[mp.both], mp.both);
+      set('bothSoFar', formatDuration(mp.bothClearSoFarMs));
+    }
+    if (showRef.current.sun || showRef.current.earth) {
+      const key = `${currentSite.id}|${Math.round(tMs / (12 * 3_600_000))}`;
+      if (tracksRef.current?.key !== key) {
+        const trackOf = (body: 'sun' | 'earth'): SkyPoint[] => {
+          const pts: SkyPoint[] = [];
+          for (let t = tMs - TRACK_SPAN_MS / 2; t <= tMs + TRACK_SPAN_MS / 2; t += TRACK_STEP_MS) {
+            try {
+              pts.push(skyOf(body, sampleAt(t), currentSite, altitudeM));
+            } catch {
+              pts.push({ azDeg: NaN, elDeg: NaN }); // outside the loaded ephemeris: leave a gap
+            }
+          }
+          return closeLoop(pts);
+        };
+        tracksRef.current = { key, sun: trackOf('sun'), earth: trackOf('earth') };
+        sceneRef.current?.invalidate();
+      }
+    }
     if (sunSkyEl.current) {
       const s = skyOf('sun', sample, currentSite, altitudeM);
       sunSkyEl.current.textContent = `Az ${s.azDeg.toFixed(1)}° · El ${s.elDeg.toFixed(2)}°`;
@@ -164,7 +228,11 @@ export function SiteView({
   useEffect(() => {
     push(clock.getTimeMs());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ephemerisReady, texturesReady, site, horizon]);
+  }, [ephemerisReady, texturesReady, site, horizon, sunPath, earthPath, mission]);
+
+  useEffect(() => {
+    sceneRef.current?.invalidate();
+  }, [sunPath, earthPath]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -211,6 +279,15 @@ export function SiteView({
         ))}
       </div>
 
+      <svg className="sv-paths" aria-hidden="true">
+        {(['sun', 'earth'] as const).map((body) => (
+          <g key={body} className={`sv-path sv-path--${body}`}>
+            <path ref={(el) => { pathEls.current[`${body}-above`] = el; }} className="sv-path__above" />
+            <path ref={(el) => { pathEls.current[`${body}-below`] = el; }} className="sv-path__below" />
+          </g>
+        ))}
+      </svg>
+
       <div className="mv-loading" aria-hidden={ready}>
         {dataError ?? 'Loading'}
       </div>
@@ -240,6 +317,15 @@ export function SiteView({
             >
               {exag ? 'Discs 6×' : 'True scale 1×'}
             </button>
+            <button
+              type="button"
+              className="mv-nav"
+              aria-pressed={lander}
+              onClick={() => setLander((v) => !v)}
+              title="Show or hide an illustrative lander with solar panels (not a real spacecraft design)"
+            >
+              Lander
+            </button>
             {onToggleTimeline && (
               <button
                 type="button"
@@ -250,6 +336,37 @@ export function SiteView({
                 Timeline
               </button>
             )}
+            <button
+              type="button"
+              className="mv-nav"
+              aria-pressed={sunPath}
+              onClick={() => setSunPath((v) => !v)}
+              title="Sun track across the sky over one lunar day (derived from NASA ephemeris)"
+            >
+              Sun path
+            </button>
+            <button
+              type="button"
+              className="mv-nav"
+              aria-pressed={earthPath}
+              onClick={() => setEarthPath((v) => !v)}
+              title="Earth track across the sky over one lunar day (derived from NASA ephemeris)"
+            >
+              Earth path
+            </button>
+            <button
+              type="button"
+              className="mv-nav"
+              aria-pressed={sunPath && earthPath}
+              onClick={() => {
+                const all = sunPath && earthPath;
+                setSunPath(!all);
+                setEarthPath(!all);
+              }}
+              title="Show or hide all paths"
+            >
+              All paths
+            </button>
             <button type="button" className="mv-nav" onClick={() => sceneRef.current?.resetView()}>
               Reset view
             </button>
@@ -342,6 +459,34 @@ export function SiteView({
             <dd>{exag ? 'Site sky (6× discs)' : 'Site sky (1× true)'}</dd>
           </div>
         </dl>
+
+        {mission && (
+          <section className="sv-mission" aria-label="Mission window progress">
+            <p className="sv-mission__title">
+              Mission window <SourceTag source="derived" />
+            </p>
+            <div className="sv-mission__track" role="presentation">
+              <span className="sv-mission__fill" ref={(el) => { mpEls.current.bar = el; }} />
+            </div>
+            <p className="sv-mission__row">
+              <span ref={(el) => { mpEls.current.day = el; }}>—</span>
+              <span ref={(el) => { mpEls.current.left = el; }}>—</span>
+            </p>
+            <dl className="sv-mission__states">
+              <div><dt>Sun above terrain horizon</dt><dd ref={(el) => { mpEls.current.sun = el; }}>—</dd></div>
+              <div><dt>Line of sight to Earth</dt><dd ref={(el) => { mpEls.current.earth = el; }}>—</dd></div>
+              <div><dt>Both Sun and Earth visible</dt><dd ref={(el) => { mpEls.current.both = el; }}>—</dd></div>
+            </dl>
+            <p className="sv-mission__foot">
+              Both visible so far: <span ref={(el) => { mpEls.current.bothSoFar = el; }}>—</span>
+            </p>
+            {lander && (
+              <p className="sv-mission__foot">
+                Lander: illustrative generic model, not a real spacecraft design <SourceTag source="assumption" />
+              </p>
+            )}
+          </section>
+        )}
 
         <p className="mv-hint">
           Drag to look around · Scroll or pinch to zoom · Esc returns to Moon · Space plays or pauses · H hides the interface

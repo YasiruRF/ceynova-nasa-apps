@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import '../components/components.css';
+import { Inertia } from '../../gl/inertia';
 import { smoothly } from '../smooth';
 import './PanelManager.css';
 import type { PanelManagerController } from './usePanelManager';
@@ -63,6 +64,25 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
     controller;
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const dragRef = useRef<DragSession | null>(null);
+  // Momentum: after release the panel keeps gliding from its current (clamped) position.
+  const live = useRef({ state, move, items });
+  live.current = { state, move, items };
+  const glide = useRef<{ id: string; width: number; height: number; lastX: number; lastY: number } | null>(null);
+  const inertia = useRef<Inertia | null>(null);
+  if (!inertia.current) {
+    inertia.current = new Inertia((dx, dy) => {
+      const g = glide.current;
+      const cur = g && live.current.state.panels[g.id];
+      if (!g || !cur) return;
+      live.current.move(
+        g.id,
+        { x: cur.x + dx, y: cur.y + dy },
+        { width: g.width, height: g.height },
+        live.current.items.find((i) => i.id === g.id)?.reservedBottom,
+      );
+    });
+  }
+  useEffect(() => () => inertia.current?.cancel(), []);
   const panelRefs = useRef<Record<string, HTMLElement | null>>({});
   const leaving = useLeaving(items);
 
@@ -140,6 +160,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
     if (!record || !panelEl) return;
 
     focus(id);
+    inertia.current?.cancel();
     const rect = panelEl.getBoundingClientRect();
     dragRef.current = {
       id,
@@ -151,6 +172,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
       width: rect.width,
       height: rect.height,
     };
+    glide.current = { id, width: rect.width, height: rect.height, lastX: e.clientX, lastY: e.clientY };
     setDraggingId(id);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -160,6 +182,12 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
     if (!drag || drag.id !== id || drag.pointerId !== e.pointerId) return;
     const dx = e.clientX - drag.startClientX;
     const dy = e.clientY - drag.startClientY;
+    const g = glide.current;
+    if (g) {
+      inertia.current?.track(e.clientX - g.lastX, e.clientY - g.lastY, performance.now());
+      g.lastX = e.clientX;
+      g.lastY = e.clientY;
+    }
     move(
       id,
       { x: drag.originX + dx, y: drag.originY + dy },
@@ -173,6 +201,7 @@ export function PanelManager({ controller, items, open = true }: PanelManagerPro
     if (!drag || drag.id !== id || drag.pointerId !== e.pointerId) return;
     dragRef.current = null;
     setDraggingId(null);
+    inertia.current?.release(performance.now());
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
