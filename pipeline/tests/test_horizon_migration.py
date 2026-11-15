@@ -68,8 +68,8 @@ def test_committed_profiles_are_a_clean_migration_of_the_legacy_commit():
         subprocess.run(["git", "cat-file", "-e", f"{mc.LEGACY_COMMIT}^{{commit}}"], cwd=mc.ROOT, check=True, capture_output=True)
     except (subprocess.CalledProcessError, FileNotFoundError):
         pytest.skip("legacy commit not available (shallow clone or no git)")
-    paths = sorted(mc.gen.OUT_DIR.glob("*_medium.json"))
-    assert len(paths) == 4
+    paths = [mc.gen.OUT_DIR / f"{s}_medium.json" for s in mc.LEGACY_SITES]
+    assert len(paths) == 4 and all(p.exists() for p in paths)
     for p in paths:
         new = json.loads(p.read_text(encoding="utf-8"))
         assert mc.compare(mc.legacy(p), new) == [], p.name

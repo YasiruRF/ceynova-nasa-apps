@@ -42,7 +42,8 @@ export type FetchHorizonJson = (siteId: string, landerClass: LanderClass) => Pro
 
 export function tierOf(horizon: Pick<HorizonProfile, 'resolutionM'>): Tier {
   if (horizon.resolutionM === null) return 'geometric';
-  return horizon.resolutionM <= 20 ? 'terrain_20m' : 'terrain_80m';
+  if (horizon.resolutionM <= 20) return 'terrain_20m';
+  return horizon.resolutionM <= 60 ? 'terrain_60m' : 'terrain_80m'; // SLDEM2015 patches are 59.2 m (T5.11)
 }
 
 interface Job { startMs: number; endMs: number; result: IntervalsResult | null; }

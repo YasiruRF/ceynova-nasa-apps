@@ -1,6 +1,6 @@
 export type BodyName = 'sun' | 'earth';
 export type VisState = 'clear' | 'marginal' | 'blocked';
-export type Tier = 'terrain_20m' | 'terrain_80m' | 'geometric';
+export type Tier = 'terrain_20m' | 'terrain_60m' | 'terrain_80m' | 'geometric';
 export type LanderClass = 'small' | 'medium' | 'large';
 
 export interface Site {

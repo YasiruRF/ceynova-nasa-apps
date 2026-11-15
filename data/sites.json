@@ -89,9 +89,13 @@
     "coord_kind": "touchdown",
     "coord_source": "https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html",
     "coord_note": "NSSDC lunar module position in the planetocentric mean Earth/polar axis frame (DE421), measured from LRO images (Wagner et al., Icarus 283, 2017). The NSSDC page was last updated 6 March 2017. Touchdown date not sourced in T1.4.",
-    "tier": "geometric",
+    "tier": "terrain_60m",
     "frame": "MOON_ME",
-    "horizon_files": null,
+    "horizon_files": {
+      "small": "horizon/apollo11_small.json",
+      "medium": "horizon/apollo11_medium.json",
+      "large": "horizon/apollo11_large.json"
+    },
     "date_landed_utc": null,
     "verified": false
   },
@@ -105,9 +109,13 @@
     "coord_kind": "touchdown",
     "coord_source": "https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html",
     "coord_note": "NSSDC lunar module position in the planetocentric mean Earth/polar axis frame (DE421), measured from LRO images (Wagner et al., Icarus 283, 2017). The NSSDC page was last updated 6 March 2017. Touchdown date not sourced in T1.4.",
-    "tier": "geometric",
+    "tier": "terrain_60m",
     "frame": "MOON_ME",
-    "horizon_files": null,
+    "horizon_files": {
+      "small": "horizon/apollo15_small.json",
+      "medium": "horizon/apollo15_medium.json",
+      "large": "horizon/apollo15_large.json"
+    },
     "date_landed_utc": null,
     "verified": false
   },
@@ -121,9 +129,13 @@
     "coord_kind": "touchdown",
     "coord_source": "https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html",
     "coord_note": "NSSDC lunar module position in the planetocentric mean Earth/polar axis frame (DE421), measured from LRO images (Wagner et al., Icarus 283, 2017). The NSSDC page was last updated 6 March 2017. Touchdown date not sourced in T1.4.",
-    "tier": "geometric",
+    "tier": "terrain_60m",
     "frame": "MOON_ME",
-    "horizon_files": null,
+    "horizon_files": {
+      "small": "horizon/apollo17_small.json",
+      "medium": "horizon/apollo17_medium.json",
+      "large": "horizon/apollo17_large.json"
+    },
     "date_landed_utc": null,
     "verified": false
   },
@@ -137,9 +149,13 @@
     "coord_kind": "touchdown",
     "coord_source": "https://www.lroc.asu.edu/posts/1087",
     "coord_note": "LROC post 'Chang'e 4 Lander Coordinates' (Mark Robinson, 11 January 2019): the lander set down on the plains of Von Karman crater at 45.457 S, 177.589 E, plus or minus 20 m, located in a NAC image taken before the landing. The same page gives the landing date as 3 January 2019; no time of day was read.",
-    "tier": "geometric",
+    "tier": "terrain_60m",
     "frame": "MOON_ME",
-    "horizon_files": null,
+    "horizon_files": {
+      "small": "horizon/change4_small.json",
+      "medium": "horizon/change4_medium.json",
+      "large": "horizon/change4_large.json"
+    },
     "date_landed_utc": "2019-01-03",
     "verified": false
   },
@@ -148,14 +164,18 @@
     "name": "Blue Ghost Mission 1 (Mare Crisium)",
     "mission": "Blue Ghost Mission 1",
     "category": "clps",
-    "lat_deg": 18.56,
+    "lat_deg": 18.562,
     "lon_deg_east": 61.81,
-    "coord_kind": "target",
-    "coord_source": "https://www.lroc.im-ldi.com/images/1400",
-    "coord_note": "LROC pre-landing page: the landing region is in eastern Mare Crisium, centred at 18.56 N, 61.81 E. This is the target region, not the touchdown point; no touchdown coordinates were found in the LROC pages read. A later LROC post says the lander set down on 2 March 2025 about 4000 m from the centre of Mons Latreille (https://lroc.im-ldi.com/image_tags/Robotic%20Spacecraft).",
-    "tier": "geometric",
+    "coord_kind": "touchdown",
+    "coord_source": "https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html",
+    "coord_note": "NSSDC 'Table of Anthropogenic Impacts and Spacecraft on the Moon' (last updated 13 August 2025): Blue Ghost 1 lander at 18.562 N, 61.810 E, landed 2 March 2025, marked as imaged by the LRO camera; coordinates in the DE421 mean Earth/polar axis frame. Replaces the pre-landing target 18.56 N, 61.81 E (https://www.lroc.im-ldi.com/images/1400) used before T5.11.",
+    "tier": "terrain_60m",
     "frame": "MOON_ME",
-    "horizon_files": null,
+    "horizon_files": {
+      "small": "horizon/blue_ghost_1_small.json",
+      "medium": "horizon/blue_ghost_1_medium.json",
+      "large": "horizon/blue_ghost_1_large.json"
+    },
     "date_landed_utc": "2025-03-02",
     "verified": false
   },
@@ -168,11 +188,355 @@
     "lon_deg_east": 1.44,
     "coord_kind": "touchdown",
     "coord_source": "https://www.nasa.gov/missions/lro/nasas-lro-images-intuitive-machines-odysseus-lander/",
-    "coord_note": "NASA: Odysseus came to rest at 80.13 S, 1.44 E, elevation 2,579 m, in a degraded 1 km crater where the slope is 12 degrees. NASA gives the landing as 22 February 2024 at 6:24 p.m. EST, which is 23:24 UTC (EST is UTC-5; the conversion is ours). Stays geometric because the site is about 3 km from the edge of the 80 S DEM (docs/Part03).",
-    "tier": "geometric",
+    "coord_note": "NASA: Odysseus came to rest at 80.13 S, 1.44 E, elevation 2,579 m, in a degraded 1 km crater where the slope is 12 degrees. NASA gives the landing as 22 February 2024 at 6:24 p.m. EST, which is 23:24 UTC (EST is UTC-5; the conversion is ours). The site is about 3 km from the edge of the 80 S DEMs, so its horizon comes from the 60 m LOLA 60 S DEM (T5.11).",
+    "tier": "terrain_60m",
     "frame": "MOON_ME",
-    "horizon_files": null,
+    "horizon_files": {
+      "small": "horizon/im1_odysseus_small.json",
+      "medium": "horizon/im1_odysseus_medium.json",
+      "large": "horizon/im1_odysseus_large.json"
+    },
     "date_landed_utc": "2024-02-22T23:24:00Z",
+    "verified": false
+  },
+  {
+    "id": "haworth_hw01",
+    "name": "Haworth (Artemis III candidate site HW01)",
+    "mission": null,
+    "category": "artemis_region",
+    "lat_deg": -86.7682,
+    "lon_deg_east": -20.514,
+    "coord_kind": "representative",
+    "coord_source": "https://doi.org/10.5281/zenodo.17084058",
+    "coord_note": "Candidate landing site HW01 in NASA's Artemis III candidate region Haworth, from Wueller et al. 2026 (JGR Planets 131, e2025JE009434, https://doi.org/10.1029/2025JE009434), companion data on Zenodo (CC-BY-4.0, LandingSites shapefile, field values -8.67682e+01 and -2.05140e+01). A site that meets the authors' Human Landing System slope and illumination criteria, not a NASA-selected landing point. The shapefile's geographic system is 'GCS_Moon_2000' on the 1737.4 km sphere; it is taken as MOON_ME (the LOLA frame) without conversion (unverified). Region list: NASA, Artemis III site selection update (https://ntrs.nasa.gov/citations/20250011660).",
+    "tier": "terrain_20m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/haworth_hw01_small.json",
+      "medium": "horizon/haworth_hw01_medium.json",
+      "large": "horizon/haworth_hw01_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "mons_mouton_plateau_mmp01",
+    "name": "Mons Mouton Plateau (Artemis III candidate site MMP01)",
+    "mission": null,
+    "category": "artemis_region",
+    "lat_deg": -85.1114,
+    "lon_deg_east": 26.7102,
+    "coord_kind": "representative",
+    "coord_source": "https://doi.org/10.5281/zenodo.17084058",
+    "coord_note": "Candidate landing site MMP01 in NASA's Artemis III candidate region Mons Mouton Plateau, from Wueller et al. 2026 (JGR Planets 131, e2025JE009434, https://doi.org/10.1029/2025JE009434), companion data on Zenodo (CC-BY-4.0, LandingSites shapefile, field values -8.51114e+01 and 2.67102e+01). A site that meets the authors' Human Landing System slope and illumination criteria, not a NASA-selected landing point. The shapefile's geographic system is 'GCS_Moon_2000' on the 1737.4 km sphere; it is taken as MOON_ME (the LOLA frame) without conversion (unverified). Region list: NASA, Artemis III site selection update (https://ntrs.nasa.gov/citations/20250011660).",
+    "tier": "terrain_20m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/mons_mouton_plateau_mmp01_small.json",
+      "medium": "horizon/mons_mouton_plateau_mmp01_medium.json",
+      "large": "horizon/mons_mouton_plateau_mmp01_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "nobile_rim_1_nr101",
+    "name": "Nobile Rim 1 (Artemis III candidate site NR101)",
+    "mission": null,
+    "category": "artemis_region",
+    "lat_deg": -85.295,
+    "lon_deg_east": 36.9168,
+    "coord_kind": "representative",
+    "coord_source": "https://doi.org/10.5281/zenodo.17084058",
+    "coord_note": "Candidate landing site NR101 in NASA's Artemis III candidate region Nobile Rim 1, from Wueller et al. 2026 (JGR Planets 131, e2025JE009434, https://doi.org/10.1029/2025JE009434), companion data on Zenodo (CC-BY-4.0, LandingSites shapefile, field values -8.52950e+01 and 3.69168e+01). A site that meets the authors' Human Landing System slope and illumination criteria, not a NASA-selected landing point. The shapefile's geographic system is 'GCS_Moon_2000' on the 1737.4 km sphere; it is taken as MOON_ME (the LOLA frame) without conversion (unverified). Region list: NASA, Artemis III site selection update (https://ntrs.nasa.gov/citations/20250011660).",
+    "tier": "terrain_20m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/nobile_rim_1_nr101_small.json",
+      "medium": "horizon/nobile_rim_1_nr101_medium.json",
+      "large": "horizon/nobile_rim_1_nr101_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "nobile_rim_2_nr201",
+    "name": "Nobile Rim 2 (Artemis III candidate site NR201)",
+    "mission": null,
+    "category": "artemis_region",
+    "lat_deg": -84.0539,
+    "lon_deg_east": 56.4813,
+    "coord_kind": "representative",
+    "coord_source": "https://doi.org/10.5281/zenodo.17084058",
+    "coord_note": "Candidate landing site NR201 in NASA's Artemis III candidate region Nobile Rim 2, from Wueller et al. 2026 (JGR Planets 131, e2025JE009434, https://doi.org/10.1029/2025JE009434), companion data on Zenodo (CC-BY-4.0, LandingSites shapefile, field values -8.40539e+01 and 5.64813e+01). A site that meets the authors' Human Landing System slope and illumination criteria, not a NASA-selected landing point. The shapefile's geographic system is 'GCS_Moon_2000' on the 1737.4 km sphere; it is taken as MOON_ME (the LOLA frame) without conversion (unverified). Region list: NASA, Artemis III site selection update (https://ntrs.nasa.gov/citations/20250011660).",
+    "tier": "terrain_20m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/nobile_rim_2_nr201_small.json",
+      "medium": "horizon/nobile_rim_2_nr201_medium.json",
+      "large": "horizon/nobile_rim_2_nr201_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "de_gerlache_rim_2_dgr201",
+    "name": "de Gerlache Rim 2 (Artemis III candidate site dGR201)",
+    "mission": null,
+    "category": "artemis_region",
+    "lat_deg": -88.3891,
+    "lon_deg_east": -68.8647,
+    "coord_kind": "representative",
+    "coord_source": "https://doi.org/10.5281/zenodo.17084058",
+    "coord_note": "Candidate landing site dGR201 in NASA's Artemis III candidate region de Gerlache Rim 2, from Wueller et al. 2026 (JGR Planets 131, e2025JE009434, https://doi.org/10.1029/2025JE009434), companion data on Zenodo (CC-BY-4.0, LandingSites shapefile, field values -8.83891e+01 and -6.88647e+01). A site that meets the authors' Human Landing System slope and illumination criteria, not a NASA-selected landing point. The shapefile's geographic system is 'GCS_Moon_2000' on the 1737.4 km sphere; it is taken as MOON_ME (the LOLA frame) without conversion (unverified). Region list: NASA, Artemis III site selection update (https://ntrs.nasa.gov/citations/20250011660).",
+    "tier": "terrain_20m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/de_gerlache_rim_2_dgr201_small.json",
+      "medium": "horizon/de_gerlache_rim_2_dgr201_medium.json",
+      "large": "horizon/de_gerlache_rim_2_dgr201_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "slater_plain_sp01",
+    "name": "Slater Plain (Artemis III candidate site SP01)",
+    "mission": null,
+    "category": "artemis_region",
+    "lat_deg": -87.4783,
+    "lon_deg_east": 124.521,
+    "coord_kind": "representative",
+    "coord_source": "https://doi.org/10.5281/zenodo.17084058",
+    "coord_note": "Candidate landing site SP01 in NASA's Artemis III candidate region Slater Plain, from Wueller et al. 2026 (JGR Planets 131, e2025JE009434, https://doi.org/10.1029/2025JE009434), companion data on Zenodo (CC-BY-4.0, LandingSites shapefile, field values -8.74783e+01 and 1.24521e+02). A site that meets the authors' Human Landing System slope and illumination criteria, not a NASA-selected landing point. The shapefile's geographic system is 'GCS_Moon_2000' on the 1737.4 km sphere; it is taken as MOON_ME (the LOLA frame) without conversion (unverified). Region list: NASA, Artemis III site selection update (https://ntrs.nasa.gov/citations/20250011660).",
+    "tier": "terrain_20m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/slater_plain_sp01_small.json",
+      "medium": "horizon/slater_plain_sp01_medium.json",
+      "large": "horizon/slater_plain_sp01_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "peak_near_cabeus_b_pcb01",
+    "name": "Peak near Cabeus B (Artemis III candidate site PCB01)",
+    "mission": null,
+    "category": "artemis_region",
+    "lat_deg": -83.7633,
+    "lon_deg_east": -69.9829,
+    "coord_kind": "representative",
+    "coord_source": "https://doi.org/10.5281/zenodo.17084058",
+    "coord_note": "Candidate landing site PCB01 in NASA's Artemis III candidate region Peak near Cabeus B, from Wueller et al. 2026 (JGR Planets 131, e2025JE009434, https://doi.org/10.1029/2025JE009434), companion data on Zenodo (CC-BY-4.0, LandingSites shapefile, field values -8.37633e+01 and -6.99829e+01). A site that meets the authors' Human Landing System slope and illumination criteria, not a NASA-selected landing point. The shapefile's geographic system is 'GCS_Moon_2000' on the 1737.4 km sphere; it is taken as MOON_ME (the LOLA frame) without conversion (unverified). Region list: NASA, Artemis III site selection update (https://ntrs.nasa.gov/citations/20250011660).",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/peak_near_cabeus_b_pcb01_small.json",
+      "medium": "horizon/peak_near_cabeus_b_pcb01_medium.json",
+      "large": "horizon/peak_near_cabeus_b_pcb01_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_tycho",
+    "name": "Tycho crater (Constellation region)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": -42.99,
+    "lon_deg_east": -11.2,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 1. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Tycho Crater'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_tycho_small.json",
+      "medium": "horizon/cx_tycho_medium.json",
+      "large": "horizon/cx_tycho_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_copernicus",
+    "name": "Copernicus (Constellation region)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": 9.85,
+    "lon_deg_east": -20.01,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 1. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Copernicus'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_copernicus_small.json",
+      "medium": "horizon/cx_copernicus_medium.json",
+      "large": "horizon/cx_copernicus_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_aristarchus_1",
+    "name": "Aristarchus 1 (Constellation region)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": 24.56,
+    "lon_deg_east": -48.95,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 1. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Aristarchus 1'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_aristarchus_1_small.json",
+      "medium": "horizon/cx_aristarchus_1_medium.json",
+      "large": "horizon/cx_aristarchus_1_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_marius_hills",
+    "name": "Marius Hills (Constellation region)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": 13.58,
+    "lon_deg_east": -55.8,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 2. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Marius Hills'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_marius_hills_small.json",
+      "medium": "horizon/cx_marius_hills_medium.json",
+      "large": "horizon/cx_marius_hills_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_reiner_gamma",
+    "name": "Reiner Gamma (Constellation region)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": 7.53,
+    "lon_deg_east": -58.56,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 2. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Reiner Gamma'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_reiner_gamma_small.json",
+      "medium": "horizon/cx_reiner_gamma_medium.json",
+      "large": "horizon/cx_reiner_gamma_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_gruithuisen",
+    "name": "Gruithuisen domes (Constellation region)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": 36.03,
+    "lon_deg_east": -40.14,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 1. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Gruithuisen'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_gruithuisen_small.json",
+      "medium": "horizon/cx_gruithuisen_medium.json",
+      "large": "horizon/cx_gruithuisen_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_alphonsus",
+    "name": "Alphonsus crater (Constellation region)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": -12.56,
+    "lon_deg_east": -2.16,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 1. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Alphonsus Crater'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_alphonsus_small.json",
+      "medium": "horizon/cx_alphonsus_medium.json",
+      "large": "horizon/cx_alphonsus_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_mare_crisium",
+    "name": "Mare Crisium (Constellation region)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": 10.68,
+    "lon_deg_east": 58.84,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 1. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Mare Crisium'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_mare_crisium_small.json",
+      "medium": "horizon/cx_mare_crisium_medium.json",
+      "large": "horizon/cx_mare_crisium_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_orientale_1",
+    "name": "Orientale 1 (Constellation region, western limb)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": -26.2,
+    "lon_deg_east": -95.38,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 1. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Orientale 1'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_orientale_1_small.json",
+      "medium": "horizon/cx_orientale_1_medium.json",
+      "large": "horizon/cx_orientale_1_large.json"
+    },
+    "date_landed_utc": null,
+    "verified": false
+  },
+  {
+    "id": "cx_tsiolkovsky",
+    "name": "Tsiolkovsky crater (Constellation region, far side)",
+    "mission": null,
+    "category": "candidate",
+    "lat_deg": -19.35,
+    "lon_deg_east": 128.51,
+    "coord_kind": "representative",
+    "coord_source": "https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/EXTRAS/SHAPEFILE/CX_TARGETS/CX_TARGETS_180.DBF",
+    "coord_note": "Region-of-interest centre from NASA's Constellation Program list of 50 candidate regions (2009; LROC RDR shapefile CX_TARGETS_180, https://wms.lroc.asu.edu/lroc/view_rdr/SHAPEFILE_CX_TARGETS; cite Lucey et al. 2009, LEAG review of Constellation Program Regions of Interest, LRO Science Targeting Meeting abstract 6022). Constellation tier 2. A representative centre of a region, not a landing point; the program is no longer active. The shapefile gives coordinates in the IAU Moon 2000 geographic system; they are taken as MOON_ME without conversion (unverified, differences of a few hundred metres are possible). Shapefile name: 'Tsiolkovsky Crater'.",
+    "tier": "terrain_60m",
+    "frame": "MOON_ME",
+    "horizon_files": {
+      "small": "horizon/cx_tsiolkovsky_small.json",
+      "medium": "horizon/cx_tsiolkovsky_medium.json",
+      "large": "horizon/cx_tsiolkovsky_large.json"
+    },
+    "date_landed_utc": null,
     "verified": false
   }
 ]

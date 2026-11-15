@@ -16,7 +16,9 @@
 | **NASA JPL Horizons System** | Validation Only | `pipeline/validation/horizons_compare.py`, `pipeline/reports/horizons_raw/` | Independent check of SPICE ephemeris accuracy (`<= 0.000021°` across 80 comparisons); never called at runtime. |
 | **NASA PGDA Product 69** (`AVGVISIB_85S_060M_201608*.TIF`) | Validation Only | `data/validation/` (local), `pipeline/validation/product69_compare.py` | Cross-checks 2024–2040 average Sun/Earth visibility for the 4 curated south-polar sites; never used at runtime. |
 | **NASA LRO `LDEM_75S_30MPP_ADJ.TIF`** (PGDA Product 90) | Consistency Check Only | `pipeline/horizon/dem75_check.py` | Read remotely once to verify `im1_odysseus` near the 80°S DEM edge (`im1_odysseus` stays `geometric` at runtime). |
-| **SLDEM2015** (LOLA + Kaguya, 60°S–60°N) | Deferred / Unused | `docs/citations.md`, `docs/Data_Source.md` | Deferred for non-polar terrain horizons; not used in this release (non-polar sites use `geometric` horizons). |
+| **SLDEM2015** (LOLA + Kaguya, 60°S–60°N) | Runtime (via generated files) | `pipeline/horizon/patches.py`, `data/horizon/*.json` | 150 km patches read by range requests for the `terrain_60m` sites between 55°S and 55°N (T5.11). |
+| **LOLA `LDEM_60S_60MPP_ADJ`** (PGDA Product 90) | Runtime (via generated files) | `pipeline/horizon/patches.py` | 60 m patches for IM-1 and Peak near Cabeus B (T5.11). |
+| **Wueller et al. 2026 landing sites** (Zenodo 17084058) and **NASA Constellation Regions of Interest** (LROC CX_TARGETS) | Site coordinates | `pipeline/sites/build.py`, `data/sites.json` | 7 Artemis III candidate sites and 10 candidate regions (T5.11). |
 
 ## NASA Data & Resources
 
@@ -34,7 +36,7 @@
 
 - **NASA CGI Moon Kit** (`T5.10`) — Global colour and elevation textures for offline 3D WebGL2 Moon rendering (reduced for browser delivery; not used for quantitative horizon calculations).
 - **USGS / IAU Planetary Nomenclature (Lunar Feature Names)** (`T5.10`) — Approved crater and region names/reference points converted to a lightweight GeoJSON subset for map labels, kept separate from spacecraft landing-site coordinates.
-- **SLDEM2015** (`T5.11`, **deferred, not used in this release**) — Merged LRO LOLA and Kaguya Terrain Camera elevation model (60°S–60°N, ~60 m/pixel) for non-polar terrain horizons (Apollo 11, 15, 17 and Chang'e-4). See the T5.11 status note in `docs/PHASES.md`.
+- **SLDEM2015** (`T5.11`) — Merged LRO LOLA and Kaguya Terrain Camera elevation model (60°S–60°N, ~59 m/pixel), read as per-site patches for the `terrain_60m` horizons. See the T5.11 status note in `docs/PHASES.md`.
 
 ## Team Collected Links
 

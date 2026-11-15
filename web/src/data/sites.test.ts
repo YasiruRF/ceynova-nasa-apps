@@ -8,10 +8,11 @@ const entry = {
 };
 
 describe('parseSites', () => {
-  it('reads the committed catalogue: 10 pins, ids unique', () => {
+  it('reads the committed catalogue: 27 pins, ids unique, every one terrain-aware (T5.11)', () => {
     const sites = parseSites(catalogue);
-    expect(sites).toHaveLength(10);
-    expect(new Set(sites.map((s) => s.id)).size).toBe(10);
+    expect(sites).toHaveLength(27);
+    expect(new Set(sites.map((s) => s.id)).size).toBe(27);
+    expect(sites.filter((s) => s.tier === 'terrain_60m')).toHaveLength(17);
     expect(sites.map((s) => s.id)).toEqual((catalogue as Array<{ id: string }>).map((c) => c.id));
   });
 

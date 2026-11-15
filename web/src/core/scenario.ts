@@ -64,6 +64,7 @@ export function coverageMessage(s: Scenario): string | null {
 
 const TIER_NAME: Record<Tier, string> = {
   terrain_20m: 'terrain-aware at 20 m',
+  terrain_60m: 'terrain-aware at 60 m',
   terrain_80m: 'terrain-aware at 80 m',
   geometric: 'geometric with a flat horizon',
 };
