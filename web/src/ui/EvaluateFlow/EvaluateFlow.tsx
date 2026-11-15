@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { pendingMessage } from '../../core/capabilities';
 import type { HorizonProfile, LanderClass, MetricsResult, Site } from '../../core/types';
 import type { ScenarioResult } from '../../data/science';
 import { MetricCards } from '../MetricCards/MetricCards';
@@ -147,11 +146,11 @@ function TerrainNote({ result }: { result: ScenarioResult | null }) {
     return (
       <p className="ef-note" role="note">
         <strong>Flat-horizon model.</strong> This site has no validated terrain horizon, so Sun and Earth visibility here ignores hills and crater rims
-        and can be optimistic. {pendingMessage('slope-analysis')}
+        and can be optimistic.
       </p>
     );
   }
-  return <p className="ef-note" role="note">Terrain-aware horizon: {TIER_LABEL[result.tier]}. Slope and elevation layers: {pendingMessage('slope-analysis')}</p>;
+  return <p className="ef-note" role="note">Terrain-aware horizon: {TIER_LABEL[result.tier]}.</p>;
 }
 
 /**

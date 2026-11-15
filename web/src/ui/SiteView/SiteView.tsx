@@ -250,6 +250,13 @@ export function SiteView({
       if (el) el.textContent = `Az ${formatAz(r.azDeg)} / El ${formatSigned(r.elDeg)} / Clearance ${r.clearanceDeg === null ? 'unknown' : formatSigned(r.clearanceDeg)} / ${r.state}`;
     }
   };
+  // Turns the camera to where the Sun or Earth is right now; below the horizon it looks along the skyline.
+  const lookAt = (body: 'sun' | 'earth') => {
+    const sample = availableSample(clock.getTimeMs());
+    if (!sample || !horizon) return;
+    const p = skyOf(body, sample, site, resolveObserverAltitudeM(site, horizon, horizon.observerHeightM));
+    if (Number.isFinite(p.azDeg)) sceneRef.current?.setView({ yawDeg: p.azDeg, pitchDeg: Math.max(0, p.elDeg) });
+  };
   useClockFrame(clock, push);
   useEffect(() => {
     push(clock.getTimeMs());
@@ -333,7 +340,7 @@ export function SiteView({
             <button type="button" className="mv-nav" onClick={onBackToMoon}>
               Moon
             </button>
-            <button type="button" className="mv-nav" disabled title="Planned (T4.4)">
+            <button type="button" className="mv-nav" disabled title="Not available in the site view">
               System
             </button>
           </div>
@@ -358,6 +365,12 @@ export function SiteView({
                 Timeline
               </button>
             )}
+            <button type="button" className="mv-nav sv-look sv-look--sun" onClick={() => lookAt('sun')} title="Turn to face the Sun">
+              Face Sun
+            </button>
+            <button type="button" className="mv-nav sv-look sv-look--earth" onClick={() => lookAt('earth')} title="Turn to face Earth">
+              Face Earth
+            </button>
             <button type="button" className="mv-nav" onClick={() => sceneRef.current?.resetView()}>
               Reset view
             </button>

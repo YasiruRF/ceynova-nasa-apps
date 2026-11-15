@@ -28,7 +28,7 @@ const DAY_MS = 86_400_000;
 const LINK = decodePermalink(window.location.search);
 const LINK_CUSTOM = LINK.a ? parseCustomId(LINK.a.siteId) : null;
 const TODAY_UTC_MS = Math.floor(Date.now() / DAY_MS) * DAY_MS;
-const INITIAL_WINDOW = { startMs: LINK.a?.startMs ?? Date.now(), durationMs: LINK.a?.durationMs ?? 29.5 * DAY_MS };
+const INITIAL_WINDOW = { startMs: LINK.a?.startMs ?? Date.now(), durationMs: LINK.a?.durationMs ?? 14 * DAY_MS };
 const yearLoader = createYearLoader(httpFetchYear(import.meta.env.BASE_URL));
 /** Ephemeris sample on the main thread, or null when that time is not loaded. */
 const sampleOrNull = availableSample;
@@ -383,6 +383,9 @@ export function App() {
   }, [workspace.open, workspace.detail, workspace.screen]);
 
 
+  // The play bar's window: the days the animation runs over.
+  const playWindow = { startMs: win.startMs, durationMs: win.durationMs, onWindow: changeWindow, busy: windowBusy, error: windowError };
+
   const openSiteSky = () => {
     if (!selectedId && sites?.[0]) setSelectedId(sites[0].id);
     setScale('site');
@@ -421,7 +424,7 @@ export function App() {
         onClearUserPins={onClearUserPins}
       >
         <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
-        <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />
+        <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} window={playWindow} />
       </MoonView>
       {scale === 'site' && activeSite && (
         <SiteView
@@ -439,7 +442,7 @@ export function App() {
           workspace={workspace}
         >
           <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
-          <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />
+          <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} window={playWindow} />
         </SiteView>
       )}
     </>
