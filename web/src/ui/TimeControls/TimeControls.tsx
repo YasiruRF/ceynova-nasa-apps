@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SPEED_PRESETS, type ClockStore, type EventKind } from '../../core/clock';
 import type { BodyName } from '../../core/types';
-import { MockBadge } from '../components';
+import { MockBadge, SourceTag } from '../components';
 import { formatUtc } from '../MoonView/labels';
 import { useClock, useClockFrame } from '../useClock';
 import {
   EVENT_LABEL,
   elapsedLabel,
+  fromUtcInput,
+  isLive,
   neighbourSpeed,
   scrubTo,
   speedLabel,
   stateLine,
   stepMessage,
+  timeRelation,
+  toUtcInput,
   windowFraction,
 } from './timeControlsLogic';
 import './TimeControls.css';
@@ -32,18 +36,59 @@ export interface TimeControlsProps {
   bar?: boolean;
   /** Drawn between the buttons and the scrubber (the timeline strips, T3.3). */
   children?: ReactNode;
+  /**
+   * Moves the window so it holds `tMs` and puts the clock there; `live` also starts playing at 1 s per
+   * second. Rejects with a readable message when that date has no ephemeris data.
+   */
+  onGoTo?: (tMs: number, live: boolean) => Promise<void>;
 }
+
+const RELATION_LABEL = { past: 'Past', now: 'Now', future: 'Future' } as const;
 
 /**
  * Time controls (T3.6, Part 7): play and pause, speed presets, loop, step to the next
  * event and a scrubber. Everything drives the one clock. The playing state and the
  * speed are always on screen. The scrubber thumb is moved every frame outside React.
  */
-export function TimeControls({ clock, eventsAreMock, bar = false, children }: TimeControlsProps) {
+export function TimeControls({ clock, eventsAreMock, bar = false, children, onGoTo }: TimeControlsProps) {
   const s = useClock(clock);
   const rangeEl = useRef<HTMLInputElement>(null);
   const fillEl = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState('');
+  const [draft, setDraft] = useState(() => toUtcInput(clock.getTimeMs()));
+  const editing = useRef(false);
+  // The real current time, re-read on every render (playback re-renders about 10 times a second).
+  const realNow = Date.now();
+  const live = isLive(s.playing, s.speedSimSecPerRealSec, s.tMs, realNow);
+  const relation = timeRelation(s.tMs, realNow);
+
+  useEffect(() => {
+    if (!editing.current) setDraft(toUtcInput(s.tMs));
+  }, [s.tMs]);
+
+  // A hidden tab stops frames, so the clock falls behind real time. Coming back while following the
+  // real clock, snap to it again.
+  useEffect(() => {
+    let wasLive = false;
+    const onVis = () => {
+      const st = clock.getState();
+      if (document.hidden) wasLive = isLive(st.playing, st.speedSimSecPerRealSec, clock.getTimeMs(), Date.now());
+      else if (wasLive && clock.getState().playing) clock.setTime(Date.now());
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [clock]);
+
+  const goTo = (tMs: number, asLive: boolean) => {
+    if (!onGoTo) return;
+    setMessage('');
+    onGoTo(tMs, asLive).catch((err: Error) => setMessage(err.message));
+  };
+  const goToDraft = () => {
+    const ms = fromUtcInput(draft);
+    if (ms === null) setMessage('Enter a date and time in UTC.');
+    else goTo(ms, false);
+  };
 
   const place = (tMs: number) => {
     const { windowStartMs, windowEndMs } = clock.getState();
@@ -101,13 +146,23 @@ export function TimeControls({ clock, eventsAreMock, bar = false, children }: Ti
               key={v}
               type="button"
               className="tc-seg"
-              aria-pressed={v === s.speedSimSecPerRealSec}
-              onClick={() => clock.setSpeed(v)}
+              aria-pressed={v === Math.abs(s.speedSimSecPerRealSec)}
+              onClick={() => clock.setSpeed(s.speedSimSecPerRealSec < 0 ? -v : v)}
             >
               {speedLabel(v)}
             </button>
           ))}
         </div>
+
+        <button
+          type="button"
+          className="tc-seg"
+          aria-pressed={s.speedSimSecPerRealSec < 0}
+          title="Run time backwards"
+          onClick={() => clock.setSpeed(-s.speedSimSecPerRealSec)}
+        >
+          Reverse
+        </button>
 
         <button type="button" className="tc-seg tc-loop" aria-pressed={s.loop} onClick={() => clock.setLoop(!s.loop)}>
           Loop
@@ -125,6 +180,37 @@ export function TimeControls({ clock, eventsAreMock, bar = false, children }: Ti
           </div>
         </details>
       </div>
+
+      {onGoTo && (
+        <div className="tc-when">
+          <span className="tc-chip" data-relation={relation} data-live={live}>
+            {live ? 'Live' : RELATION_LABEL[relation]}
+          </span>
+          <label className="tc-when__field">
+            <span className="tc-when__label">Go to (UTC)</span>
+            <input
+              className="tc-when__input"
+              type="datetime-local"
+              min="1969-01-01T00:00"
+              max="2040-12-01T00:00"
+              value={draft}
+              onFocus={() => (editing.current = true)}
+              onBlur={() => (editing.current = false)}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && goToDraft()}
+            />
+          </label>
+          <button type="button" className="tc-seg" onClick={goToDraft}>
+            Go
+          </button>
+          <button type="button" className="tc-seg" aria-pressed={live} onClick={() => goTo(Date.now(), true)}>
+            Live
+          </button>
+          <span className="tc-when__src">
+            <SourceTag source="nasa" /> Sun, Earth, Moon from the NASA ephemeris
+          </span>
+        </div>
+      )}
 
       {children}
 
