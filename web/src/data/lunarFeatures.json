@@ -1,0 +1,203 @@
+{
+  "type": "FeatureCollection",
+  "name": "Lunar_Features_Curated_IAU_USGS",
+  "source": "https://planetarynames.wr.usgs.gov/",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "shackleton",
+      "properties": {
+        "name": "Shackleton",
+        "featureType": "Crater",
+        "diameterKm": 20.9,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [129.78, -89.67]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "de_gerlache",
+      "properties": {
+        "name": "de Gerlache",
+        "featureType": "Crater",
+        "diameterKm": 32.7,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-88.34, -88.48]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shoemaker",
+      "properties": {
+        "name": "Shoemaker",
+        "featureType": "Crater",
+        "diameterKm": 50.9,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [44.9, -88.1]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "haworth",
+      "properties": {
+        "name": "Haworth",
+        "featureType": "Crater",
+        "diameterKm": 51.4,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-5.17, -87.45]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "faustini",
+      "properties": {
+        "name": "Faustini",
+        "featureType": "Crater",
+        "diameterKm": 42.5,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [84.31, -87.18]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "mons_malapert",
+      "properties": {
+        "name": "Mons Malapert",
+        "featureType": "Mons",
+        "diameterKm": 67.0,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-1.67, -85.98]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "cabeus",
+      "properties": {
+        "name": "Cabeus",
+        "featureType": "Crater",
+        "diameterKm": 100.6,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-42.13, -85.33]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "nobile",
+      "properties": {
+        "name": "Nobile",
+        "featureType": "Crater",
+        "diameterKm": 79.3,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [53.27, -85.28]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "mons_mouton",
+      "properties": {
+        "name": "Mons Mouton",
+        "featureType": "Mons",
+        "diameterKm": 130.0,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [31.0, -84.6]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "amundsen",
+      "properties": {
+        "name": "Amundsen",
+        "featureType": "Crater",
+        "diameterKm": 103.4,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [83.39, -84.44]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "tycho",
+      "properties": {
+        "name": "Tycho",
+        "featureType": "Crater",
+        "diameterKm": 85.3,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-11.22, -43.3]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "mare_tranquillitatis",
+      "properties": {
+        "name": "Mare Tranquillitatis",
+        "featureType": "Mare",
+        "diameterKm": 875.8,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [30.83, 8.35]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "copernicus",
+      "properties": {
+        "name": "Copernicus",
+        "featureType": "Crater",
+        "diameterKm": 96.1,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-20.08, 9.62]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "mare_imbrium",
+      "properties": {
+        "name": "Mare Imbrium",
+        "featureType": "Mare",
+        "diameterKm": 1145.5,
+        "source": "IAU/USGS Gazetteer of Planetary Nomenclature (https://planetarynames.wr.usgs.gov/)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-14.91, 34.72]
+      }
+    }
+  ]
+}

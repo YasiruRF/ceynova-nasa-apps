@@ -206,6 +206,43 @@
   color: var(--text-primary);
 }
 
+/* ---- lunar IAU/USGS cartographic feature labels ---- */
+.mv-features {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease 1.4s;
+}
+.mv[data-ready='true'][data-entered='true'] .mv-features {
+  opacity: 1;
+}
+.mv[data-entered='false'] .mv-features {
+  visibility: hidden;
+  pointer-events: none;
+}
+.mv-feature {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin-left: -48px;
+  margin-top: -8px;
+  width: 96px;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.56);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+.mv-feature[data-hidden='true'] {
+  visibility: hidden;
+}
+
 /* ---- chrome ---- */
 .mv-chrome {
   position: absolute;

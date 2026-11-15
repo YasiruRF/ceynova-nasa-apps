@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import landerClassesDoc from '../../../data/lander_classes.json';
 import { LANDER_PANEL_AREA_M2, MARGIN_DEG, OBSERVER_HEIGHT_M } from './config';
 
 describe('MARGIN_DEG', () => {
@@ -13,8 +12,7 @@ describe('MARGIN_DEG', () => {
 
 describe('lander_classes.json (T1.8)', () => {
   it('matches OBSERVER_HEIGHT_M and LANDER_PANEL_AREA_M2 and labels every example value', () => {
-    const raw = readFileSync(resolve(__dirname, '../../../data/lander_classes.json'), 'utf8');
-    const doc = JSON.parse(raw) as {
+    const doc = landerClassesDoc as {
       classes: Record<string, { id: string; height_m: number; panel_area_m2: number; example?: boolean; source?: string | null }>;
     };
     for (const cls of ['small', 'medium', 'large'] as const) {

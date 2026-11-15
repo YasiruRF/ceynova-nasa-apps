@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import sw from '../../public/sw.js?raw';
 import { decodePermalink, encodePermalink, parseCustomId } from './permalink';
 import type { Scenario } from './types';
 
@@ -30,9 +29,6 @@ describe('permalinks (CONTRACTS section 9)', () => {
 });
 
 describe('service worker (web/public/sw.js)', () => {
-  const swPath = resolve(__dirname, '../../public/sw.js');
-  const sw = readFileSync(swPath, 'utf8');
-
   it('defines a versioned cache and removes stale caches on activate', () => {
     expect(sw).toMatch(/const CACHE_NAME\s*=\s*'ceynova-v\d+'/);
     expect(sw).toContain("'install'");
