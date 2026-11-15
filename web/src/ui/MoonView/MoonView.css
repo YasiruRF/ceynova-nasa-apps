@@ -363,11 +363,11 @@
   color: var(--text-primary);
   padding-right: 4px;
 }
-.mv-header__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent-red);
+.mv-header__logo {
+  height: 18px;
+  width: auto;
+  display: block;
+  flex: none;
 }
 .mv-header__sep {
   width: 1px;
