@@ -436,6 +436,7 @@
 .tc[data-open='false'] .tc-row > .tc-seg:not(.tc-more),
 .tc[data-open='false'] .tc-step,
 .tc[data-open='false'] .tc-when,
+.tc[data-open='false'] .tc-extras,
 .tc[data-open='false'] .tc-message {
   display: none;
 }
@@ -456,3 +457,11 @@
 .tc-key i[data-b='sun'] { background: var(--data-sun); }
 .tc-key i[data-b='earth'] { background: var(--data-earth); }
 .tc-key i[data-b='moon'] { background: var(--text-secondary); }
+
+/* Phones: the opened bar is a drawer that scrolls instead of covering the Moon, with the two dates side by side. */
+@media (max-width: 640px) {
+  .tc[data-bar='true'] { max-height: 55dvh; overflow-y: auto; }
+  .tc-window { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .tc-window .tc-seg { grid-column: 1 / -1; }
+  .tc-window .tc-when__input { width: 100%; min-width: 0; }
+}

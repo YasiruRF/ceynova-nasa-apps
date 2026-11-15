@@ -99,7 +99,8 @@ export function TimeControls({ clock, eventsAreMock, bar = false, children, onGo
   const fillEl = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState('');
   // Expanded by default: show play, state, scrubber, speed, loop, events and go-to date from the start.
-  const [open, setOpen] = useState(true);
+  // On a phone the bar starts collapsed (play and scrubber only); the rest opens with the toggle.
+  const [open, setOpen] = useState(() => !(typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches));
   const [draft, setDraft] = useState(() => toUtcInput(clock.getTimeMs()));
   const editing = useRef(false);
   // The real current time, re-read on every render (playback re-renders about 10 times a second).
