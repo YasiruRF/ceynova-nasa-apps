@@ -55,8 +55,8 @@ export function TimeControls({ clock, eventsAreMock, bar = false, children, onGo
   const rangeEl = useRef<HTMLInputElement>(null);
   const fillEl = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState('');
-  // Slim by default: play, state and scrubber. Speed, loop, events and go-to open on request.
-  const [open, setOpen] = useState(false);
+  // Expanded by default: show play, state, scrubber, speed, loop, events and go-to date from the start.
+  const [open, setOpen] = useState(true);
   const [draft, setDraft] = useState(() => toUtcInput(clock.getTimeMs()));
   const editing = useRef(false);
   // The real current time, re-read on every render (playback re-renders about 10 times a second).

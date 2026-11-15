@@ -24,6 +24,9 @@
 .mv-canvas:active {
   cursor: grabbing;
 }
+.mv[data-pin-mode='true'] .mv-canvas {
+  cursor: crosshair;
+}
 .mv[data-ready='true'] .mv-canvas {
   opacity: 1;
 }
@@ -97,6 +100,15 @@
 /* Tier by ring style as well as text, never by colour alone. */
 .mv-pin[data-tier='geometric'] .mv-pin__ring {
   border-style: dashed;
+}
+.mv-pin[data-user-pin='true'] .mv-pin__ring {
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+.mv-pin[data-user-pin='true']:hover .mv-pin__ring,
+.mv-pin[data-user-pin='true']:focus-visible .mv-pin__ring,
+.mv-pin[data-user-pin='true'][data-selected='true'] .mv-pin__ring {
+  transform: rotate(45deg) scale(1.45);
 }
 .mv-pin__ring::after {
   content: '';
@@ -724,4 +736,75 @@
   border: 1px solid var(--border);
   border-radius: 4px;
   animation: mv-reveal-soft 0.9s var(--ease-praxis) both;
+}
+
+/* ---- lunar region dividers & hover pop-up ---- */
+.mv-regions {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-praxis);
+}
+.mv[data-ready='true'][data-entered='true'] .mv-regions {
+  opacity: 1;
+}
+.mv[data-entered='false'] .mv-regions,
+.mv[data-system='true'] .mv-regions,
+.mv[data-chrome='false'] .mv-regions {
+  opacity: 0;
+}
+
+.mv-region-pop {
+  position: fixed;
+  z-index: 6;
+  width: 248px;
+  padding: 10px 12px;
+  pointer-events: none;
+  background: rgba(10, 10, 12, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+  color: var(--text-primary);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  animation: mv-reveal-soft 0.18s var(--ease-praxis) both;
+}
+.mv-region-pop__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.mv-region-pop__name {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+.mv-region-pop__range {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.mv-region-pop__desc {
+  margin: 0 0 6px;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-data);
+}
+.mv-region-pop__coords {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  color: var(--text-hud);
 }

@@ -1,10 +1,11 @@
-import { BACKEND_MAX_LAT_DEG } from '../../core/config';
+import { BACKEND_SLDEM_MAX_LAT_DEG } from '../../core/config';
 import { createGeometricHorizon } from '../../core/observer';
 import type { HorizonProfile, Site, Tier } from '../../core/types';
 import { FAILURE_LABEL, fetchCustomHorizon, type BackendOptions } from '../../data/backendClient';
 import type { Coords } from './customCoords';
 
 export const CUSTOM_ID = 'custom';
+export const MAX_USER_PINS = 5;
 /** ASSUMPTION: observer height for a custom point, the same 2 m the catalogue sites use. */
 export const CUSTOM_HEIGHT_M = 2;
 
@@ -16,16 +17,16 @@ export interface CustomSiteResult {
   note: string;
 }
 
-function build(coords: Coords, tier: Tier): Site {
+export function buildCustomSite(coords: Coords, tier: Tier, id = CUSTOM_ID, name?: string): Site {
   return {
-    id: CUSTOM_ID,
-    name: `Custom point ${coords.latDeg.toFixed(3)}, ${coords.lonDegEast.toFixed(3)}`,
+    id,
+    name: name ?? `Custom point ${coords.latDeg.toFixed(3)}, ${coords.lonDegEast.toFixed(3)}`,
     latDeg: coords.latDeg,
     lonDegEast: coords.lonDegEast,
     tier,
     category: 'custom',
     coordKind: 'custom',
-    coordSource: 'Entered by you',
+    coordSource: id === CUSTOM_ID ? 'Entered by you' : 'Pinned by you',
     coordNote: '',
     verified: true,
   };
@@ -39,13 +40,15 @@ function build(coords: Coords, tier: Tier): Site {
 export async function resolveCustomSite(
   coords: Coords,
   backendUrl: string | undefined,
-  opts: BackendOptions = {},
+  opts: BackendOptions & { id?: string; name?: string } = {},
 ): Promise<CustomSiteResult> {
-  if (coords.latDeg > BACKEND_MAX_LAT_DEG) {
+  const id = opts.id ?? CUSTOM_ID;
+  const name = opts.name;
+  if (coords.latDeg > BACKEND_SLDEM_MAX_LAT_DEG) {
     return {
-      site: build(coords, 'geometric'),
+      site: buildCustomSite(coords, 'geometric', id, name),
       profile: null,
-      note: `North of ${Math.abs(BACKEND_MAX_LAT_DEG)}\u00b0 S there is no terrain data, so this point uses a geometric flat horizon.`,
+      note: `North of ${BACKEND_SLDEM_MAX_LAT_DEG}\u00b0 N there is no terrain data, so this point uses a geometric flat horizon.`,
     };
   }
   const r = await fetchCustomHorizon(backendUrl, { ...coords, heightM: CUSTOM_HEIGHT_M }, opts);
@@ -53,13 +56,13 @@ export async function resolveCustomSite(
     // Geometry must use the coordinates the backend actually computed (they are rounded).
     const used = { latDeg: r.profile.latDeg, lonDegEast: r.profile.lonDegEast };
     return {
-      site: build(used, r.tier),
-      profile: { ...r.profile, siteId: CUSTOM_ID },
+      site: buildCustomSite(used, r.tier, id, name),
+      profile: { ...r.profile, siteId: id },
       note: `Terrain computed by the backend at ${r.profile.resolutionM} m resolution.`,
     };
   }
   return {
-    site: build(coords, 'geometric'),
+    site: buildCustomSite(coords, 'geometric', id, name),
     profile: null,
     note: `Terrain data unavailable: ${FAILURE_LABEL[r.reason]} Showing a geometric flat horizon instead.`,
   };

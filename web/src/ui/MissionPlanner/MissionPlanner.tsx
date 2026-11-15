@@ -1,7 +1,8 @@
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
+import { EPHEMERIS_COVERAGE_YEARS } from '../../core/config';
 import {
-  DURATIONS, GEOMETRIC_WARNING, PRESETS, applyPreset, buildOpsSchedule, classify, durationMs, edit, findTopLaunchWindows, formatMissionBrief,
+  GEOMETRIC_WARNING, PRESETS, applyPreset, buildOpsSchedule, classify, durationMs, edit, findTopLaunchWindows, formatMissionBrief,
   formatTime, readMetrics, type PlannerState, type PresetId, type Zone,
 } from '../../core/planner';
 import { delayExplorer } from '../../core/scoring';
@@ -13,7 +14,7 @@ import { DataTable } from '../DataTable';
 import { TIER_LABEL } from '../MoonView/labels';
 import { FlightPath } from './FlightPath';
 import { OpsScheduleBar } from './OpsScheduleBar';
-import { GOAL, PRIORITY, REGION, VEHICLE, WHY, type Opt } from './options';
+import { PRIORITY, REGION, WHY, type Opt } from './options';
 import { RegionSketch } from './graphics';
 import { usePicks } from './usePicks';
 import { WindowHeatmap } from './WindowHeatmap';
@@ -76,11 +77,21 @@ export interface MissionPlannerProps {
  * search, and the surface operations schedule with a copyable brief. Limits are never NASA values; outcomes
  * are cautious-first (Confirmed, Possible, Fail). All numbers come from the same science store as the rest of the app.
  */
+const AVAILABLE_YEARS: number[] = EPHEMERIS_COVERAGE_YEARS.flatMap(({ first, last }) =>
+  Array.from({ length: last - first + 1 }, (_, i) => first + i),
+);
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const daysInUtcMonth = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+
 export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWindow, loadedStartMs, permalink }: MissionPlannerProps) {
   const [step, setStep] = useState(0);
   const [zone, setZone] = useState<Zone>('utc');
   const [changeSite, setChangeSite] = useState(false);
   const [copied, setCopied] = useState('');
+  const [durationDraft, setDurationDraft] = useState(() => String(Math.round(plan.durationDays)));
+  useEffect(() => {
+    setDurationDraft(String(Math.round(plan.durationDays)));
+  }, [plan.durationDays]);
   const science = useScience();
   const version = science.version();
   const picks = usePicks(plan, sites);
@@ -152,17 +163,10 @@ export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWi
         <>
           <section className="mp-sec" aria-label="About the mission">
             <h3 className="ws-h">About the mission</h3>
-            <Seg legend="Kind of mission" why={WHY.vehicle} options={VEHICLE} value={plan.vehicle} onChange={(v) => set({ vehicle: v })} />
-            <Seg legend="Main goal" why={WHY.goal} options={GOAL} value={plan.goal} onChange={(v) => set({ goal: v })} />
             <Seg legend="Where on the Moon" why={WHY.region} options={REGION} value={plan.region} onChange={(v) => set({ region: v })} />
             <RegionSketch region={plan.region} />
             <Seg legend="Sites with no terrain data" why={WHY.flat} options={[{ value: 'in', label: 'Include, flagged', hint: '' }, { value: 'out', label: 'Leave out', hint: '' }]} value={plan.includeFlat ? 'in' : 'out'} onChange={(v) => set({ includeFlat: v === 'in' })} />
             <Seg legend="If two sites are close, which matters more" why={WHY.priority} options={PRIORITY} value={plan.priority} onChange={(v) => set({ priority: v })} />
-            <div className="mp-q">
-              <label className="mp-q__legend" htmlFor="mp-slope">Steepest slope you can land on (optional)</label>
-              <p className="mp-q__why">{WHY.slope}</p>
-              <input id="mp-slope" className="mp-input" type="number" min={0} max={45} inputMode="decimal" placeholder="Not sure" value={plan.maxSlopeDeg ?? ''} onChange={(e) => set({ maxSlopeDeg: e.target.value === '' ? null : Number(e.target.value) })} />
-            </div>
           </section>
 
           <section className="mp-sec" aria-label="Spacecraft limits">
@@ -208,13 +212,73 @@ export function MissionPlanner({ plan, onPlan, sites, clock, sitePanel, onLoadWi
 
           <section className="mp-sec" aria-label="Trade-offs">
             <h3 className="ws-h">Trade-offs</h3>
+            {(() => {
+              const cur = new Date(plan.startMs);
+              const year = cur.getUTCFullYear();
+              const month = cur.getUTCMonth();
+              const day = cur.getUTCDate();
+              const maxDay = daysInUtcMonth(year, month);
+              const years = AVAILABLE_YEARS.includes(year) ? AVAILABLE_YEARS : [...AVAILABLE_YEARS, year].sort((a, b) => a - b);
+              const setDate = (y: number, m: number, d: number) => {
+                const clampedDay = Math.min(d, daysInUtcMonth(y, m));
+                set({ startMs: Date.UTC(y, m, clampedDay), windowStartMs: null });
+              };
+              const setToday = () => {
+                const now = new Date();
+                const ny = now.getUTCFullYear();
+                const targetY = AVAILABLE_YEARS.includes(ny) ? ny : AVAILABLE_YEARS[AVAILABLE_YEARS.length - 1];
+                setDate(targetY, now.getUTCMonth(), now.getUTCDate());
+              };
+              return (
+                <div className="mp-q">
+                  <span className="mp-q__legend">Earliest touchdown (UTC)</span>
+                  <div className="mp-date-row">
+                    <select aria-label="Year (UTC)" className="mp-input" value={year} onChange={(e) => setDate(Number(e.target.value), month, day)}>
+                      {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                    <select aria-label="Month (UTC)" className="mp-input" value={month} onChange={(e) => setDate(year, Number(e.target.value), day)}>
+                      {MONTH_NAMES.map((name, idx) => <option key={name} value={idx}>{name}</option>)}
+                    </select>
+                    <select aria-label="Day (UTC)" className="mp-input" value={Math.min(day, maxDay)} onChange={(e) => setDate(year, month, Number(e.target.value))}>
+                      {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{String(d).padStart(2, '0')}</option>)}
+                    </select>
+                    <button type="button" className="ws-toggle" onClick={setToday}>Today</button>
+                  </div>
+                  <p className="mp-q__why">The year-long search starts here. Dates are UTC; Sun and Earth positions exist for 1969 to 1972, 2019 and 2024 to 2040.</p>
+                </div>
+              );
+            })()}
             <div className="mp-q">
-              <label className="mp-q__legend" htmlFor="mp-start">Earliest touchdown (UTC)</label>
-              <input id="mp-start" className="mp-input" type="date" min="1969-01-01" max="2040-11-30" value={new Date(plan.startMs).toISOString().slice(0, 10)}
-                onChange={(e) => { const ms = Date.parse(`${e.target.value}T00:00:00Z`); if (Number.isFinite(ms)) set({ startMs: ms, windowStartMs: null }); }} />
-              <p className="mp-q__why">The year-long search starts here. Dates are UTC; Sun and Earth positions exist for 1969 to 1972, 2019 and 2024 to 2040.</p>
+              <label className="mp-q__legend" htmlFor="mp-duration">Mission duration (days)</label>
+              <div className="mp-dur-row">
+                <input
+                  id="mp-duration"
+                  className="mp-input mp-dur-input"
+                  type="number"
+                  min={1}
+                  max={29}
+                  step={1}
+                  inputMode="numeric"
+                  value={durationDraft}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setDurationDraft(raw);
+                    if (/^\d+$/.test(raw)) {
+                      const n = Number(raw);
+                      if (n >= 1 && n <= 29) limit({ durationDays: n, windowStartMs: null });
+                    }
+                  }}
+                  onBlur={() => {
+                    const parsed = Number.parseInt(durationDraft, 10);
+                    const clamped = Number.isFinite(parsed) ? Math.max(1, Math.min(29, parsed)) : Math.round(plan.durationDays);
+                    setDurationDraft(String(clamped));
+                    if (clamped !== plan.durationDays) limit({ durationDays: clamped, windowStartMs: null });
+                  }}
+                />
+                <span className="mp-dur-unit">days (1–29)</span>
+              </div>
+              <p className="mp-q__why">Integer mission length up to one lunar day/night cycle (29 days).</p>
             </div>
-            <Seg legend="Mission duration" options={DURATIONS.map((d) => ({ value: d, label: `${d} d`, hint: '' }))} value={plan.durationDays as 3} onChange={(v) => limit({ durationDays: v, windowStartMs: null })} />
             <Slider label="Solar mast height offset" unit="m" min={0} max={20} step={1} value={plan.mastM} onChange={(v) => set({ mastM: v })} note="Recorded in the brief only. The horizon files assume a 2 m lander, so this does not change any result here." />
             <Seg legend="Comms architecture" options={[{ value: 'dte', label: 'Direct-to-Earth (DTE)', hint: '' }, { value: 'relay', label: 'Lunar relay assumed', hint: 'Assumption: relaxes the Earth limit.' }]} value={plan.comms} onChange={(v) => set({ comms: v })} />
             <Seg legend="Time zone" options={[{ value: 'utc', label: 'UTC', hint: '' }, { value: 'colombo', label: 'UTC+5:30', hint: 'Asia/Colombo' }]} value={zone} onChange={setZone} />

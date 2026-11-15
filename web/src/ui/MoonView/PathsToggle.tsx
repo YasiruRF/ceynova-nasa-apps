@@ -20,13 +20,37 @@ export interface PathsToggleProps {
   onChange: (on: boolean) => void;
   /** Anything that can move the panels; the box re-checks which side is free when it changes. */
   watch: unknown;
+  /** Optional legend lines shown when checked; defaults to the Moon-scale Sun, Earth and Moon orbit key. */
+  legend?: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }>;
+  /** Optional secondary checkbox toggles rendered inside the same box. */
+  extraToggles?: Array<{
+    label: string;
+    checked: boolean;
+    onChange: (on: boolean) => void;
+    title?: string;
+  }>;
+  /** Optional user-pin placement controls (hidden in System scale). */
+  pinning?: {
+    active: boolean;
+    count: number;
+    max: number;
+    notice: string | null;
+    onToggle: () => void;
+    onClear?: () => void;
+  };
 }
+
+const DEFAULT_LEGEND: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }> = [
+  { tone: 'sun', label: 'Sun: where it has been and will be' },
+  { tone: 'earth', label: 'Earth' },
+  { tone: 'moon', label: 'Moon orbit (schematic)' },
+];
 
 /**
  * The "Show paths" box. It sits on whichever side has more free space and glides across when panels open, close or
  * move, so it never covers a panel.
  */
-export function PathsToggle({ checked, onChange, watch }: PathsToggleProps) {
+export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND, extraToggles, pinning }: PathsToggleProps) {
   const [side, setSide] = useState<Side>('right');
   const [narrow, setNarrow] = useState(false);
   const timer = useRef(0);
@@ -69,10 +93,43 @@ export function PathsToggle({ checked, onChange, watch }: PathsToggleProps) {
       </label>
       {checked && (
         <ul className="mv-paths__key">
-          <li><i data-b="sun" /> Sun: where it has been and will be</li>
-          <li><i data-b="earth" /> Earth</li>
-          <li><i data-b="moon" /> Moon orbit (schematic)</li>
+          {legend.map((item) => (
+            <li key={item.tone}><i data-b={item.tone} /> {item.label}</li>
+          ))}
         </ul>
+      )}
+      {extraToggles?.map((toggle) => (
+        <label key={toggle.label} className="mv-paths__row" style={{ marginTop: 8 }} title={toggle.title}>
+          <input
+            type="checkbox"
+            checked={toggle.checked}
+            onChange={(e) => toggle.onChange(e.target.checked)}
+          />
+          <span className="mv-paths__box" aria-hidden="true" />
+          <span className="mv-paths__label">{toggle.label}</span>
+        </label>
+      ))}
+      {pinning && (
+        <div className="mv-paths__pins">
+          <button
+            type="button"
+            className="mv-paths__pinbtn"
+            aria-pressed={pinning.active}
+            onClick={pinning.onToggle}
+            title="Toggle pin placement (or Shift+click on the Moon)"
+          >
+            {pinning.active ? 'Done pinning' : `Drop pin (${pinning.count}/${pinning.max})`}
+          </button>
+          {pinning.count > 0 && pinning.onClear && (
+            <button type="button" className="mv-paths__clear" onClick={pinning.onClear}>
+              Clear
+            </button>
+          )}
+          {pinning.notice && <p className="mv-paths__notice" role="status">{pinning.notice}</p>}
+          {pinning.active && !pinning.notice && (
+            <p className="mv-paths__hint">Click anywhere on the Moon</p>
+          )}
+        </div>
       )}
     </div>
   );

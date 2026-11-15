@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 // @ts-ignore
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveCustomSite } from './customSite';
+import { MAX_USER_PINS, buildCustomSite, resolveCustomSite } from './customSite';
 
 declare const __dirname: string;
 const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../tests/fixtures/horizon_v2_synthetic.json'), 'utf8'));
@@ -20,7 +20,7 @@ describe('resolveCustomSite', () => {
   it('is geometric north of the DEM without calling the backend', async () => {
     let called = false;
     const spy = (async () => ((called = true), ok)) as unknown as typeof fetch;
-    const r = await resolveCustomSite({ latDeg: -60, lonDegEast: 0 }, 'http://b', { fetchFn: spy });
+    const r = await resolveCustomSite({ latDeg: 75, lonDegEast: 0 }, 'http://b', { fetchFn: spy });
     expect(called).toBe(false);
     expect(r.site.tier).toBe('geometric');
     expect(r.profile).toBeNull();
@@ -37,5 +37,16 @@ describe('resolveCustomSite', () => {
     expect(c.site.tier).toBe('geometric');
     expect(c.profile).toBeNull();
     expect(c.note).toMatch(/did not answer in time/);
+  });
+
+  it('supports custom ids and labels for user-placed pins up to the limit', async () => {
+    expect(MAX_USER_PINS).toBe(5);
+    const pin = buildCustomSite({ latDeg: 12.34, lonDegEast: -45.67 }, 'geometric', 'user-pin-1', 'Pin 1');
+    expect(pin.id).toBe('user-pin-1');
+    expect(pin.name).toBe('Pin 1');
+    expect(pin.coordSource).toBe('Pinned by you');
+    const r = await resolveCustomSite({ latDeg: -85, lonDegEast: 30 }, 'http://b', { fetchFn: ok, id: 'user-pin-2', name: 'Pin 2' });
+    expect(r.site.id).toBe('user-pin-2');
+    expect(r.profile?.siteId).toBe('user-pin-2');
   });
 });

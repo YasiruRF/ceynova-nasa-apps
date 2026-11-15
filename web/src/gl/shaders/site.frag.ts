@@ -104,8 +104,8 @@ vec3 moonSurface(vec3 rd, float elDeg, float horDeg) {
   float earthLit = 0.5 * (1.0 - dot(uSunDir, earthDir));
   col += albedo * max(dot(nb, earthDir), 0.0) * earthLit * EARTHSHINE * vec3(0.62, 0.76, 1.0);
 
-  // Subtle ambient floor so unlit silhouettes stay distinguishable from pure-black sky.
-  col += albedo * 0.014;
+  // Ambient floor so unlit lunar regolith stays clearly separated from the pure-black sky.
+  col += albedo * 0.055 + vec3(0.014, 0.015, 0.019);
   return col;
 }
 
@@ -299,12 +299,12 @@ void main() {
     float terrainCov = smoothstep(horDeg + pxDeg * 0.75, horDeg - pxDeg * 0.75, elDeg);
     vec3 terrainCol = terrainCov > 0.001 ? moonSurface(rd, elDeg, horDeg) : vec3(0.0);
 
-    // Subtle 1.2 px skyline crest hairline.
+    // Crisp 1.2 px skyline crest hairline so the terrain ridge separates from the dark sky.
     float crest = smoothstep(pxDeg * 1.4, 0.0, abs(elDeg - horDeg));
-    vec3 crestCol = vec3(0.45, 0.45, 0.48) * crest * 0.45;
+    vec3 crestCol = vec3(0.62, 0.64, 0.70) * crest * 0.75;
 
     col = terrainCol * terrainCov + crestCol;
-    alpha = max(terrainCov, crest * 0.45);
+    alpha = max(terrainCov, crest * 0.75);
 
     // Thin translucent margin band along the skyline [horDeg, horDeg + uMarginDeg].
     if (uMarginDeg > 0.0) {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FLIGHT_PHASES, bezier, flightPlan, missionAt, pathFraction, type P2 } from '../../core/flight';
+import { FLIGHT_PHASES, bezier, earthMoonDistanceKm, flightPlan, missionAt, pathFraction, transferMetrics, type P2 } from '../../core/flight';
 import { formatTime, type Zone } from '../../core/planner';
 import './FlightPath.css';
 
@@ -42,6 +42,8 @@ function Shuttle() {
  */
 export function FlightPath({ touchdownMs, transitDays, surfaceDays, zone }: FlightPathProps) {
   const plan = useMemo(() => flightPlan(touchdownMs, transitDays, surfaceDays), [touchdownMs, transitDays, surfaceDays]);
+  const distInfo = useMemo(() => earthMoonDistanceKm(touchdownMs), [touchdownMs]);
+  const transfer = useMemo(() => transferMetrics(distInfo.km), [distInfo.km]);
   const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [s, setS] = useState(0); // 0..1 along the whole mission
   const [playing, setPlaying] = useState(!reduce);
@@ -70,6 +72,7 @@ export function FlightPath({ touchdownMs, transitDays, surfaceDays, zone }: Flig
   const state = missionAt(plan, tMs);
   const u = pathFraction(tf);
   const pos = bezier(CURVE, u);
+  const liveTransit = transfer.speedAt(u);
   const rel = (tMs - plan.touchdownMs) / 86_400_000;
   const passed = plan.phases.filter((p) => p.atMs <= tMs + 1);
   const current = passed[passed.length - 1];
@@ -169,7 +172,29 @@ export function FlightPath({ touchdownMs, transitDays, surfaceDays, zone }: Flig
         <strong>{formatTime(tMs, zone)}</strong>
         <span>{rel < 0 ? `T${rel.toFixed(1)} d` : `T+${rel.toFixed(1)} d`}</span>
         <span>{phaseLabel}</span>
+        {state.stage === 'transit' && (
+          <span>{Math.round(liveTransit.distKm).toLocaleString('en-US')} km · {liveTransit.speedKmS.toFixed(2)} km/s</span>
+        )}
       </p>
+
+      <dl className="fp-metrics" aria-label="Calculated transfer estimates">
+        <div>
+          <dt>Earth–Moon ({distInfo.source})</dt>
+          <dd>{Math.round(distInfo.km).toLocaleString('en-US')} km</dd>
+        </div>
+        <div>
+          <dt>Hohmann time</dt>
+          <dd>{transfer.hohmannDays.toFixed(2)} d</dd>
+        </div>
+        <div>
+          <dt>TLI Δv (185 km LEO)</dt>
+          <dd>{transfer.tliDvKmS.toFixed(2)} km/s</dd>
+        </div>
+        <div>
+          <dt>LOI Δv (100 km LLO)</dt>
+          <dd>{transfer.loiDvKmS.toFixed(2)} km/s</dd>
+        </div>
+      </dl>
 
       <div className="fp-bar" aria-hidden="true">
         <span className="fp-bar__flight" style={{ width: `${FLIGHT_SHARE * 100}%` }}>Flight {transitDays} d</span>

@@ -18,6 +18,7 @@ import { useClockFrame } from '../useClock';
 import { PathsToggle } from './PathsToggle';
 import './PathsToggle.css';
 import { TravelLines } from './travelLines';
+import { LUNAR_REGIONS, LunarRegionsOverlay, classifyLunarRegion, type LunarRegionId } from './lunarRegions';
 import { useDockReserve } from '../useDockReserve';
 import type { Outcome } from '../../core/types';
 import { WORKSPACE_PANELS, type WorkspaceBinding } from '../Workspace/workspace';
@@ -63,6 +64,12 @@ export interface MoonViewProps {
   outcomes?: Record<string, Outcome> | null;
   /** Workspace panels (sites, metrics, clearance, compare, method) opened from the header. */
   workspace?: WorkspaceBinding;
+  /** User-placed pin ids (up to maxUserPins) and handlers to add/remove them. */
+  userPinIds?: ReadonlySet<string>;
+  maxUserPins?: number;
+  onAddUserPin?: (coords: { latDeg: number; lonDegEast: number }) => boolean;
+  onRemoveUserPin?: (id: string) => void;
+  onClearUserPins?: () => void;
   /** Extra interface drawn over the scene (time controls and later panels). */
   children?: ReactNode;
 }
@@ -104,6 +111,11 @@ export function MoonView({
   onSystemScale,
   workspace,
   outcomes,
+  userPinIds,
+  maxUserPins = 5,
+  onAddUserPin,
+  onRemoveUserPin,
+  onClearUserPins,
   children,
 }: MoonViewProps) {
   const rootRef = useRef<HTMLElement>(null);
@@ -120,12 +132,32 @@ export function MoonView({
   const [texturesReady, setTexturesReady] = useState(false);
   const [chrome, setChrome] = useState(true);
   // Travel lines: Sun, Earth and Moon paths over the clock window (a 2D overlay on the scene).
-  const [showPaths, setShowPaths] = useState(true);
-  const showPathsRef = useRef(true);
+  const [showPaths, setShowPaths] = useState(false);
+  const showPathsRef = useRef(false);
   showPathsRef.current = showPaths;
+  // Illuminating Moon & Earth indicators in System view (independent of Show paths).
+  const [showSystemBodies, setShowSystemBodies] = useState(true);
+  const showSystemBodiesRef = useRef(true);
+  showSystemBodiesRef.current = showSystemBodies;
   const trailsCanvas = useRef<HTMLCanvasElement>(null);
   const trailsRef = useRef<TravelLines | null>(null);
+  const regionsCanvas = useRef<HTMLCanvasElement>(null);
+  const regionsRef = useRef<LunarRegionsOverlay | null>(null);
+  const [hoverRegion, setHoverRegion] = useState<{
+    id: LunarRegionId;
+    latDeg: number;
+    lonDegEast: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const hoverRegionIdRef = useRef<LunarRegionId | null>(null);
+  hoverRegionIdRef.current = hoverRegion?.id ?? null;
+  const showRegionsRef = useRef(false);
+  showRegionsRef.current = entered && !systemScale && chrome;
   const [descending, setDescending] = useState(false);
+  const [pinMode, setPinMode] = useState(false);
+  const [pinNotice, setPinNotice] = useState<string | null>(null);
+  const downPtRef = useRef<{ x: number; y: number } | null>(null);
   const prevActiveRef = useRef(active);
 
   const onSelectRef = useRef(onSelect);
@@ -143,12 +175,24 @@ export function MoonView({
       tier: q === 'high' || q === 'low' ? q : coarse ? 'low' : 'high',
       onFrame: (cam, w, h) => {
         const tl = trailsRef.current;
+        const mix = sceneRef.current?.getSystemMix() ?? 0;
         if (tl) {
-          if (showPathsRef.current) {
-            const st = clock.getState();
-            tl.sync(st.windowStartMs, st.windowEndMs);
-            tl.draw(cam, w, h, clock.getTimeMs(), sceneRef.current?.getSystemMix() ?? 0);
+          if (showPathsRef.current || (mix > 0.02 && showSystemBodiesRef.current)) {
+            if (showPathsRef.current) {
+              const st = clock.getState();
+              tl.sync(st.windowStartMs, st.windowEndMs);
+            }
+            tl.draw(cam, w, h, clock.getTimeMs(), mix, {
+              showPaths: showPathsRef.current,
+              showSystemBodies: showSystemBodiesRef.current,
+            });
           } else tl.clear();
+        }
+        const rl = regionsRef.current;
+        if (rl) {
+          if (showRegionsRef.current && mix < 0.25) {
+            rl.draw(cam, w, h, hoverRegionIdRef.current, Math.max(0, 1 - mix * 4));
+          } else rl.clear();
         }
         const aspect = w / h;
         const placed = placePins(sitesRef.current, cam, aspect);
@@ -178,6 +222,7 @@ export function MoonView({
     const scene = made.scene;
     sceneRef.current = scene;
     if (trailsCanvas.current) trailsRef.current = new TravelLines(trailsCanvas.current);
+    if (regionsCanvas.current) regionsRef.current = new LunarRegionsOverlay(regionsCanvas.current);
     let alive = true;
     scene
       .loadTextures(import.meta.env.BASE_URL)
@@ -187,6 +232,7 @@ export function MoonView({
       alive = false;
       sceneRef.current = null;
       trailsRef.current = null;
+      regionsRef.current = null;
       scene.dispose();
     };
   }, []);
@@ -216,7 +262,7 @@ export function MoonView({
   // Pins and travel lines are drawn by the scene's frame callback, so ask for a frame when they change.
   useEffect(() => {
     sceneRef.current?.invalidate();
-  }, [sites, selectedId, chrome, entered, showPaths]);
+  }, [sites, selectedId, chrome, entered, showPaths, showSystemBodies, systemScale, hoverRegion?.id]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -359,6 +405,9 @@ export function MoonView({
                 </Chip>
               )}
               <Chip onClick={() => sceneRef.current?.flyTo(panelSite.latDeg, panelSite.lonDegEast)}>Centre on site</Chip>
+              {userPinIds?.has(panelSite.id) && onRemoveUserPin && (
+                <Chip onClick={() => onRemoveUserPin(panelSite.id)}>Remove pin</Chip>
+              )}
               <Chip
                 onClick={() => {
                   onSelect(null);
@@ -391,14 +440,61 @@ export function MoonView({
       ref={rootRef}
       className="mv"
       data-ready={ready}
-      data-bar={Boolean(selected)}
+      data-bar="true"
       data-system={systemScale}
       data-chrome={chrome && !descending}
       data-entered={entered}
+      data-pin-mode={pinMode && !systemScale}
       aria-hidden={!active}
       style={active ? undefined : { visibility: 'hidden', pointerEvents: 'none' }}
     >
-      <canvas ref={canvasRef} className="mv-canvas" aria-label="The Moon with landing-site pins. Drag to orbit." />
+      <canvas
+        ref={canvasRef}
+        className="mv-canvas"
+        aria-label="The Moon with landing-site pins. Drag to orbit."
+        onPointerMove={(e) => {
+          if (!entered || systemScale || !chrome || e.buttons !== 0 || e.pointerType === 'touch') {
+            if (hoverRegion) setHoverRegion(null);
+            return;
+          }
+          const hit = sceneRef.current?.raycastAt(e.clientX, e.clientY) ?? null;
+          if (!hit) {
+            if (hoverRegion) setHoverRegion(null);
+            return;
+          }
+          setHoverRegion({
+            id: classifyLunarRegion(hit.latDeg, hit.lonDegEast),
+            latDeg: hit.latDeg,
+            lonDegEast: hit.lonDegEast,
+            x: e.clientX,
+            y: e.clientY,
+          });
+        }}
+        onPointerLeave={() => {
+          downPtRef.current = null;
+          if (hoverRegion) setHoverRegion(null);
+        }}
+        onPointerDown={(e) => {
+          downPtRef.current = { x: e.clientX, y: e.clientY };
+          if (hoverRegion) setHoverRegion(null);
+        }}
+        onPointerUp={(e) => {
+          const down = downPtRef.current;
+          downPtRef.current = null;
+          if (!down || !entered || systemScale || !onAddUserPin) return;
+          if (!pinMode && !e.shiftKey) return;
+          if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+          const hit = sceneRef.current?.raycastAt(e.clientX, e.clientY);
+          if (!hit) return;
+          const ok = onAddUserPin(hit);
+          if (ok) {
+            setPinNotice(null);
+          } else {
+            setPinNotice(`Maximum ${maxUserPins} pins — remove one to add another.`);
+          }
+        }}
+      />
+      <canvas ref={regionsCanvas} className="mv-regions" aria-hidden="true" />
       <canvas ref={trailsCanvas} className="mv-trails" aria-hidden="true" />
 
       <div className="mv-features" aria-hidden="true">
@@ -425,6 +521,7 @@ export function MoonView({
             className="mv-pin"
             tabIndex={entered ? 0 : -1}
             data-tier={s.tier === 'geometric' ? 'geometric' : 'terrain'}
+            data-user-pin={userPinIds?.has(s.id) ? 'true' : undefined}
             data-selected={s.id === selectedId}
             data-outcome={outcomes?.[s.id]}
             data-hidden="true"
@@ -525,12 +622,33 @@ export function MoonView({
 
         {entered && systemScale && (
           <p className="mv-ntsl" role="note">
-            To scale: the Moon and Earth are drawn at their real size and distance. The Sun is far beyond the frame; its direction and the lighting are real.
+            Scaled 6× for visibility: the Moon and Earth are drawn at 6× their true size relative to their orbital distance. The Sun is far beyond the frame; its direction and the lighting are real.
           </p>
         )}
 
         {entered && !selected && !systemScale && (
           <p className="mv-hint">Drag to orbit · Scroll or pinch to zoom · Select a pin · Space plays or pauses · H hides the interface</p>
+        )}
+
+        {entered && !systemScale && chrome && hoverRegion && (
+          <aside
+            className="mv-region-pop"
+            role="status"
+            aria-live="off"
+            style={{
+              left: `${Math.min(hoverRegion.x + 16, window.innerWidth - 264)}px`,
+              top: `${Math.max(72, Math.min(hoverRegion.y + 16, window.innerHeight - 130))}px`,
+            }}
+          >
+            <div className="mv-region-pop__head">
+              <span className="mv-region-pop__name">{LUNAR_REGIONS[hoverRegion.id].label}</span>
+              <span className="mv-region-pop__range">{LUNAR_REGIONS[hoverRegion.id].range}</span>
+            </div>
+            <p className="mv-region-pop__desc">{LUNAR_REGIONS[hoverRegion.id].summary}</p>
+            <p className="mv-region-pop__coords">
+              {formatLat(hoverRegion.latDeg)} · {formatLonEast(hoverRegion.lonDegEast)}
+            </p>
+          </aside>
         )}
 
         <p className="mv-credit">
@@ -541,7 +659,34 @@ export function MoonView({
           <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
 
-        {entered && <PathsToggle checked={showPaths} onChange={setShowPaths} watch={`${workspace?.planPage}${[...(workspace?.open ?? [])].join()}${Boolean(selected)}`} />}
+        {entered && (
+          <PathsToggle
+            checked={showPaths}
+            onChange={setShowPaths}
+            watch={`${workspace?.planPage}${[...(workspace?.open ?? [])].join()}${Boolean(selected)}${userPinIds?.size ?? 0}${pinMode}`}
+            extraToggles={systemScale ? [{ label: 'Highlight Moon & Earth', checked: showSystemBodies, onChange: setShowSystemBodies }] : undefined}
+            pinning={
+              onAddUserPin && !systemScale
+                ? {
+                    active: pinMode,
+                    count: userPinIds?.size ?? 0,
+                    max: maxUserPins,
+                    notice: pinNotice,
+                    onToggle: () => {
+                      setPinMode((v) => !v);
+                      setPinNotice(null);
+                    },
+                    onClear: onClearUserPins
+                      ? () => {
+                          onClearUserPins();
+                          setPinNotice(null);
+                        }
+                      : undefined,
+                  }
+                : undefined
+            }
+          />
+        )}
 
         {entered && children}
       </div>

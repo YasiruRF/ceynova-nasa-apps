@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GEOMETRIC_WARNING, WEIGHTS, durationMs, formatDate, regionOf, type Outcome, type PlannerState, type SitePick } from '../../core/planner';
+import { GEOMETRIC_WARNING, durationMs, formatDate, regionOf, type Outcome, type PlannerState, type SitePick } from '../../core/planner';
 import type { Site } from '../../core/types';
 import { useScience } from '../../data/scienceClient';
 import { SourceTag } from '../components';
@@ -67,7 +67,6 @@ export function WhereToLand({ plan, sites, onTarget, onShow, onOutcomes, onEdit 
   const top = ranked.find((p) => p.site.id === focus) ?? ranked.find((p) => p.site.id === plan.siteId) ?? ranked[0] ?? null;
   const dur = durationMs(plan);
   const detail = top ? science.scenario({ siteId: top.site.id, landerClass: 'medium', startMs: top.startMs, durationMs: dur }) : null;
-  const [ws, we, wb] = WEIGHTS[plan.priority];
   const tier = detail?.tier ?? top?.site.tier;
 
   return (
@@ -175,26 +174,6 @@ export function WhereToLand({ plan, sites, onTarget, onShow, onOutcomes, onEdit 
           </ol>
         </section>
       )}
-
-      <details className="ar-more" open>
-        <summary>What we could not check</summary>
-        <ul>
-          <li>{plan.maxSlopeDeg === null ? 'Surface slope: no slope data yet.' : `Your ${plan.maxSlopeDeg} degree slope limit: recorded, but there is no slope data to check it against.`}</li>
-          <li>Landing hazards (boulders, small craters): no hazard map is used.</li>
-          <li>Whether a radio link would actually close: only geometric line of sight to Earth is checked.</li>
-          {plan.goal === 'resources' && <li>Water ice and permanently shadowed regions: not part of this tool yet.</li>}
-          {plan.goal === 'science' && <li>Geology and science value of the site: not scored.</li>}
-          {plan.vehicle === 'crewed' && <li>Crew safety and vehicle limits: this tool is not a landing-safety assessment.</li>}
-          <li>Solar mast height ({plan.mastM} m): recorded only. The horizon files assume a 2 m lander.</li>
-        </ul>
-      </details>
-      <details className="ar-more">
-        <summary>How we ranked</summary>
-        <p>
-          Confirmed first, then Possible, then Fail. Inside a group, a weighted share of the stay: Sun above terrain horizon {Math.round(ws * 100)}%, line of sight to Earth {Math.round(we * 100)}%, both together {Math.round(wb * 100)}%. These weights are our assumption.
-        </p>
-        <p>Sun above terrain horizon and line of sight to Earth are geometric. They are not a power figure, a radio link or a landing-safety assessment.</p>
-      </details>
     </div>
   );
 }

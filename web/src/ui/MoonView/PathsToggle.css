@@ -100,6 +100,51 @@
 .mv-paths__key i[data-b='moon'] {
   border-top-style: dashed;
 }
+.mv-paths__pins {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mv-paths__pinbtn,
+.mv-paths__clear {
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.mv-paths__pinbtn:hover,
+.mv-paths__clear:hover {
+  border-color: var(--text-secondary);
+}
+.mv-paths__pinbtn[aria-pressed='true'] {
+  background: var(--text-primary);
+  color: var(--bg);
+  border-color: var(--text-primary);
+}
+.mv-paths__hint,
+.mv-paths__notice {
+  margin: 2px 0 0;
+  flex-basis: 100%;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--text-hud);
+}
+.mv-paths__notice {
+  color: var(--text-primary);
+}
 .mv-trails {
   position: absolute;
   inset: 0;

@@ -43,14 +43,14 @@ export interface Body {
 }
 
 /** World positions and sizes of the three bodies, at true scale. The Moon is the origin of MOON_ME. */
-export function placeBodies(inputs: FrameInputs): Body[] {
+export function placeBodies(inputs: FrameInputs, bodyScale = 1): Body[] {
   return [
-    { kind: 'moon', pos: [0, 0, 0], radius: MOON_RADIUS, boundRadius: MOON_RADIUS },
+    { kind: 'moon', pos: [0, 0, 0], radius: MOON_RADIUS * bodyScale, boundRadius: MOON_RADIUS * bodyScale },
     {
       kind: 'earth',
       pos: scale(inputs.earthPosKm, kmToWorld(1)),
-      radius: EARTH_RADIUS,
-      boundRadius: EARTH_RADIUS * 1.0165, // atmosphere top (1.0157) plus a little slack
+      radius: EARTH_RADIUS * bodyScale,
+      boundRadius: EARTH_RADIUS * bodyScale * 1.0165, // atmosphere top (1.0157) plus a little slack
     },
     {
       kind: 'sun',
@@ -161,14 +161,14 @@ export class BodyRenderer {
   }
 
   /** Draws every body that is on screen. `only` limits drawing to some bodies. */
-  draw(cam: Camera, inputs: FrameInputs, width: number, height: number, only?: BodyKind[]): void {
+  draw(cam: Camera, inputs: FrameInputs, width: number, height: number, only?: BodyKind[], bodyScale = 1): void {
     const gl = this.gl;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // premultiplied colour
     gl.disable(gl.DEPTH_TEST);
 
     const basis = [...cam.right, ...cam.up, ...cam.forward];
-    for (const body of drawOrder(placeBodies(inputs), cam.pos)) {
+    for (const body of drawOrder(placeBodies(inputs, bodyScale), cam.pos)) {
       if (only && !only.includes(body.kind)) continue;
       const rel = sub(body.pos, cam.pos); // double precision here, float32 only after this
       const rect = bodyRect(rel, body.boundRadius, cam, width / height, 4 / Math.min(width, height));

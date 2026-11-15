@@ -155,7 +155,15 @@ export function Compare({ clock, sites, siteA, startMs, mock, initialShift }: Co
             <label className="ws-label" htmlFor={`${uid}-site`}>
               Site for B
             </label>
-            <select id={`${uid}-site`} className="ws-input cmp-select" value={siteB?.id ?? ''} onChange={(e) => smoothly(() => setSiteBId(e.target.value))}>
+            <select
+              id={`${uid}-site`}
+              className="ws-input cmp-select"
+              value={siteB?.id ?? ''}
+              onChange={(e) => {
+                const id = e.target.value;
+                smoothly(() => setSiteBId(id));
+              }}
+            >
               {sites
                 .filter((s) => s.id !== siteA.id)
                 .map((s) => (
@@ -177,7 +185,15 @@ export function Compare({ clock, sites, siteA, startMs, mock, initialShift }: Co
         <label className="ws-label" htmlFor={`${uid}-profile`}>
           Window length and constraints
         </label>
-        <select id={`${uid}-profile`} className="ws-input cmp-select" value={profileId} onChange={(e) => smoothly(() => setProfileId(e.target.value))}>
+        <select
+          id={`${uid}-profile`}
+          className="ws-input cmp-select"
+          value={profileId}
+          onChange={(e) => {
+            const id = e.target.value;
+            smoothly(() => setProfileId(id));
+          }}
+        >
           {EXAMPLE_PROFILES.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}, {formatDuration(p.durationMs)} (example profile)

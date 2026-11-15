@@ -71,7 +71,16 @@ export class TravelLines {
   }
 
   /** `mix` is 0 at Moon scale and 1 at system scale. */
-  draw(cam: Camera, cssW: number, cssH: number, nowMs: number, mix: number): void {
+  draw(
+    cam: Camera,
+    cssW: number,
+    cssH: number,
+    nowMs: number,
+    mix: number,
+    opts: { showPaths?: boolean; showSystemBodies?: boolean } = {},
+  ): void {
+    const showPaths = opts.showPaths ?? true;
+    const showSystemBodies = opts.showSystemBodies ?? true;
     const ctx = this.ctx;
     if (!ctx) return;
     this.fit(cssW, cssH);
@@ -81,7 +90,8 @@ export class TravelLines {
     if (!now || !this.dir || !this.earth) return;
     const aspect = cssW / cssH;
     const E: V3 = [now.earthKm[0] / MOON_RADIUS_KM, now.earthKm[1] / MOON_RADIUS_KM, now.earthKm[2] / MOON_RADIUS_KM];
-    const spheres: Array<{ c: V3; r: number }> = [{ c: [0, 0, 0], r: 1 }, { c: E, r: EARTH_WORLD_RADIUS }];
+    const bodyScale = 1 + 5 * mix;
+    const spheres: Array<{ c: V3; r: number }> = [{ c: [0, 0, 0], r: bodyScale }, { c: E, r: EARTH_WORLD_RADIUS * bodyScale }];
 
     const project = (p: V3): { x: number; y: number } | null => {
       const rx = p[0] - cam.pos[0], ry = p[1] - cam.pos[1], rz = p[2] - cam.pos[2];
@@ -147,31 +157,76 @@ export class TravelLines {
       ctx.fillText(label, s.x + 13, s.y + 4);
     };
 
+    const beacon = (p: V3 | null, color: string, label: string, alpha: number) => {
+      if (!p || alpha < 0.05) return;
+      const s = project(p);
+      if (!s) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 20, 0, Math.PI * 2);
+      ctx.stroke();
+      // Subtle crosshair ticks around the outer halo.
+      ctx.globalAlpha = alpha * 0.75;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(s.x + dx * 16, s.y + dy * 16);
+        ctx.lineTo(s.x + dx * 23, s.y + dy * 23);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '600 11px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillStyle = this.pal.text;
+      ctx.fillText(label, s.x + 25, s.y + 4);
+      ctx.restore();
+    };
+
     const moonA = 1 - mix;
     const sysA = mix;
-    if (moonA > 0.02) {
+    if (showPaths && moonA > 0.02) {
       stroke(this.dir.sun, this.pal.sun, moonA);
       stroke(this.dir.earth, this.pal.earth, moonA);
       marker(pointAt(this.dir.sun, nowMs), this.pal.sun, 'SUN', moonA);
       marker(pointAt(this.dir.earth, nowMs), this.pal.earth, 'EARTH', moonA);
     }
     if (sysA > 0.02) {
-      if (!this.ring || Math.abs(this.ring.nowMs - nowMs) > 12 * 3_600_000) {
-        this.ring = { nowMs, trail: moonOrbitRing(now.earthKm, nowMs, nowMs - 14 * DAY_MS, nowMs + 14 * DAY_MS, 3 * 3_600_000) };
+      if (showPaths) {
+        if (!this.ring || Math.abs(this.ring.nowMs - nowMs) > 12 * 3_600_000) {
+          this.ring = { nowMs, trail: moonOrbitRing(now.earthKm, nowMs, nowMs - 14 * DAY_MS, nowMs + 14 * DAY_MS, 3 * 3_600_000) };
+        }
+        if (!this.tangent || Math.abs(this.tangent.nowMs - nowMs) > 12 * 3_600_000) {
+          this.tangent = { nowMs, trail: earthOrbitTangent(now.earthKm, now.sunUnit, nowMs, TANGENT_HALF) };
+        }
+        stroke(this.ring.trail, this.pal.moon, sysA);
+        stroke(this.earth, this.pal.earth, sysA, 1.8);
+        stroke(this.tangent.trail, this.pal.earth, sysA * 0.8, 1);
+        // The Sun is far off the frame: a line toward it, labelled as off scale.
+        const toSun: V3 = [now.sunUnit[0] * 300, now.sunUnit[1] * 300, now.sunUnit[2] * 300];
+        stroke({ points: [[0, 0, 0], toSun], timesMs: [nowMs + 1, nowMs + 2] }, this.pal.sun, sysA * 0.9, 1.2);
+        marker(toSun, this.pal.sun, 'TO THE SUN (OFF SCALE)', sysA);
       }
-      if (!this.tangent || Math.abs(this.tangent.nowMs - nowMs) > 12 * 3_600_000) {
-        this.tangent = { nowMs, trail: earthOrbitTangent(now.earthKm, now.sunUnit, nowMs, TANGENT_HALF) };
+      if (showSystemBodies) {
+        beacon([0, 0, 0], this.pal.moon, 'MOON', sysA);
+        beacon(E, this.pal.earth, 'EARTH', sysA);
+      } else if (showPaths) {
+        // The bodies themselves are the markers' targets, so their centres are not hidden by their own surface.
+        marker([0, 0, 0], this.pal.moon, 'MOON', sysA, false);
+        marker(E, this.pal.earth, 'EARTH', sysA, false);
       }
-      stroke(this.ring.trail, this.pal.moon, sysA);
-      stroke(this.earth, this.pal.earth, sysA, 1.8);
-      stroke(this.tangent.trail, this.pal.earth, sysA * 0.8, 1);
-      // The Sun is far off the frame: a line toward it, labelled as off scale.
-      const toSun: V3 = [now.sunUnit[0] * 300, now.sunUnit[1] * 300, now.sunUnit[2] * 300];
-      stroke({ points: [[0, 0, 0], toSun], timesMs: [nowMs + 1, nowMs + 2] }, this.pal.sun, sysA * 0.9, 1.2);
-      marker(toSun, this.pal.sun, 'TO THE SUN (OFF SCALE)', sysA);
-      // The bodies themselves are the markers' targets, so their centres are not hidden by their own surface.
-      marker([0, 0, 0], this.pal.moon, 'MOON', sysA, false);
-      marker(E, this.pal.earth, 'EARTH', sysA, false);
     }
     ctx.globalAlpha = 1;
   }
