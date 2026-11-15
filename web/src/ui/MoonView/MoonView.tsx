@@ -193,6 +193,7 @@ export function MoonView({
   const [descending, setDescending] = useState(false);
   const [pinMode, setPinMode] = useState(false);
   const [pinNotice, setPinNotice] = useState<string | null>(null);
+  const [comparePickMode, setComparePickMode] = useState(false);
   const downPtRef = useRef<{ x: number; y: number } | null>(null);
   const prevActiveRef = useRef(active);
 
@@ -581,7 +582,7 @@ export function MoonView({
               if (el) pinEls.current.set(s.id, el);
               else pinEls.current.delete(s.id);
             }}
-            onClick={(e) => (compare && (e.ctrlKey || e.metaKey) ? compare.onToggle(s.id) : select(s))}
+            onClick={(e) => (compare && (comparePickMode || e.ctrlKey || e.metaKey) ? compare.onToggle(s.id) : select(s))}
           >
             <span className="mv-pin__ring" aria-hidden="true" />
             <span className="mv-pin__label" aria-hidden="true">
@@ -720,7 +721,15 @@ export function MoonView({
         <FeatureTour open={entered && tourOpen} onClose={closeTour} />
 
         {entered && !systemScale && compare && (
-          <CompareTray sites={compare.sites} max={compare.max} onOpen={compare.onOpen} onRemove={compare.onToggle} onClear={compare.onClear} />
+          <CompareTray
+            sites={compare.sites}
+            max={compare.max}
+            picking={comparePickMode}
+            onDonePicking={() => setComparePickMode(false)}
+            onOpen={() => { setComparePickMode(false); compare.onOpen(); }}
+            onRemove={compare.onToggle}
+            onClear={() => { setComparePickMode(false); compare.onClear(); }}
+          />
         )}
 
         {entered && (
@@ -747,6 +756,21 @@ export function MoonView({
                           setPinNotice(null);
                         }
                       : undefined,
+                  }
+                : undefined
+            }
+            comparing={
+              compare && !systemScale
+                ? {
+                    active: comparePickMode,
+                    count: compare.sites.length,
+                    onClick: () => {
+                      if (compare.sites.length >= 2 && !comparePickMode) {
+                        compare.onOpen();
+                      } else {
+                        setComparePickMode((v) => !v);
+                      }
+                    },
                   }
                 : undefined
             }

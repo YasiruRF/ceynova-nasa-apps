@@ -292,6 +292,7 @@ export function App() {
       science.setSites([immediate]);
       science.setProfile(id, null);
       setUserPins((prev) => [...prev, immediate]);
+      setCompareIds((prev) => (prev.length < MAX_COMPARE_PINS && !prev.includes(id) ? [...prev, id] : prev));
       smoothly(() => {
       setSelectedId(id);
       if (id !== null) setSystemScale(false);

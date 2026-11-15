@@ -38,6 +38,11 @@ export interface PathsToggleProps {
     onToggle: () => void;
     onClear?: () => void;
   };
+  comparing?: {
+    active: boolean;
+    count: number;
+    onClick: () => void;
+  };
 }
 
 const DEFAULT_LEGEND: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }> = [
@@ -129,7 +134,7 @@ export function PathsToggle({ checked, onChange, watch, extraToggles, pinning }:
 }
 
 /** The same controls as the floating box, as one row inside the play bar. */
-export function PathsBar({ checked, onChange, legend = DEFAULT_LEGEND, extraToggles, pinning }: Omit<PathsToggleProps, 'watch'>) {
+export function PathsBar({ checked, onChange, legend = DEFAULT_LEGEND, extraToggles, pinning, comparing }: Omit<PathsToggleProps, 'watch'>) {
   return (
     <div className="tc-toggles" role="group" aria-label="View options">
       <label className="tc-toggle" data-on={checked}>
@@ -156,6 +161,11 @@ export function PathsBar({ checked, onChange, legend = DEFAULT_LEGEND, extraTogg
           {pinning.notice && <span className="tc-key" role="status">{pinning.notice}</span>}
           {pinning.active && !pinning.notice && <span className="tc-key">Click anywhere on the Moon</span>}
         </>
+      )}
+      {comparing && (
+        <button type="button" className="tc-seg" aria-pressed={comparing.active} onClick={comparing.onClick} title="Pick 2 to 4 pins on the Moon and compare them side by side">
+          {comparing.active ? 'Done picking' : comparing.count >= 2 ? `Compare pins (${comparing.count})` : 'Compare pins'}
+        </button>
       )}
     </div>
   );
