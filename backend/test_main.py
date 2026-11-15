@@ -169,3 +169,34 @@ def test_horizon_maps_engine_outside_dem_to_422(monkeypatch, tmp_path):
     r = client.get("/horizon?lat=-80.0&lon=0.0")
     assert r.status_code == 422
     assert r.json()["error"] == "outside_dem"
+
+
+# ------------------------------------------------------------------ lander class label (T6.5)
+def test_lander_class_follows_the_requested_height():
+    heights = main.class_heights()
+    assert set(heights) == {"small", "medium", "large"}
+    for cid, h in heights.items():
+        assert main.lander_class_for_height(h) == cid
+    assert main.lander_class_for_height(3.3) == main.FALLBACK_LANDER_CLASS  # format 2 has no custom class
+
+
+def test_real_engine_reply_carries_the_class_of_the_requested_height(monkeypatch, tmp_path):
+    """End to end through the real engine on a small synthetic polar GeoTIFF: height 1.5 m is labelled small, 5 m large."""
+    rasterio = pytest.importorskip("rasterio")
+    pytest.importorskip("numba")
+    from rasterio.crs import CRS
+    from rasterio.transform import from_origin
+
+    crs = CRS.from_string("+proj=stere +lat_0=-90 +lat_ts=-90 +lon_0=0 +x_0=0 +y_0=0 +R=1737400 +units=m +no_defs")
+    z = np.random.default_rng(1).normal(0, 20, size=(400, 400)).astype("float32")
+    dem = tmp_path / "LDEM_SYNTH_500M.TIF"
+    with rasterio.open(dem, "w", driver="GTiff", width=400, height=400, count=1, dtype="float32", crs=crs,
+                       transform=from_origin(-100_000.0, 100_000.0, 500.0, 500.0), nodata=float("nan")) as ds:
+        ds.write(z, 1)
+    monkeypatch.setenv("DEM_PATH", str(dem))
+    for h, cid in ((1.5, "small"), (5.0, "large")):
+        r = client.get(f"/horizon?lat=-89.5&lon=0&height_m={h}&max_range_km=20")
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["lander_class"] == cid and body["observer_height_m"] == h
+        assert body["resolution_m"] == 500.0 and sum(body["valid"]) == 720
