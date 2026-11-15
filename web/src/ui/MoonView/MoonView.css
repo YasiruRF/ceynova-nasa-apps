@@ -849,3 +849,6 @@
     bottom: auto;
   }
 }
+
+/* Phones: stray wide children must not let focus scroll the whole view sideways. */
+.mv { overflow-x: clip; }

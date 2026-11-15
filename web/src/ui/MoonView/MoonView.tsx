@@ -1,4 +1,5 @@
 import { ShellNav } from '../ShellNav/ShellNav';
+import { Journey } from '../Journey/Journey';
 import '../ShellNav/ShellNav.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
@@ -357,9 +358,20 @@ export function MoonView({
         // The planner's working panel opens at the left edge, under the header.
         const headBottom = rootRef.current?.querySelector('.mv-header')?.getBoundingClientRect().bottom ?? 64;
         panelManager.move(id, { x: 16, y: Math.ceil(headBottom) + 12 }, { width: w, height: 160 }, reserve.left);
+      } else if (id === 'summary') {
+        // The summary takes the right edge and pushes the advisor aside, left of it, never under the planner.
+        panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
+        const aw = Math.min(WORKSPACE_PANELS.find((p) => p.id === 'advisor')?.width ?? 420, window.innerWidth - 16);
+        const planW = WORKSPACE_PANELS.find((p) => p.id === 'pagemain')?.width ?? 460;
+        panelManager.move('advisor', { x: Math.max(16 + planW + 12, window.innerWidth - w - 16 - aw - 12), y: Math.ceil(metaBottom) + 12 }, { width: aw, height: 160 }, reserve.right);
       } else {
         panelManager.move(id, { x: window.innerWidth - w - 16, y: Math.ceil(metaBottom) + 12 }, { width: w, height: 160 }, reserve.right);
       }
+    }
+    if (prevOpen.current.has('summary') && !openIds.has('summary') && openIds.has('advisor')) {
+      const aw = Math.min(WORKSPACE_PANELS.find((p) => p.id === 'advisor')?.width ?? 420, window.innerWidth - 16);
+      const mb = rootRef.current?.querySelector('.mv-meta')?.getBoundingClientRect().bottom ?? 120;
+      panelManager.move('advisor', { x: window.innerWidth - aw - 16, y: Math.ceil(mb) + 12 }, { width: aw, height: 160 }, reserve.right);
     }
     prevOpen.current = openIds;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -559,30 +571,9 @@ export function MoonView({
           <p className="mv-title__sub">Lunar Landing Site Navigator</p>
           <p className="mv-title__promise">See when the Sun and Earth are above the horizon at a landing site, on any date.</p>
           {onEnter && (
-            <div className="mv-doors">
-              {([
-                ['Check a landing', 'evaluate'],
-                ['My date slipped', 'compare'],
-                ['Learn how the Moon works', 'learn'],
-              ] as const).map(([label, panel], i) => (
-                <button
-                  key={panel}
-                  type="button"
-                  className="mv-enter"
-                  data-primary={i === 0}
-                  tabIndex={entered ? -1 : 0}
-                  onClick={() => {
-                    onEnter(panel);
-                    workspace?.show(panel);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-              <button type="button" className="mv-explore" tabIndex={entered ? -1 : 0} onClick={() => onEnter()}>
-                Explore the Moon freely
-              </button>
-            </div>
+            <button type="button" className="mv-enter" tabIndex={entered ? -1 : 0} onClick={() => onEnter()}>
+              Check a landing
+            </button>
           )}
         </header>
 
@@ -619,7 +610,7 @@ export function MoonView({
             </div>
             <span className="mv-header__sep" aria-hidden="true" />
             {workspace && (
-              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} />
+              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} menuOnly={Boolean(workspace.screen) && !workspace.planPage} />
             )}
           </nav>
         )}
@@ -682,7 +673,9 @@ export function MoonView({
           Moon imagery: NASA Scientific Visualization Studio, CGI Moon Kit (LROC, LOLA). Lighting is illustrative.
         </p>
 
-        {entered && (
+        {entered && workspace?.screen && !workspace.planPage && <Journey workspace={workspace} hasSite={Boolean(selected)} />}
+
+        {entered && !(workspace?.screen && !workspace.planPage) && (
           <PanelManager controller={panelManager} items={panelItems} open={Boolean(selected) || (workspaceItems?.length ?? 0) > 0} />
         )}
 
