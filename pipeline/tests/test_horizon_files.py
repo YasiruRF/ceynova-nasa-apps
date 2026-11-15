@@ -20,7 +20,9 @@ from pipeline.horizon import profile as pf
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 HORIZON_DIR = ROOT / "data" / "horizon"
 SITES = json.loads((ROOT / "data" / "sites.json").read_text(encoding="utf-8")) if (ROOT / "data" / "sites.json").exists() else []
-TERRAIN = [s for s in SITES if s["tier"] == "terrain_20m"]
+CURATED = ["shackleton_rim", "peak_near_shackleton", "malapert_massif", "im2_mons_mouton"]  # the T1.6 sites the value checks below describe
+TERRAIN = [s for s in SITES if s["id"] in CURATED]
+ALL_TERRAIN = [s for s in SITES if s["tier"] in ("terrain_20m", "terrain_60m")]  # T5.11 adds 20 m Artemis III sites and 60 m sites
 HAVE_DEM = gen.DEM_PATH.exists() and gen.DEM_PATH.stat().st_size == gen.DEM_BYTES
 CRS_TILE = CRS.from_string("+proj=stere +lat_0=-90 +lat_ts=-90 +lon_0=0 +x_0=0 +y_0=0 +R=1737400 +units=m +no_defs")
 
@@ -43,7 +45,28 @@ def test_there_is_a_medium_file_for_every_terrain_aware_site():
 def test_every_lander_class_has_a_file_for_every_terrain_aware_site_and_nothing_else():
     classes = sorted(gen.class_heights())
     assert classes == ["large", "medium", "small"]
-    assert sorted(p.name for p in HORIZON_DIR.glob("*.json")) == sorted(f"{s['id']}_{c}.json" for s in TERRAIN for c in classes)
+    assert sorted(p.name for p in HORIZON_DIR.glob("*.json")) == sorted(f"{s['id']}_{c}.json" for s in ALL_TERRAIN for c in classes)
+
+
+@pytest.mark.parametrize("cls", ["small", "medium", "large"])
+def test_every_t511_file_matches_its_site_tier_and_source(cls):
+    """Files added in T5.11: valid format 2, same coordinates as sites.json, the DEM product and resolution of the site's tier."""
+    heights = gen.class_heights()
+    for s in ALL_TERRAIN:
+        if s["id"] in CURATED:
+            continue
+        doc = load(s["id"], cls)
+        assert pf.validate_profile(doc) == [], s["id"]
+        assert (doc["site_id"], doc["lander_class"], doc["observer_height_m"]) == (s["id"], cls, heights[cls])
+        assert (doc["lat_deg"], doc["lon_deg_east"]) == (s["lat_deg"], s["lon_deg_east"])
+        assert doc["n"] == 720 and doc["az_step_deg"] == 0.5 and doc["max_range_km"] == 150.0 and doc["dem"]["frame"] == "MOON_ME"
+        if s["tier"] == "terrain_20m":
+            assert doc["dem"]["product"] == "LDEM_80S_20MPP_ADJ" and doc["dem"]["resolution_m"] == 20.0
+        else:
+            assert doc["dem"]["product"] in ("SLDEM2015", "LDEM_60S_60MPP_ADJ") and 20.0 < doc["dem"]["resolution_m"] <= 60.0
+        assert set(doc["valid"]) == {1} and doc["partial"] is False, s["id"]
+        el = np.array(doc["elevation_deg"])
+        assert -10.0 < el.min() and el.max() < 30.0 and np.abs(np.diff(np.append(el, el[0]))).max() < 3.0, s["id"]
 
 
 @pytest.mark.parametrize("cls", ["small", "large"])
@@ -227,7 +250,7 @@ def test_unknown_or_geometric_sites_are_refused(tmp_path):
     if not HAVE_DEM:
         pytest.skip("the 20 m DEM is not downloaded")
     with pytest.raises(ValueError, match="not terrain-aware"):
-        gen.generate(["medium"], ["apollo11"], tmp_path)
+        gen.generate(["medium"], ["not_a_site"], tmp_path)
 
 
 def test_a_missing_dem_is_a_clear_error(tmp_path):
