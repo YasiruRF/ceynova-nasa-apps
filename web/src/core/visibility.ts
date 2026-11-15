@@ -23,7 +23,7 @@ function validateWindow(start: number, end: number): void {
   requireInput(typeof start === 'number' && typeof end === 'number' && Number.isFinite(start) && Number.isFinite(end) && end > start
     && Number.isFinite(new Date(start).getTime()) && Number.isFinite(new Date(end).getTime()), 'invalid time window');
 }
-function validateHorizon(h: HorizonProfile): void {
+function validateHorizon(h: Pick<HorizonProfile, 'azStepDeg' | 'n' | 'elevationDeg' | 'valid'>): void {
   requireInput(h !== null && typeof h === 'object' && h.elevationDeg instanceof Float32Array
     && h.valid instanceof Uint8Array, 'horizon requires typed sample arrays');
   requireInput(Number.isInteger(h.n) && h.n >= 2 && Number.isFinite(h.azStepDeg) && h.azStepDeg > 0
@@ -39,7 +39,7 @@ function validateSky(sky: Sky): void {
 }
 
 /** Wrapped linear skyline; an exact knot needs only that sample, never its zero-weight neighbour. */
-function horizonAt(h: HorizonProfile, azDeg: number): number | null {
+function horizonAt(h: Pick<HorizonProfile, 'azStepDeg' | 'n' | 'elevationDeg' | 'valid'>, azDeg: number): number | null {
   const wrapped = azDeg % 360;
   const az = wrapped < 0 ? wrapped + 360 : wrapped;
   const position = az / h.azStepDeg;
@@ -58,7 +58,7 @@ function horizonAt(h: HorizonProfile, azDeg: number): number | null {
   return h.elevationDeg[i] * (1 - u) + h.elevationDeg[j] * u;
 }
 
-export function clearance(sky: Sky, horizon: HorizonProfile, azDeg = sky.azDeg): number | null {
+export function clearance(sky: Sky, horizon: Pick<HorizonProfile, 'azStepDeg' | 'n' | 'elevationDeg' | 'valid'>, azDeg = sky.azDeg): number | null {
   validateHorizon(horizon);
   validateSky(sky);
   finite(azDeg, 'azimuth');
