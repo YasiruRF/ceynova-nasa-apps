@@ -613,7 +613,7 @@ export function MoonView({
 
         {entered && systemScale && (
           <p className="mv-ntsl" role="note">
-            To scale: the Moon and Earth are drawn at their real size and distance. The Sun is far beyond the frame; its direction and the lighting are real.
+            Scaled 6× for visibility: the Moon and Earth are drawn at 6× their true size relative to their orbital distance. The Sun is far beyond the frame; its direction and the lighting are real.
           </p>
         )}
 

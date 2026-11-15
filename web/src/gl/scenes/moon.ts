@@ -30,9 +30,10 @@ export interface OrbitState {
 export const DEFAULT_ORBIT: OrbitState = { lonDeg: 0, latDeg: 0, distance: 3.4 };
 export const MIN_DISTANCE = 1.35;
 export const MAX_DISTANCE = 9;
-/** System scale (T4.4, true scale): how far the camera sits to see the Moon and Earth at their real size and distance. */
+/** System scale (T4.4): camera distance and zoom-out cap, with bodies scaled 6x for visibility. */
 export const SYSTEM_DISTANCE = 520;
-export const SYSTEM_MAX_DISTANCE = 700;
+export const SYSTEM_MAX_DISTANCE = 620;
+export const SYSTEM_BODY_SCALE = 6;
 export const SYSTEM_VIEW: { lonDeg: number; latDeg: number } = { lonDeg: 80, latDeg: 20 };
 const MAX_LAT = 85;
 
@@ -464,7 +465,16 @@ export class MoonScene {
     this.post.beginScene();
     if (this.frame) {
       // Earth is drawn only once the camera starts to leave the Moon; at Moon scale it is a speck far away.
-      this.bodies.draw(cam, this.frame, w, h, this.systemMix > 0 ? ['moon', 'earth', 'sun'] : ['moon', 'sun']);
+      // In system view, Moon and Earth radii scale up smoothly to 6x so both are clearly legible.
+      const bodyScale = 1 + (SYSTEM_BODY_SCALE - 1) * this.systemMix;
+      this.bodies.draw(
+        cam,
+        this.frame,
+        w,
+        h,
+        this.systemMix > 0 ? ['moon', 'earth', 'sun'] : ['moon', 'sun'],
+        bodyScale,
+      );
     }
     this.post.render({
       exposure: 1,

@@ -81,7 +81,8 @@ export class TravelLines {
     if (!now || !this.dir || !this.earth) return;
     const aspect = cssW / cssH;
     const E: V3 = [now.earthKm[0] / MOON_RADIUS_KM, now.earthKm[1] / MOON_RADIUS_KM, now.earthKm[2] / MOON_RADIUS_KM];
-    const spheres: Array<{ c: V3; r: number }> = [{ c: [0, 0, 0], r: 1 }, { c: E, r: EARTH_WORLD_RADIUS }];
+    const bodyScale = 1 + 5 * mix;
+    const spheres: Array<{ c: V3; r: number }> = [{ c: [0, 0, 0], r: bodyScale }, { c: E, r: EARTH_WORLD_RADIUS * bodyScale }];
 
     const project = (p: V3): { x: number; y: number } | null => {
       const rx = p[0] - cam.pos[0], ry = p[1] - cam.pos[1], rz = p[2] - cam.pos[2];

@@ -113,4 +113,19 @@ describe('tiers and helpers', () => {
     expect(fitSize(4096, 2048, 8192)).toEqual([4096, 2048]);
     expect(fitSize(4096, 2048, 2048)).toEqual([2048, 1024]);
   });
+
+  it('scales Moon and Earth radii by bodyScale when requested', () => {
+    const sample = {
+      sunDir: [1, 0, 0] as [number, number, number],
+      earthPosKm: [384_400, 0, 0] as [number, number, number],
+      sunDistKm: 149_597_870,
+      earthRot: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      timeS: 0,
+    };
+    const [m1, e1] = placeBodies(sample, 1);
+    const [m6, e6] = placeBodies(sample, 6);
+    expect(m6.radius).toBeCloseTo(m1.radius * 6);
+    expect(e6.radius).toBeCloseTo(e1.radius * 6);
+    expect(e6.pos).toEqual(e1.pos);
+  });
 });
