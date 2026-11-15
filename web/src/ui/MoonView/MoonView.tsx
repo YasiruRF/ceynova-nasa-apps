@@ -401,7 +401,7 @@ export function MoonView({
             data-outcome={outcomes?.[s.id]}
             data-hidden="true"
             aria-pressed={s.id === selectedId}
-            aria-label={`${s.name}. ${TIER_LABEL[s.tier]}.${outcomes?.[s.id] ? ` ${outcomes[s.id]} for the example profile.` : ''}`}
+            aria-label={`${s.name}. ${TIER_LABEL[s.tier]}.${outcomes?.[s.id] ? ` ${outcomes[s.id]} for your answers or profile.` : ''}`}
             ref={(el) => {
               if (el) pinEls.current.set(s.id, el);
               else pinEls.current.delete(s.id);

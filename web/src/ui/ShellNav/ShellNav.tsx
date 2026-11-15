@@ -8,7 +8,7 @@ export type Shell = 'explore' | 'evaluate' | 'compare' | 'plan';
 
 export function shellOf(open: ReadonlySet<string>): Shell {
   if (open.has('compare')) return 'compare';
-  if (open.has('planner')) return 'plan';
+  if (open.has('advisor') || open.has('planner')) return 'plan';
   for (const id of open) if (id !== 'learn' && id !== 'method') return 'evaluate';
   return 'explore';
 }
@@ -37,10 +37,11 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline }: Props) {
   const go = (target: Shell) => {
     if (target === shell) return;
     if (target === 'explore') return open.forEach((id) => toggle(id));
-    const id = target === 'compare' ? 'compare' : target === 'plan' ? 'planner' : 'evaluate';
+    if (target === 'plan') return workspace.onPlan();
+    const id = target === 'compare' ? 'compare' : 'evaluate';
     if (!open.has(id)) toggle(id);
   };
-  const more = panels.filter((p) => p.id !== 'compare' && p.id !== 'evaluate' && p.id !== 'planner');
+  const more = panels.filter((p) => p.id !== 'compare' && p.id !== 'evaluate' && p.id !== 'advisor');
   const tab = (t: Shell, label: string) => (
     <button type="button" className="mv-nav sn-tab" aria-current={shell === t ? 'page' : undefined} onClick={() => go(t)}>
       {label}

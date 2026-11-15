@@ -17,6 +17,9 @@ import { decodePermalink, encodePermalink, parseCustomId, type Mode } from './co
 import type { EphemerisSample } from './core/types';
 import { clearanceSeries, skyAt, skyTrack, tierOf } from './data/science';
 import { useScience } from './data/scienceClient';
+import { AdvisorForm } from './ui/Advisor/AdvisorForm';
+import type { Answers } from './core/missionAdvisor';
+import type { Outcome } from './core/scoringTypes';
 import { MoonView } from './ui/MoonView/MoonView';
 import { SiteView } from './ui/SiteView/SiteView';
 import { TimeControls } from './ui/TimeControls/TimeControls';
@@ -265,6 +268,14 @@ export function App() {
     () => ({ onCustom, custom: customState, outcomeProfileId, onOutcomeProfile: setOutcomeProfileId, outcomes }),
     [onCustom, customState, outcomeProfileId, outcomes],
   );
+  // Mission questionnaire (docs/Mission_Questionnaire.md): answers, the form page, and the pin verdicts it paints.
+  const [advisorAnswers, setAdvisorAnswers] = useState<Answers | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [advisorOutcomes, setAdvisorOutcomes] = useState<Record<string, Outcome> | null>(null);
+  const advisor = useMemo(
+    () => ({ answers: advisorAnswers, onOpenForm: () => setFormOpen(true), onOutcomes: setAdvisorOutcomes }),
+    [advisorAnswers],
+  );
   const workspace = useWorkspace({
     clock,
     clearance,
@@ -286,6 +297,7 @@ export function App() {
     sitePicker,
     activeSite,
     horizon,
+    advisor,
   });
 
   const openSiteSky = () => {
@@ -312,7 +324,7 @@ export function App() {
         workspace={workspace}
         systemScale={systemScale}
         onSystemScale={(on) => smoothly(() => setSystemScale(on))}
-        outcomes={outcomes}
+        outcomes={advisorOutcomes ?? outcomes}
       >
         <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar={Boolean(selected)} />
         <TimeControls clock={clock} eventsAreMock={false} bar={Boolean(selected)} onGoTo={goTo} />
@@ -333,6 +345,18 @@ export function App() {
           <Timeline clock={clock} data={timeline} mock={false} open={showTimeline} onTableChange={setTimelineTableOpen} bar />
           <TimeControls clock={clock} eventsAreMock={false} bar onGoTo={goTo} />
         </SiteView>
+      )}
+      {formOpen && (
+        <AdvisorForm
+          initial={advisorAnswers}
+          defaultStartMs={WINDOW_START_MS}
+          onClose={() => setFormOpen(false)}
+          onSubmit={(a) => {
+            setAdvisorAnswers(a);
+            setFormOpen(false);
+            workspace.show('advisor');
+          }}
+        />
       )}
     </>
   );

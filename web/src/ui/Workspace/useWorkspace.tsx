@@ -8,6 +8,9 @@ import { ClearanceChart } from '../ClearanceChart/ClearanceChart';
 import type { ClearanceData } from '../ClearanceChart/clearance';
 import { Companion2D } from '../Companion2D/Companion2D';
 import { Compare } from '../Compare/Compare';
+import { AdvisorResults } from '../Advisor/AdvisorResults';
+import type { Answers } from '../../core/missionAdvisor';
+import type { Outcome } from '../../core/scoringTypes';
 import { EvaluateFlow, type Detail } from '../EvaluateFlow/EvaluateFlow';
 import { FindSites } from '../FindSites/FindSites';
 import { Learn, LearnContext } from '../Learn/Learn';
@@ -55,6 +58,7 @@ export interface WorkspaceContext {
   mode: Mode;
   onMode: (m: Mode) => void;
   dateWindow: Omit<QuickJumpsProps, 'sites'>;
+  advisor: { answers: Answers | null; onOpenForm: () => void; onOutcomes: (o: Record<string, Outcome> | null) => void };
 }
 
 export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
@@ -63,6 +67,8 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   const [planner, setPlanner] = useState<PlannerState | null>(null);
   const [detail, setDetail] = useState<Detail>('simple');
   const [learnId, setLearnId] = useState<ExplainerId | null>(null);
+  // Plain update, not smoothly(): it is called from the questionnaire's submit, where a view transition drops the change.
+  const show = useCallback((id: string) => setOpen(new Set([id])), []);
   const toggle = useCallback(
     // One panel at a time keeps the screen clear: opening another replaces it, opening it again closes it.
     (id: string) => smoothly(() => setOpen((prev) => (prev.has(id) ? new Set<string>() : new Set([id])))),
@@ -78,7 +84,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
 
   const {
     clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow,
+    sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, advisor,
   } = ctx;
   const selectedSite = sites?.find((s) => s.id === selectedId) ?? null;
   // The illustrative solar input lives in Planner mode only (Part 10) and never enters game scoring.
@@ -102,6 +108,18 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               onDetail={setDetail}
               onCompare={() => toggle('compare')}
             />
+          );
+        case 'advisor':
+          return advisor.answers && sites ? (
+            <AdvisorResults
+              answers={advisor.answers}
+              sites={sites}
+              onShow={(startMs, durationMs, siteId) => dateWindow.onWindow(startMs, durationMs, siteId)}
+              onEdit={advisor.onOpenForm}
+              onOutcomes={advisor.onOutcomes}
+            />
+          ) : (
+            <p className="ws-empty">Answer a few questions first.</p>
           );
         case 'planner': {
           if (!sites?.length) return <p className="ws-empty">The site list is still loading.</p>;
@@ -170,8 +188,9 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
       .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
   }, [
     open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn, detail, toggle, planner,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn, detail, toggle, planner, advisor,
   ]);
 
-  return { open, toggle, items, panels };
+  const onPlan = useCallback(() => (advisor.answers ? show('advisor') : advisor.onOpenForm()), [advisor, show]);
+  return { open, toggle, show, onPlan, items, panels };
 }

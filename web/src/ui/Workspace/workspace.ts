@@ -6,7 +6,8 @@ import type { PanelItem } from '../PanelManager';
  */
 export const WORKSPACE_PANELS = [
   { id: 'evaluate', title: 'Evaluate', nav: 'Evaluate', width: 400 },
-  { id: 'planner', title: 'Mission planner', nav: 'Plan', width: 420 },
+  { id: 'advisor', title: 'Where to land', nav: 'Plan', width: 520 },
+  { id: 'planner', title: 'Scenario planner', nav: 'Scenarios', width: 420 },
   { id: 'sites', title: 'Sites', nav: 'Sites', width: 340 },
   { id: 'companion', title: '2D view', nav: '2D view', width: 320 },
   { id: 'readouts', title: 'Metrics', nav: 'Metrics', width: 360 },
@@ -26,6 +27,10 @@ export interface WorkspaceBinding {
   /** Ids of the panels the user has opened. */
   open: ReadonlySet<string>;
   toggle: (id: string) => void;
+  /** Opens one panel on its own (closing any other). */
+  show: (id: string) => void;
+  /** The Plan tab: the results if the questionnaire was answered, otherwise the questionnaire. */
+  onPlan: () => void;
   /** Contents of the open panels, in WORKSPACE_PANELS order. */
   items: PanelItem[];
   /** The panels offered in the header for the current mode. */
