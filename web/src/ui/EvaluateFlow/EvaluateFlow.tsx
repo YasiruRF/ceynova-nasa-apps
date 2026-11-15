@@ -1,0 +1,135 @@
+import { useState, type ReactNode } from 'react';
+import { pendingMessage } from '../../core/capabilities';
+import type { HorizonProfile, MetricsResult, Site } from '../../core/types';
+import type { ScenarioResult } from '../../data/science';
+import { MetricCards } from '../MetricCards/MetricCards';
+import { metricsSummary } from '../MetricCards/format';
+import { MethodPanel } from '../MethodPanel/MethodPanel';
+import { TIER_LABEL } from '../MoonView/labels';
+import { smoothly } from '../smooth';
+import '../workspace.css';
+import './EvaluateFlow.css';
+
+export type Detail = 'simple' | 'science';
+type Step = 'site' | 'date' | 'results';
+const STEPS: Array<[Step, string]> = [
+  ['site', 'Site'],
+  ['date', 'Date'],
+  ['results', 'Results'],
+];
+
+export interface EvaluateFlowProps {
+  /** Step content: the existing site picker and date panel are passed in, not rebuilt. */
+  sitePanel: ReactNode;
+  datePanel: ReactNode;
+  site: Site | null;
+  horizon: HorizonProfile | null;
+  metrics: MetricsResult | null;
+  result: ScenarioResult | null;
+  detail: Detail;
+  onDetail: (d: Detail) => void;
+  onCompare: () => void;
+}
+
+/** Plain-language state of the terrain model, taken from what was actually computed. */
+function TerrainNote({ result }: { result: ScenarioResult | null }) {
+  if (!result) return null;
+  if (result.tier === 'geometric') {
+    return (
+      <p className="ef-note" role="note">
+        <strong>Flat-horizon model.</strong> This site has no validated terrain horizon, so Sun and Earth visibility here ignores hills and crater rims
+        and can be optimistic. {pendingMessage('slope-analysis')}
+      </p>
+    );
+  }
+  return <p className="ef-note" role="note">Terrain-aware horizon: {TIER_LABEL[result.tier]}. Slope and elevation layers: {pendingMessage('slope-analysis')}</p>;
+}
+
+/**
+ * Guided evaluation (Part 1 of the redesign): choose a site, choose a date, read the result, all in one
+ * panel. Simple shows a plain sentence; Science adds the metric cards, the method and its limits. The
+ * scenario is the app's own state, so switching detail or leaving the panel never loses it.
+ */
+export function EvaluateFlow({ sitePanel, datePanel, site, horizon, metrics, result, detail, onDetail, onCompare }: EvaluateFlowProps) {
+  const [step, setStep] = useState<Step>(site ? 'results' : 'site');
+  const go = (s: Step) => smoothly(() => setStep(s));
+  const idx = STEPS.findIndex(([id]) => id === step);
+
+  return (
+    <div className="ws-stack ef">
+      <ol className="ef-steps" aria-label="Evaluation steps">
+        {STEPS.map(([id, label], i) => (
+          <li key={id}>
+            <button
+              type="button"
+              className="ef-step"
+              aria-current={id === step ? 'step' : undefined}
+              data-done={i < idx}
+              disabled={id === 'results' && !site}
+              onClick={() => go(id)}
+            >
+              <span className="ef-step__n">{i + 1}</span>
+              {label}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {step === 'site' && (
+        <>
+          {sitePanel}
+          <button type="button" className="ef-next" disabled={!site} onClick={() => go('date')}>
+            {site ? `Next: pick a date for ${site.name}` : 'Select a site to continue'}
+          </button>
+        </>
+      )}
+
+      {step === 'date' && (
+        <>
+          {datePanel}
+          <button type="button" className="ef-next" onClick={() => go('results')}>
+            Next: see results
+          </button>
+        </>
+      )}
+
+      {step === 'results' && (
+        <>
+          <div className="ws-row">
+            <div className="ef-detail" role="group" aria-label="Level of detail">
+              {(['simple', 'science'] as const).map((d) => (
+                <button key={d} type="button" className="ws-toggle" aria-pressed={detail === d} onClick={() => smoothly(() => onDetail(d))}>
+                  {d === 'simple' ? 'Simple' : 'Science'}
+                </button>
+              ))}
+            </div>
+          </div>
+          {!site && <p className="ws-empty">Select a site first.</p>}
+          {site && !metrics && <p className="ws-summary" role="status">Computing intervals for {site.name}…</p>}
+          {site && metrics && (
+            <>
+              <h3 className="ws-h">{site.name}</h3>
+              <p className="ws-summary">{metricsSummary(metrics)}</p>
+              <p className="ef-caveat">These are geometric visibility results, not a power figure, a communications link or a landing-safety assessment.</p>
+              <TerrainNote result={result} />
+              {detail === 'science' && (
+                <>
+                  <MetricCards metrics={metrics} mock={false} />
+                  <MethodPanel site={site} horizon={horizon} mock={false} />
+                </>
+              )}
+              <div className="ef-actions">
+                <button type="button" className="ef-next" onClick={onCompare}>
+                  Compare with another site or date
+                </button>
+                <button type="button" className="ws-toggle" onClick={() => go('date')}>
+                  Change date
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

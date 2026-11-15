@@ -1,0 +1,100 @@
+/* Guided evaluation. Tokens only; red underline marks the current step (same as .mv-nav). */
+.ef-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ef-step {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--border);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+.ef-step[aria-current='step'] {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent-red);
+}
+.ef-step[data-done='true'] {
+  color: var(--text-data);
+  border-bottom-color: var(--text-hud);
+}
+.ef-step:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ef-step:focus-visible,
+.ef-next:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+.ef-step__n {
+  font-size: 0.6875rem;
+  opacity: 0.8;
+}
+.ef-next {
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--text-primary);
+  color: var(--bg);
+  border: 1px solid var(--text-primary);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease-praxis);
+}
+.ef-next:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.ef-next:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.ef-next:disabled {
+  background: transparent;
+  color: var(--text-hud);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+.ef-detail {
+  display: flex;
+  gap: 4px;
+}
+.ef-actions {
+  display: grid;
+  gap: 8px;
+}
+.ef-caveat,
+.ef-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-hud);
+}
+.ef-note {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--data-sun);
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ef-next {
+    transition: none;
+  }
+}

@@ -1,3 +1,5 @@
+import { ShellNav } from '../ShellNav/ShellNav';
+import '../ShellNav/ShellNav.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockStore } from '../../core/clock';
 import { sampleAt } from '../../core/ephemeris';
@@ -464,30 +466,9 @@ export function MoonView({
               </button>
             </div>
             <span className="mv-header__sep" aria-hidden="true" />
-            <div className="mv-header__group" role="group" aria-label="Workspace panels">
-              {onToggleTimeline && (
-                <button
-                  type="button"
-                  className="mv-nav"
-                  aria-pressed={showTimeline}
-                  onClick={onToggleTimeline}
-                >
-                  Timeline
-                </button>
-              )}
-              {workspace &&
-                workspace.panels.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="mv-nav"
-                    aria-pressed={workspace.open.has(p.id)}
-                    onClick={() => workspace.toggle(p.id)}
-                  >
-                    {p.nav}
-                  </button>
-                ))}
-            </div>
+            {workspace && (
+              <ShellNav workspace={workspace} showTimeline={Boolean(showTimeline)} onToggleTimeline={onToggleTimeline} />
+            )}
           </nav>
         )}
 

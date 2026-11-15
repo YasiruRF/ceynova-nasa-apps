@@ -8,6 +8,7 @@ import { ClearanceChart } from '../ClearanceChart/ClearanceChart';
 import type { ClearanceData } from '../ClearanceChart/clearance';
 import { Companion2D } from '../Companion2D/Companion2D';
 import { Compare } from '../Compare/Compare';
+import { EvaluateFlow, type Detail } from '../EvaluateFlow/EvaluateFlow';
 import { FindSites } from '../FindSites/FindSites';
 import { Learn, LearnContext } from '../Learn/Learn';
 import { MethodPanel } from '../MethodPanel/MethodPanel';
@@ -57,6 +58,7 @@ export interface WorkspaceContext {
 
 export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [detail, setDetail] = useState<Detail>('simple');
   const [learnId, setLearnId] = useState<ExplainerId | null>(null);
   const toggle = useCallback(
     // One panel at a time keeps the screen clear: opening another replaces it, opening it again closes it.
@@ -82,6 +84,22 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   const items = useMemo<PanelItem[]>(() => {
     const content = (id: WorkspacePanelId): ReactNode => {
       switch (id) {
+        case 'evaluate':
+          return (
+            <EvaluateFlow
+              sitePanel={
+                sites ? <SitePicker sites={sites} selectedId={selectedId} onSelect={onSelect} {...sitePicker} /> : <p className="ws-empty">The site list is still loading.</p>
+              }
+              datePanel={<QuickJumps sites={sites ?? []} {...dateWindow} />}
+              site={selectedSite}
+              horizon={horizon}
+              metrics={metrics}
+              result={result}
+              detail={detail}
+              onDetail={setDetail}
+              onCompare={() => toggle('compare')}
+            />
+          );
         case 'sites':
           return sites ? (
             <SitePicker sites={sites} selectedId={selectedId} onSelect={onSelect} {...sitePicker} />
@@ -144,7 +162,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
       .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
   }, [
     open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, mode, onMode, dateWindow, learnId, openLearn, detail, toggle,
   ]);
 
   return { open, toggle, items, panels };
