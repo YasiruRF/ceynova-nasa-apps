@@ -50,7 +50,7 @@ const DEFAULT_LEGEND: Array<{ tone: 'sun' | 'earth' | 'moon'; label: string }> =
  * The "Show paths" box. It sits on whichever side has more free space and glides across when panels open, close or
  * move, so it never covers a panel.
  */
-export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND, extraToggles, pinning }: PathsToggleProps) {
+export function PathsToggle({ checked, onChange, watch, extraToggles, pinning }: PathsToggleProps) {
   const [side, setSide] = useState<Side>('right');
   const [narrow, setNarrow] = useState(false);
   const timer = useRef(0);
@@ -91,13 +91,6 @@ export function PathsToggle({ checked, onChange, watch, legend = DEFAULT_LEGEND,
         <span className="mv-paths__box" aria-hidden="true" />
         <span className="mv-paths__label">Show paths</span>
       </label>
-      {checked && (
-        <ul className="mv-paths__key">
-          {legend.map((item) => (
-            <li key={item.tone}><i data-b={item.tone} /> {item.label}</li>
-          ))}
-        </ul>
-      )}
       {extraToggles?.map((toggle) => (
         <label key={toggle.label} className="mv-paths__row" style={{ marginTop: 8 }} title={toggle.title}>
           <input

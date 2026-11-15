@@ -43,8 +43,12 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, onTour, me
   const shell = shellOf(open);
   const go = (target: Shell | 'plan') => {
     if (target === 'plan') return enterPlan();
+    if (target === 'explore') {
+      if (workspace.screen) workspace.setScreen(null);
+      open.forEach((id) => toggle(id));
+      return;
+    }
     if (target === shell) return;
-    if (target === 'explore') return open.forEach((id) => toggle(id));
     const id = target === 'compare' ? 'compare' : 'evaluate';
     if (!open.has(id)) toggle(id);
   };
@@ -73,8 +77,8 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, onTour, me
           </>
         ) : (
           <>
-            {workspace.setScreen && tab('Planner', false, () => workspace.setScreen(workspace.screen ? workspace.screen : 'where'))}
-            {tab('Explore', shell === 'explore', () => go('explore'))}
+            {workspace.setScreen && tab('Planner', Boolean(workspace.screen), () => workspace.setScreen(workspace.screen ? workspace.screen : 'where'))}
+            {tab('Explore', !workspace.screen && shell === 'explore', () => go('explore'))}
 
           </>
         )}

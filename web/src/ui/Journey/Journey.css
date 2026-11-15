@@ -4,7 +4,8 @@
   z-index: 20;
   left: 24px;
   top: 84px;
-  bottom: 104px;
+  bottom: max(104px, var(--jr-bottom, 104px));
+  transition: bottom 0.2s ease;
   width: min(460px, calc(100vw - 48px));
   display: flex;
   flex-direction: column;
@@ -31,7 +32,13 @@
 .jr-step[data-done='true'] { color: var(--text-data); border-bottom-color: var(--text-hud); }
 .jr-step:disabled { opacity: 0.4; cursor: not-allowed; }
 .jr-step__n { opacity: 0.7; }
-.jr-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; }
+.jr-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 0; }
+.jr-close {
+  min-width: 36px; min-height: 36px; padding: 0; border-radius: 4px;
+  background: transparent; color: var(--text-secondary); border: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: var(--text-md, 16px); line-height: 1; cursor: pointer;
+}
+.jr-close:hover { color: var(--text-primary); border-color: var(--text-primary); }
 .jr-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
 .jr-seg button {
   min-height: 36px; padding: 0 14px; background: transparent; border: 0; color: var(--text-secondary);
