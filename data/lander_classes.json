@@ -1,0 +1,31 @@
+{
+  "classes": {
+    "small": {
+      "id": "small",
+      "label": "Small commercial lander",
+      "height_m": 1.5,
+      "panel_area_m2": 1.0,
+      "example": true,
+      "source": null,
+      "note": "Example class representative of small CLPS/microlanders; no single public mast height applies across designs."
+    },
+    "medium": {
+      "id": "medium",
+      "label": "Medium lander",
+      "height_m": 2.0,
+      "panel_area_m2": 2.0,
+      "example": true,
+      "source": null,
+      "note": "Default observer height (2.0 m above local surface) and reference 2.0 m2 array used across CeyNova."
+    },
+    "large": {
+      "id": "large",
+      "label": "Large human-class lander",
+      "height_m": 5.0,
+      "panel_area_m2": 6.0,
+      "example": true,
+      "source": null,
+      "note": "Example class representative of tall cargo/human-scale landers; marked example until mission-specific array geometry is cited."
+    }
+  }
+}

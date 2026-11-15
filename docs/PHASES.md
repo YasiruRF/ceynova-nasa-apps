@@ -644,8 +644,8 @@ These are not decided or not confirmed. Resolve them in the task named, and writ
 | DEM height reference | **Supported in T1.5**: PGDA products 69 and 95, the Barker et al. 2021 paper and the files' own CRS all give a 1737.4 km sphere; the product 78 and 90 pages do not say it in words. See Part03. CONTRACTS section 1 still carries the old unverified note (owner to update). | T1.5 |
 | Moon texture source | **Resolved in T4.1 for the shader textures:** NASA CGI Moon Kit (SVS 4720) colour and elevation maps, built into 4k textures by `tools/build_textures.py`; sources and credits in `web/public/textures/CREDITS.md`. Feature labels and further Moon Kit use remain T5.10. | T4.3; T5.10 |
 | Moon Trek tile or download service | Page content could not be retrieved. | T4.3 |
-| 75 degree south 30 m DEM for IM-1 | Suitability and size unknown. | T5.8 |
-| Lander class values | Heights and areas must be sourced or labelled example. | T1.8 |
+| 75 degree south 30 m DEM for IM-1 | **Investigated in T5.8:** IM-1 (`-80.13°`, `1.44°E`) sits ~3.9 km from the 80°S DEM edge (367/720 rays valid; `pipeline/reports/horizon_check.md` §5). `LDEM_75S_30M` (PGDA product 90) is not bundled locally and its 80°S seam is unverified, so `im1_odysseus` stays `geometric`; `small`/`large` 20 m horizon generation awaits the full `2,696,082,051`-byte 20 m DEM (`data/README.md`). | T5.8 |
+| Lander class values | **Resolved in T1.8:** `data/lander_classes.json` defines `small` (1.5 m, 1.0 m²), `medium` (2.0 m, 2.0 m²), and `large` (5.0 m, 6.0 m²), all explicitly marked `"example": true` (`source: null`) and synced with `web/src/core/config.ts`. | T1.8 |
 | Margin values | 0.25, 0.5 and 0.05 degrees are starting guesses to be tuned. | T6.1 |
 | Time-control speed presets | A proposal, tune on screen. | T3.6 |
 | Mission profile values | Arbitrary starting values, labelled example. | T2.6 |
