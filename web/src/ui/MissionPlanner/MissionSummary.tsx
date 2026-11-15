@@ -7,6 +7,7 @@ import './MissionSummary.css';
 
 /** Everything the summary draws, computed by the planner and passed through the workspace. */
 export interface SummaryData {
+  siteId: string;
   siteName: string;
   tierLabel: string;
   geometric: boolean;

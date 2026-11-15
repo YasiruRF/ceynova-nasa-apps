@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ExplainerId } from '../../content/explainers';
 import type { ClockStore } from '../../core/clock';
 import type { Mode } from '../../core/permalink';
@@ -29,7 +29,7 @@ import { ScienceCountdown } from './ScienceCountdown';
 import type { TimelineData } from '../Timeline/timelineLayout';
 import { Brief, DatesTrip } from '../Journey/Trips';
 import { MissionSummary, type SummaryData } from '../MissionPlanner/MissionSummary';
-import { JOURNEY_SCREENS, WORKSPACE_PANELS, type JourneyScreen, type WorkspaceBinding, type WorkspacePanelId } from './workspace';
+import { JOURNEY_SCREENS, PLAN_SCREENS, WORKSPACE_PANELS, type JourneyScreen, type WorkspaceBinding, type WorkspacePanelId } from './workspace';
 
 /** Everything the workspace panels read. Grows with each panel; App owns the state. */
 export interface WorkspaceContext {
@@ -59,7 +59,7 @@ export interface WorkspaceContext {
   landerClass: import('../../core/types').LanderClass;
   onLanderClass: (c: import('../../core/types').LanderClass) => void;
   /** Restored from a share link. */
-  initial?: { panel?: string; detail?: 'simple' | 'science' };
+  initial?: { panel?: string; detail?: 'simple' | 'science'; planLink?: boolean };
   onRetryData: () => void;
   dataError: string | null;
   mode: Mode;
@@ -88,11 +88,17 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   const [detail, setDetail] = useState<Detail>(ctx.initial?.detail ?? 'simple');
   const [learnId, setLearnId] = useState<ExplainerId | null>(null);
   // The guided journey: one screen at a time in Simple mode. Landing doors set it; null means the Moon alone.
-  const [screen, setScreen] = useState<JourneyScreen | null>(() => {
+  const [screen, setScreenRaw] = useState<JourneyScreen | null>(() => {
     const id = ctx.initial?.panel;
     const name = id?.startsWith('g') ? id.slice(1) : '';
     return (JOURNEY_SCREENS as readonly string[]).includes(name) ? (name as JourneyScreen) : null;
   });
+  const [route, setRoute] = useState<'pick' | 'plan'>(() => (ctx.initial?.planLink || PLAN_SCREENS.includes((ctx.initial?.panel ?? '').slice(1)) ? 'plan' : 'pick'));
+  // Walking a plan screen puts the guide on the plan route; any other screen except the shared Brief puts it back on the pick route.
+  const setScreen = useCallback((s: JourneyScreen | null) => {
+    if (s && s !== 'brief') setRoute(PLAN_SCREENS.includes(s) ? 'plan' : 'pick');
+    setScreenRaw(s);
+  }, []);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [summaryData, setSummaryData] = useState<SummaryData | null>(null);
   // Plain update, not smoothly(): it is called from the questionnaire's submit, where a view transition drops the change.
@@ -160,10 +166,11 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               onTarget={(siteId) => {
                 planner.setPlan({ ...planner.plan, siteId });
                 onSelect(siteId);
+                if (screen !== null) setScreen('psummary');
               }}
               onShow={(startMs, durationMs, siteId) => dateWindow.onWindow(startMs, durationMs, siteId)}
               onOutcomes={planner.onOutcomes}
-              onEdit={() => setPageTab('plan')}
+              onEdit={() => (screen !== null ? setScreen('plan') : setPageTab('plan'))}
             />
           ) : (
             <p className="ws-empty">The site list is still loading.</p>
@@ -180,7 +187,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
                 sitePanel={<SitePicker sites={sites} selectedId={planner.plan.siteId ?? selectedId} onSelect={(siteId) => { planner.setPlan({ ...planner.plan, siteId, windowStartMs: null }); onSelect(siteId); }} {...sitePicker} />}
                 onLoadWindow={planner.onLoadWindow}
                 onSummaryData={setSummaryData}
-                onReview={() => smoothly(() => setSummaryOpen(true))}
+                onReview={() => smoothly(() => (screen !== null ? setScreen('psummary') : setSummaryOpen(true)))}
                 loadedStartMs={planner.loadedStartMs}
                 permalink={planner.permalink}
               />
@@ -191,7 +198,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           return content(pageTab as WorkspacePanelId);
         }
         case 'summary':
-          return summaryData ? <MissionSummary data={summaryData} onClose={() => smoothly(() => setSummaryOpen(false))} /> : <p className="ws-empty">Nothing to summarise yet. Choose a site and a launch window in the planner.</p>;
+          return summaryData ? <MissionSummary data={summaryData} onClose={() => smoothly(() => (screen !== null ? setScreen('plan') : setSummaryOpen(false)))} /> : <p className="ws-empty">Nothing to summarise yet. Choose a site and a launch window in the planner.</p>;
         case 'sites':
           return sites ? (
             <SitePicker sites={sites} selectedId={selectedId} onSelect={onSelect} {...sitePicker} />
@@ -301,9 +308,15 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
   ]);
 
   const { items, render } = built;
+  // On the plan route the planner's site becomes the selected site, so the map shows it and the brief can use it.
+  const planSiteId = summaryData?.siteId;
+  useEffect(() => {
+    if (route === 'plan' && screen && planSiteId && planSiteId !== selectedId) onSelect(planSiteId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the planner's site changes
+  }, [planSiteId, route, screen]);
   const { setPage } = planner;
   const enterPlan = useCallback(() => { setOpen(new Set()); setPageTab('plan'); setPage(true); }, [setPage]);
   const exitPlan = useCallback(() => { setSummaryOpen(false); setPage(false); }, [setPage]);
   const planOpen = useMemo<ReadonlySet<string>>(() => new Set(summaryOpen ? ['pagemain', 'advisor', 'summary'] : ['pagemain', 'advisor']), [summaryOpen]);
-  return { open: planPage ? planOpen : open, detail, setDetail, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels, summaryOpen, screen, setScreen, render };
+  return { open: planPage ? planOpen : open, detail, setDetail, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels, summaryOpen, route, hasSummary: summaryData !== null, screen, setScreen, render };
 }

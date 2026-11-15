@@ -164,7 +164,7 @@ export function MissionPlanner({ landerClass = 'medium', plan, onPlan, sites, cl
   const slipDays = windows.find((w) => w.startEpochUtc === windowMs)?.slipBufferDays ?? null;
   const summary: SummaryData | null = site && windowMs !== null && opsRes
     ? {
-        siteName: site.name, tierLabel: TIER_LABEL[opsRes.r.tier], geometric: opsRes.r.tier === 'geometric', startMs: windowMs, endMs: windowMs + dur,
+        siteId: site.id, siteName: site.name, tierLabel: TIER_LABEL[opsRes.r.tier], geometric: opsRes.r.tier === 'geometric', startMs: windowMs, endMs: windowMs + dur,
         reading: opsRes.reading, sun: opsRes.r.sun, earth: opsRes.r.earth, both: opsRes.r.both, slipBufferDays: slipDays,
         transitDays: plan.transitDays, comms: plan.comms, earthChecked: earthChecked(plan), onCopyBrief: schedule && opsRes.reading ? copyBrief : undefined,
       }

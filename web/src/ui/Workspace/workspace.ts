@@ -27,10 +27,16 @@ export const WORKSPACE_PANELS = [
 export type WorkspacePanelId = (typeof WORKSPACE_PANELS)[number]['id'];
 
 /** Screens of the guided journey. The first four are the spine; the rest are side trips that return to the answer. */
-export const JOURNEY_SCREENS = ['where', 'date', 'answer', 'brief', 'compare', 'dates', 'meaning', 'calc', 'find', 'learn', 'slip'] as const;
+export const JOURNEY_SCREENS = ['where', 'date', 'answer', 'brief', 'compare', 'dates', 'meaning', 'calc', 'find', 'learn', 'slip', 'plan', 'advisor', 'psummary'] as const;
+/** The plan route (we choose the site from your limits) uses these screens; every other screen is the pick route. */
+export const PLAN_SCREENS: readonly string[] = ['plan', 'advisor', 'psummary'];
 export type JourneyScreen = (typeof JOURNEY_SCREENS)[number];
 
 export interface WorkspaceBinding {
+  /** Which way the guide is being walked: you pick the site, or the planner picks it from your limits. */
+  route: 'pick' | 'plan';
+  /** True once the planner has a summary to show. */
+  hasSummary: boolean;
   summaryOpen: boolean;
   /** Current journey screen, or null when the Moon is shown alone. */
   screen: JourneyScreen | null;

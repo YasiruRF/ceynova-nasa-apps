@@ -62,3 +62,12 @@
 /* Simple mode hides the specialist outcome overlay selector; Science keeps it. */
 .jr[data-detail='simple'] .sp-outcome { display: none; }
 .jr-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.jr-choice { display: grid; }
+.jr-choice__b {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; min-height: 64px; padding: 12px 14px;
+  background: transparent; color: var(--text-primary); border: 1px solid var(--border); border-left: 3px solid var(--accent-red); border-radius: 4px; cursor: pointer;
+}
+.jr-choice__b strong { font-weight: 500; font-size: var(--text-md); }
+.jr-choice__b span { color: var(--text-secondary); font-size: var(--text-sm); }
+.jr-choice__b:hover { border-color: var(--text-primary); border-left-color: var(--accent-red); }
+.jr-sub { margin: 0; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); font-weight: 400; }
