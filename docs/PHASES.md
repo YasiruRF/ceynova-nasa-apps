@@ -646,7 +646,7 @@ These are not decided or not confirmed. Resolve them in the task named, and writ
 | Moon Trek tile or download service | Page content could not be retrieved. | T4.3 |
 | 75 degree south 30 m DEM for IM-1 | **Investigated in T5.8:** IM-1 (`-80.13°`, `1.44°E`) sits ~3.9 km from the 80°S DEM edge (367/720 rays valid; `pipeline/reports/horizon_check.md` §5). `LDEM_75S_30M` (PGDA product 90) is not bundled locally and its 80°S seam is unverified, so `im1_odysseus` stays `geometric`; `small`/`large` 20 m horizon generation awaits the full `2,696,082,051`-byte 20 m DEM (`data/README.md`). | T5.8 |
 | Lander class values | **Resolved in T1.8:** `data/lander_classes.json` defines `small` (1.5 m, 1.0 m²), `medium` (2.0 m, 2.0 m²), and `large` (5.0 m, 6.0 m²), all explicitly marked `"example": true` (`source: null`) and synced with `web/src/core/config.ts`. | T1.8 |
-| Margin values | 0.25, 0.5 and 0.05 degrees are starting guesses to be tuned. | T6.1 |
+| Margin values | **Confirmed in T6.1 (`web/src/core/config.ts`, `docs/VALIDATION.md`):** `0.25°` (`terrain_20m`), `0.50°` (`terrain_80m`), and `0.05°` (`geometric`) retained as tuned assumptions backed by sub-cell sensitivity (`0.034°–0.749°`), 20 m vs 80 m diff (`0.133°` mean / `1.37°` max), and interpolation/Horizons bounds. | T6.1 |
 | Time-control speed presets | A proposal, tune on screen. | T3.6 |
 | Mission profile values | Arbitrary starting values, labelled example. | T2.6 |
 | Colour-vision check of the data palette | Not yet tested. | T0.4 |
