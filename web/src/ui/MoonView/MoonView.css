@@ -841,3 +841,11 @@
   cursor: pointer;
   min-height: 44px;
 }
+
+/* Phones: while a form or answer is open the Moon shrinks to a strip at the top; the sheet takes the rest. */
+@media (max-width: 640px) {
+  .mv[data-panel='true'] .mv-canvas {
+    height: 64px;
+    bottom: auto;
+  }
+}

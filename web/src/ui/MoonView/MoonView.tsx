@@ -448,6 +448,7 @@ export function MoonView({
       data-system={systemScale}
       data-chrome={chrome && !descending}
       data-entered={entered}
+      data-panel={Boolean(workspace && workspace.open.size > 0)}
       data-pin-mode={pinMode && !systemScale}
       aria-hidden={!active}
       style={active ? undefined : { visibility: 'hidden', pointerEvents: 'none' }}
