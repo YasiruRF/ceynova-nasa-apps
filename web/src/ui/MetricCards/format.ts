@@ -119,20 +119,20 @@ export function nextChange(
 ): NextChange {
   const name = (k: 'rise' | 'set') => (body === 'sun' ? EVENT_LABEL.sun[k].toLowerCase() : EVENT_LABEL.earth[k]);
   if (state === 'marginal') {
-    return { text: `${body === 'sun' ? 'Sun' : 'Earth'} within the margin band`, range: null, cautiousMs: null };
+    return { text: `${body === 'sun' ? 'Sun' : 'Earth'} is on the horizon edge now`, range: null, cautiousMs: null };
   }
   const kind = state === 'clear' ? 'set' : 'rise';
   const raw = ev[kind];
   if (raw && 'status' in raw) {
     if (raw.status === 'incomplete') {
-      return { text: `Next ${name(kind)} unavailable (${raw.reason.replace('_', ' ')})`, range: null, cautiousMs: null };
+      return { text: `Can't tell: data missing for part of this period`, range: null, cautiousMs: null };
     }
     if (raw.status === 'none') {
-      return { text: `No ${name(kind)} before the end of the window`, range: null, cautiousMs: null };
+      return { text: `No ${name(kind)} before your mission ends`, range: null, cautiousMs: null };
     }
   }
   const e = raw && 'status' in raw ? raw.event : raw;
-  if (!e) return { text: `No ${name(kind)} before the end of the window`, range: null, cautiousMs: null };
+  if (!e) return { text: `No ${name(kind)} before your mission ends`, range: null, cautiousMs: null };
   const earliest = Math.max(0, e.earliestMs - nowMs);
   const latest = Math.max(0, e.latestMs - nowMs);
   const cautious = kind === 'set' ? earliest : latest;

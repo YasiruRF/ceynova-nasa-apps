@@ -10,7 +10,6 @@ import { requestFailure } from '../../data/science';
 import { ScienceRetry } from '../ScienceRetry';
 import { useScience } from '../../data/scienceClient';
 import { Chip, MockBadge, SourceTag } from '../components';
-import { DataTable } from '../DataTable';
 import { Help } from '../Learn/Learn';
 import { DelayExplorer } from '../DelayExplorer/DelayExplorer';
 import { TIER_LABEL, formatUtc } from '../MoonView/labels';
@@ -33,6 +32,8 @@ export interface CompareProps {
   siteA: Site | null;
   /** Scenario A starts here (the start of the clock window). */
   startMs: number;
+  /** The user's window length. When set it replaces the example profile's length; the profile only supplies limits. */
+  durationMs?: number;
   /** True while the intervals and metrics come from the mock science layer (T3.0). */
   mock: boolean;
 }
@@ -42,14 +43,64 @@ export interface CompareProps {
  * on one elapsed-time axis, followed by difference sentences filled from computed values, a fidelity
  * warning when the tiers differ, and a pass or fail per constraint judged at the cautious end.
  */
-export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, mock, initialShift }: CompareProps) {
+type Res = NonNullable<ReturnType<ReturnType<typeof useScience>['scenario']>>;
+
+/** One visible A/B table: the model badge sits on each column header and the better value in a row is marked. No overall winner. */
+function AbTable({ ra, rb }: { ra: Res; rb: Res }) {
+  const num = (r: Res, k: 'sun' | 'dark' | 'earth' | 'out' | 'both'): number | null => {
+    const m = r.metrics;
+    if (k === 'sun') return m.sun.status === 'complete' ? m.sun.values.visibleFraction.cautious : null;
+    if (k === 'dark') return m.sun.status === 'complete' ? m.sun.values.longestOutageMs.cautious : null;
+    if (k === 'earth') return m.earth.status === 'complete' ? m.earth.values.visibleFraction.cautious : null;
+    if (k === 'out') return m.earth.status === 'complete' ? m.earth.values.longestOutageMs.cautious : null;
+    return m.combined.status === 'complete' ? m.combined.values.bothVisibleFraction.cautious : null;
+  };
+  const rows: Array<['sun' | 'dark' | 'earth' | 'out' | 'both', string, 'pct' | 'dur', string]> = [
+    ['sun', 'Sun above terrain horizon', 'pct', 'more Sun'],
+    ['dark', 'Longest time without Sun', 'dur', 'shorter gap'],
+    ['earth', 'Line of sight to Earth', 'pct', 'more Earth'],
+    ['out', 'Longest time without Earth', 'dur', 'shorter gap'],
+    ['both', 'Both Sun and Earth visible', 'pct', 'more of both'],
+  ];
+  const fmt = (v: number | null, kind: 'pct' | 'dur') => (v === null ? '—' : kind === 'pct' ? formatPercent(v) : formatDuration(v));
+  return (
+    <div className="cmp-table-wrap">
+      <table className="cmp-table">
+        <caption className="cmp-sr">Cautious values, A and B</caption>
+        <thead>
+          <tr>
+            <th scope="col">Metric</th>
+            <th scope="col">A <span className="cmp-badge">{TIER_LABEL[ra.tier]}</span></th>
+            <th scope="col">B <span className="cmp-badge">{TIER_LABEL[rb.tier]}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([k, label, kind, better]) => {
+            const x = num(ra, k), y = num(rb, k);
+            const win = x === null || y === null || x === y ? null : (kind === 'pct' ? x > y : x < y) ? 'a' : 'b';
+            return (
+              <tr key={k}>
+                <th scope="row">{label}</th>
+                <td>{fmt(x, kind)}{win === 'a' && <em className="cmp-better"> · {better}</em>}</td>
+                <td>{fmt(y, kind)}{win === 'b' && <em className="cmp-better"> · {better}</em>}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, mock, initialShift, durationMs }: CompareProps) {
   const uid = useId();
   const [mode, setMode] = useState<'site' | 'start'>('start');
   const [siteBId, setSiteBId] = useState<string | null>(null);
   const [shift, setShift] = useState(initialShift ?? 7);
   const [profileId, setProfileId] = useState(EXAMPLE_PROFILES[1].id);
 
-  const profile = EXAMPLE_PROFILES.find((p) => p.id === profileId) ?? EXAMPLE_PROFILES[0];
+  const base = EXAMPLE_PROFILES.find((p) => p.id === profileId) ?? EXAMPLE_PROFILES[0];
+  const profile = useMemo(() => (durationMs ? { ...base, durationMs } : base), [base, durationMs]);
   const siteB = sites.find((s) => s.id === siteBId) ?? sites.find((s) => s.id !== siteA?.id) ?? null;
 
   const science = useScience();
@@ -250,38 +301,7 @@ export function Compare({ landerClass = 'medium', clock, sites, siteA, startMs, 
                 </li>
               ))}
             </ul>
-            <DataTable
-              caption="Cautious values behind the sentences"
-              label="Show the numbers"
-              columns={['Metric', 'A', 'B']}
-              rows={[
-                [
-                  'Sun above terrain horizon',
-                  view.ra.metrics.sun.status === 'complete' ? formatPercent(view.ra.metrics.sun.values.visibleFraction.cautious) : '—',
-                  view.rb.metrics.sun.status === 'complete' ? formatPercent(view.rb.metrics.sun.values.visibleFraction.cautious) : '—',
-                ],
-                [
-                  'Longest darkness',
-                  view.ra.metrics.sun.status === 'complete' ? formatDuration(view.ra.metrics.sun.values.longestOutageMs.cautious) : '—',
-                  view.rb.metrics.sun.status === 'complete' ? formatDuration(view.rb.metrics.sun.values.longestOutageMs.cautious) : '—',
-                ],
-                [
-                  'Line of sight to Earth',
-                  view.ra.metrics.earth.status === 'complete' ? formatPercent(view.ra.metrics.earth.values.visibleFraction.cautious) : '—',
-                  view.rb.metrics.earth.status === 'complete' ? formatPercent(view.rb.metrics.earth.values.visibleFraction.cautious) : '—',
-                ],
-                [
-                  'Longest Earth blackout',
-                  view.ra.metrics.earth.status === 'complete' ? formatDuration(view.ra.metrics.earth.values.longestOutageMs.cautious) : '—',
-                  view.rb.metrics.earth.status === 'complete' ? formatDuration(view.rb.metrics.earth.values.longestOutageMs.cautious) : '—',
-                ],
-                [
-                  'Both Sun and Earth visible',
-                  view.ra.metrics.combined.status === 'complete' ? formatPercent(view.ra.metrics.combined.values.bothVisibleFraction.cautious) : '—',
-                  view.rb.metrics.combined.status === 'complete' ? formatPercent(view.rb.metrics.combined.values.bothVisibleFraction.cautious) : '—',
-                ],
-              ]}
-            />
+            <AbTable ra={view.ra} rb={view.rb} />
           </section>
 
           <section className="cmp-sec" aria-label="Constraints">

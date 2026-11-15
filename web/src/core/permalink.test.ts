@@ -7,6 +7,11 @@ const DAY = 86_400_000;
 const a: Scenario = { siteId: 'shackleton_rim', startMs: Date.UTC(2026, 10, 15, 6), durationMs: 29.5 * DAY, landerClass: 'medium' };
 
 describe('permalinks (CONTRACTS section 9)', () => {
+  it('round-trips the open panel and detail level, and drops malformed values', () => {
+    const q = encodePermalink({ a, panel: 'compare', detail: 'science' });
+    expect(decodePermalink(`?${q}`)).toMatchObject({ panel: 'compare', detail: 'science' });
+    expect(decodePermalink('?panel=%3Cscript%3E&detail=loud')).toMatchObject({ panel: undefined, detail: undefined });
+  });
   it('round-trips both scenarios, the mode and the clock time', () => {
     const b = { ...a, siteId: 'custom:-85.3:31.2', startMs: a.startMs + 7 * DAY };
     const q = encodePermalink({ a, b, mode: 'game', tMs: a.startMs + 12345 });

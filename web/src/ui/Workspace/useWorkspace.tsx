@@ -55,6 +55,9 @@ export interface WorkspaceContext {
   activeSite: Site | null;
   horizon: HorizonProfile | null;
   landerClass: import('../../core/types').LanderClass;
+  onLanderClass: (c: import('../../core/types').LanderClass) => void;
+  /** Restored from a share link. */
+  initial?: { panel?: string; detail?: 'simple' | 'science' };
   onRetryData: () => void;
   dataError: string | null;
   mode: Mode;
@@ -76,8 +79,11 @@ export interface WorkspaceContext {
 }
 
 export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const [detail, setDetail] = useState<Detail>('simple');
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => {
+    const id = ctx.initial?.panel;
+    return new Set(id && WORKSPACE_PANELS.some((p) => p.id === id && id !== 'pagemain' && id !== 'advisor') ? [id] : []);
+  });
+  const [detail, setDetail] = useState<Detail>(ctx.initial?.detail ?? 'simple');
   const [learnId, setLearnId] = useState<ExplainerId | null>(null);
   // Plain update, not smoothly(): it is called from the questionnaire's submit, where a view transition drops the change.
   const show = useCallback((id: string) => setOpen(new Set([id])), []);
@@ -96,7 +102,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
 
   const {
     clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, planner,
+    sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onLanderClass, onRetryData, dataError, mode, onMode, dateWindow, planner,
   } = ctx;
   const [pageTab, setPageTab] = useState('plan');
   const planPage = planner.page;
@@ -126,6 +132,10 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               result={result}
               detail={detail}
               onDetail={setDetail}
+              limits={planner.plan}
+              landerClass={landerClass}
+              onLanderClass={onLanderClass}
+              onJump={(t) => clock.setTime(t)}
               onCompare={() => (planPage ? setPageTab('compare') : toggle('compare'))}
             />
           );
@@ -199,6 +209,7 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               sites={sites ?? []}
               siteA={selectedSite}
               startMs={planner.compareLoad?.aStartMs ?? windowStartMs}
+              durationMs={dateWindow.windowDurationMs}
               initialShift={planner.compareLoad?.shiftDays}
               mock={false}
             />
@@ -226,14 +237,20 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
           return <MethodPanel site={activeSite} horizon={horizon} mock={false} />;
         case 'learn':
           return (
-            <Learn
-              clock={clock}
-              openId={learnId}
-              sunSkyAt={sunSkyAt}
-              earthSkyAt={earthSkyAt}
-              marginDeg={result?.marginDeg}
-              tierLabel={result ? TIER_LABEL[result.tier] : undefined}
-            />
+            <div className="ws-stack">
+              <div className="ws-row">
+                <button type="button" className="ws-btn" onClick={() => show('date')}>Visit a historical landing</button>
+                <button type="button" className="ws-btn" onClick={() => show('find')}>Try a challenge</button>
+              </div>
+              <Learn
+                clock={clock}
+                openId={learnId}
+                sunSkyAt={sunSkyAt}
+                earthSkyAt={earthSkyAt}
+                marginDeg={result?.marginDeg}
+                tierLabel={result ? TIER_LABEL[result.tier] : undefined}
+              />
+            </div>
           );
       }
     };
@@ -243,12 +260,12 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
       .map((p) => ({ id: p.id, width: p.width, content: <LearnContext.Provider value={openLearn}>{content(p.id)}</LearnContext.Provider> }));
   }, [
     scienceVersion, computationError, open, panels, clock, clearance, timeline, metrics, result, skyPath, sunSkyAt, earthSkyAt, science, ephemerisReady, windowStartMs,
-    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, detail, toggle, planner, planPage, pageTab,
+    selectedSite, sites, selectedId, onSelect, sitePicker, activeSite, horizon, landerClass, onRetryData, dataError, mode, onMode, dateWindow, learnId, openLearn, onLanderClass, show, detail, toggle, planner, planPage, pageTab,
   ]);
 
   const { setPage } = planner;
   const enterPlan = useCallback(() => { setOpen(new Set()); setPageTab('plan'); setPage(true); }, [setPage]);
   const exitPlan = useCallback(() => setPage(false), [setPage]);
   const planOpen = useMemo<ReadonlySet<string>>(() => new Set(['pagemain', 'advisor']), []);
-  return { open: planPage ? planOpen : open, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels };
+  return { open: planPage ? planOpen : open, detail, setDetail, toggle, show, planPage, enterPlan, exitPlan, pageTab, setPageTab, items, panels };
 }

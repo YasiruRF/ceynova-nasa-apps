@@ -37,9 +37,9 @@ export function quickJumps(sites: readonly Site[]): QuickJump[] {
 }
 
 const DURATIONS: ReadonlyArray<{ days: number; label: string }> = [
-  { days: 7, label: '7 days' },
-  { days: 14, label: '14 days' },
-  { days: 29.5, label: '29.5 days' },
+  { days: 3, label: '3 days' },
+  { days: 14, label: '14 Earth days' },
+  { days: 29.5, label: 'Full day/night cycle (~29.5 days)' },
 ];
 
 const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);

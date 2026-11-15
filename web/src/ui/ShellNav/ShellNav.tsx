@@ -22,6 +22,8 @@ interface Props {
 
 /** Panels that have their own tab, so they are not repeated in the menu. */
 const OWN_TAB = new Set(['evaluate', 'compare', 'advisor', 'pagemain']);
+/** Specialist panels, listed in the menu only in Science mode. */
+const SCIENCE_ONLY = new Set(['companion', 'power']);
 
 /**
  * Primary navigation. On the Moon: EXPLORE | EVALUATE | COMPARE | PLAN. Plan opens the planner page, where it
@@ -29,7 +31,7 @@ const OWN_TAB = new Set(['evaluate', 'compare', 'advisor', 'pagemain']);
  * else is in the hamburger menu. It only drives the existing panels.
  */
 export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly = false, label = 'More' }: Props) {
-  const { open, toggle, panels, planPage, pageTab, setPageTab, enterPlan, exitPlan } = workspace;
+  const { open, toggle, detail, setDetail, panels, planPage, pageTab, setPageTab, enterPlan, exitPlan } = workspace;
   const btn = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
@@ -46,7 +48,7 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly =
     const id = target === 'compare' ? 'compare' : 'evaluate';
     if (!open.has(id)) toggle(id);
   };
-  const more = panels.filter((p) => (menuOnly ? p.id !== 'pagemain' && p.id !== 'advisor' : !OWN_TAB.has(p.id)));
+  const more = panels.filter((p) => (detail === 'science' || !SCIENCE_ONLY.has(p.id) || open.has(p.id)) && (menuOnly ? p.id !== 'pagemain' && p.id !== 'advisor' : !OWN_TAB.has(p.id)));
   const tab = (label: string, current: boolean, onClick: () => void) => (
     <button type="button" className="mv-nav sn-tab" aria-current={current ? 'page' : undefined} onClick={onClick}>
       {label}
@@ -112,6 +114,9 @@ export function ShellNav({ workspace, showTimeline, onToggleTimeline, menuOnly =
                 {p.nav}
               </button>
             ))}
+            <button type="button" role="menuitem" className="mv-nav" aria-pressed={detail === 'science'} onClick={() => setDetail(detail === 'science' ? 'simple' : 'science')}>
+              Science mode
+            </button>
           </div>,
           document.body,
         )}

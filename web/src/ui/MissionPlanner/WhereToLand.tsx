@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GEOMETRIC_WARNING, durationMs, formatDate, regionOf, type Outcome, type PlannerState, type SitePick } from '../../core/planner';
+import { GEOMETRIC_WARNING, durationMs, formatDate, regionOf, sortPicks, type Outcome, type SortKey, type PlannerState, type SitePick } from '../../core/planner';
 import type { LanderClass, Site } from '../../core/types';
 import { useScience } from '../../data/scienceClient';
 import { SourceTag } from '../components';
@@ -57,7 +57,8 @@ export function WhereToLand({ landerClass = 'medium', plan, sites, onTarget, onS
   const science = useScience();
   const picks = usePicks(plan, sites, landerClass);
   const [focus, setFocus] = useState<string | null>(null);
-  const { ranked } = picks;
+  const [sort, setSort] = useState<SortKey>('sun');
+  const ranked = sortPicks(picks.ranked, sort);
   const key = JSON.stringify(ranked.map((p) => [p.site.id, p.reading.outcome]));
   useEffect(() => {
     onOutcomes(ranked.length ? outcomeMap(picks) : null);
@@ -92,6 +93,15 @@ export function WhereToLand({ landerClass = 'medium', plan, sites, onTarget, onS
         {picks.total} candidate sites from {formatDate(plan.startMs)} for {plan.durationDays} days. Cautious reading first.
       </p>
 
+      <label className="ar-sort">
+        Sort sites by
+        <select className="ws-input" value={sort} onChange={(e) => { const k = e.target.value as SortKey; setSort(k); }}>
+          <option value="sun">Sun above terrain horizon</option>
+          <option value="earth">Line of sight to Earth</option>
+          <option value="both">Both Sun and Earth visible</option>
+          <option value="darkness">Shortest longest darkness</option>
+        </select>
+      </label>
       {picks.total === 0 && <p className="ws-empty">No site matches your region and terrain choices. Widen them in step 1.</p>}
       {picks.total > 0 && picks.done < picks.total && (
         <p className="ws-summary" role="status">

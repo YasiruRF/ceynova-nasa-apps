@@ -6,6 +6,7 @@ import { availableSample, createYearLoader, httpFetchYear } from './data/ephemer
 import { fetchSites } from './data/sites';
 import { profileOutcomes } from './ui/SitePicker/outcomes';
 import { CUSTOM_ID, MAX_USER_PINS, buildCustomSite, resolveCustomSite, type CustomSiteResult } from './ui/SitePicker/customSite';
+import type { LanderClass } from './core/types';
 import { useWorkspace } from './ui/Workspace/useWorkspace';
 import { smoothly } from './ui/smooth';
 import './ui/smooth.css';
@@ -65,10 +66,11 @@ export function App() {
   const [windowBusy, setWindowBusy] = useState(false);
   const [windowError, setWindowError] = useState<string | null>(null);
   const WINDOW_START_MS = win.startMs;
+  const EXAMPLE_SITE_ID = 'shackleton_rim';
   const WINDOW_END_MS = win.startMs + win.durationMs;
   const [scale, setScale] = useState<'moon' | 'site'>('moon');
   const [systemScale, setSystemScale] = useState(false);
-  const landerClass = LINK.a?.landerClass ?? 'medium';
+  const [landerClass, setLanderClass] = useState<LanderClass>(LINK.a?.landerClass ?? 'medium');
   const customRequest = useRef(0);
   const windowRequest = useRef(0);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -223,6 +225,7 @@ export function App() {
   );
 
   // Permalink for the current state (T5.6). A custom point is written as custom:<lat>:<lon>.
+  const uiRef = useRef<{ panel?: string; detail?: 'simple' | 'science' }>({ panel: LINK.panel, detail: LINK.detail });
   const permalinkQuery = (tMs: number): string => {
     const c = customState.result?.site;
     const siteId = selectedId === CUSTOM_ID && c ? `custom:${c.latDeg}:${c.lonDegEast}` : selectedId;
@@ -231,6 +234,8 @@ export function App() {
       mode,
       tMs,
       plan: planPage ? encodePlan(plan) : undefined,
+      panel: planPage ? undefined : uiRef.current.panel,
+      detail: uiRef.current.detail === 'science' ? 'science' : undefined,
     });
   };
   useEffect(() => {
@@ -337,6 +342,7 @@ export function App() {
     [plan, planPage, onLoadWindow, compareLoad, win.startMs, selectedId, win, mode, customState.result],
   );
   const workspace = useWorkspace({
+    initial: { panel: LINK.panel, detail: LINK.detail },
     clock,
     clearance,
     timeline,
@@ -358,10 +364,18 @@ export function App() {
     activeSite,
     horizon,
     landerClass,
+    onLanderClass: setLanderClass,
     onRetryData: retryScientificData,
     dataError,
     planner: plannerCtx,
   });
+  uiRef.current = { panel: [...workspace.open][0], detail: workspace.detail };
+  useEffect(() => {
+    if (!entered) return;
+    window.history.replaceState(null, '', `${window.location.pathname}?${permalinkQuery(clock.getTimeMs())}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the open panel and detail level are part of the link
+  }, [workspace.open, workspace.detail]);
+
 
   const openSiteSky = () => {
     if (!selectedId && sites?.[0]) setSelectedId(sites[0].id);
@@ -380,7 +394,11 @@ export function App() {
         selectedId={selectedId}
         onSelect={selectSite}
         entered={entered}
-        onEnter={() => setEntered(true)}
+        onEnter={(door) => {
+          setEntered(true);
+          // "Check a landing" starts with a prepared example so the first step is never empty.
+          if (door === 'evaluate' && !selectedId && sites?.some((s) => s.id === EXAMPLE_SITE_ID)) selectSite(EXAMPLE_SITE_ID);
+        }}
         showTimeline={showTimeline}
         onToggleTimeline={() => smoothly(() => setShowTimeline((v) => !v))}
         timelineTableOpen={timelineTableOpen}
