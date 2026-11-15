@@ -5,7 +5,7 @@ import type { CoverageRange, CoverageSummary, IntervalsResult, MetricsResult } f
 import type {
   ConstraintCheck, ConstraintKey, ConstraintProfile, Constraints, DelayExplorerOptions, DelayExplorerResult, DelayPoint, EvaluationResult,
 } from './scoringTypes';
-export { EXAMPLE_CHALLENGES, EXAMPLE_PROFILES } from './missionProfiles';
+export { EXAMPLE_PROFILES } from './missionProfiles';
 
 const SPECS = {
   minSunFraction: { section: 'sun', metric: 'visibleFraction', comparison: 'minimum', unit: 'fraction' },
@@ -167,6 +167,3 @@ export function delayExplorer(sun: IntervalsResult, options: DelayExplorerOption
   return { candidateStarts: { ...options.candidateStarts }, durationMs, stepMs, observationWindow, points };
 }
 
-/** Stars for a challenge result: Confirmed 2, Possible 1, Fail or incomplete 0. */
-export const starsFor = (o: EvaluationResult['outcome']): 0 | 1 | 2 =>
-  (o === 'Confirmed' ? 2 : o === 'Possible' ? 1 : 0);

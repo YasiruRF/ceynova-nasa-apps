@@ -247,8 +247,6 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
               sites={sites ?? []}
               selectedId={selectedId}
               onSelect={onSelect}
-              mode={mode}
-              onMode={onMode}
               profileId={sitePicker.outcomeProfileId}
               onProfile={sitePicker.onOutcomeProfile}
               outcomes={sitePicker.outcomes}
@@ -288,7 +286,6 @@ export function useWorkspace(ctx: WorkspaceContext): WorkspaceBinding {
             <div className="ws-stack">
               <div className="ws-row">
                 <button type="button" className="ws-btn" onClick={() => (screen !== null ? setScreen('date') : show('date'))}>Visit a historical landing</button>
-                <button type="button" className="ws-btn" onClick={() => (screen !== null ? setScreen('find') : show('find'))}>Try a challenge</button>
               </div>
               <Learn
                 clock={clock}

@@ -21,16 +21,3 @@ export const EXAMPLE_PROFILES: readonly MissionProfile[] = Object.freeze([
     example: true, label: 'example profile', provenance: 'assumption',
     constraints: { maxDarknessMs: 48 * HOUR_MS } }),
 ]);
-
-/** Part 08 preset challenges for Game mode. Arbitrary example values (assumption). */
-export const EXAMPLE_CHALLENGES: readonly MissionProfile[] = Object.freeze([
-  example({ id: 'two-weeks-of-light', name: 'Two weeks of light', durationMs: 14 * DAY_MS,
-    example: true, label: 'example profile', provenance: 'assumption',
-    constraints: { minSunFraction: 0.7, maxDarknessMs: 30 * HOUR_MS } }),
-  example({ id: 'keep-earth-in-view', name: 'Keep Earth in view', durationMs: 14 * DAY_MS,
-    example: true, label: 'example profile', provenance: 'assumption',
-    constraints: { maxEarthBlackoutMs: 24 * HOUR_MS, minBothFraction: 0.5 } }),
-  example({ id: 'a-full-lunar-day', name: 'A full lunar day', durationMs: 29.5 * DAY_MS,
-    example: true, label: 'example profile', provenance: 'assumption',
-    constraints: { minSunFraction: 0.6, maxDarknessMs: 72 * HOUR_MS, maxEarthBlackoutMs: 72 * HOUR_MS } }),
-]);
