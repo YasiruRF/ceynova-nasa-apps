@@ -230,29 +230,66 @@ describe('clock store (T2.5, CONTRACTS section 7)', () => {
   });
 
   describe('stepToNextEvent', () => {
-    it('says unavailable when no event finder is connected (T2.4 not merged yet)', () => {
+    it('says unavailable when no event finder is connected', () => {
       const { clock } = setup();
       expect(clock.stepToNextEvent('sun', 'set')).toEqual({ status: 'unavailable' });
       expect(clock.getTimeMs()).toBe(START);
     });
 
-    it('jumps to the event and pauses', () => {
+    it('guards tMs >= windowEndMs without calling the finder', () => {
       const { clock } = setup();
-      const limits: number[] = [];
-      clock.setEventFinder((_body, _kind, from, limit) => { limits.push(limit); return from + DAY; });
-      clock.play();
-      const r = clock.stepToNextEvent('earth', 'rise');
-      expect(r).toEqual({ status: 'moved', tMs: START + DAY });
-      expect(clock.getState().playing).toBe(false);
-      expect(clock.getState().tMs).toBe(START + DAY);
-      expect(limits[0]).toBe(START + 7 * DAY); // searches only to the window end
+      let called = false;
+      clock.setEventFinder(() => { called = true; return { status: 'none', event: null }; });
+      clock.setTime(START + 7 * DAY);
+      expect(clock.stepToNextEvent('sun', 'rise')).toEqual({ status: 'none', event: null });
+      expect(called).toBe(false);
     });
 
-    it('never invents an event: null, past or out-of-window answers leave the time unchanged', () => {
+    it('jumps to set-earliest and rise-latest, pauses, and retains the EventRange', () => {
       const { clock } = setup();
-      for (const answer of [null, START - 1, START, START + 8 * DAY, Number.NaN]) {
-        clock.setEventFinder(() => answer);
-        expect(clock.stepToNextEvent('sun', 'rise')).toEqual({ status: 'none' });
+      const limits: number[] = [];
+      const riseEvent = { kind: 'rise' as const, earliestMs: START + DAY, latestMs: START + DAY + 60_000 };
+      const setEvent = { kind: 'set' as const, earliestMs: START + 2 * DAY, latestMs: START + 2 * DAY + 60_000 };
+      clock.setEventFinder((_body, kind, _from, limit) => {
+        limits.push(limit);
+        return { status: 'found', event: kind === 'rise' ? riseEvent : setEvent };
+      });
+      clock.play();
+      expect(clock.stepToNextEvent('earth', 'rise')).toEqual({
+        status: 'moved', tMs: riseEvent.latestMs, event: riseEvent,
+      });
+      expect(clock.getState().playing).toBe(false);
+      expect(clock.getState().tMs).toBe(riseEvent.latestMs);
+      expect(limits[0]).toBe(START + 7 * DAY);
+
+      expect(clock.stepToNextEvent('sun', 'set')).toEqual({
+        status: 'moved', tMs: setEvent.earliestMs, event: setEvent,
+      });
+      expect(clock.getTimeMs()).toBe(setEvent.earliestMs);
+    });
+
+    it('preserves none and incomplete results without moving', () => {
+      const { clock } = setup();
+      clock.setEventFinder(() => ({ status: 'none', event: null }));
+      expect(clock.stepToNextEvent('sun', 'rise')).toEqual({ status: 'none', event: null });
+      expect(clock.getTimeMs()).toBe(START);
+
+      clock.setEventFinder(() => ({ status: 'incomplete', event: null, reason: 'data_gap' }));
+      expect(clock.stepToNextEvent('sun', 'rise')).toEqual({ status: 'incomplete', event: null, reason: 'data_gap' });
+      expect(clock.getTimeMs()).toBe(START);
+    });
+
+    it('rejects malformed finder results instead of treating them as no-event', () => {
+      const { clock } = setup();
+      for (const bad of [
+        { kind: 'set' as const, earliestMs: START + DAY, latestMs: START + DAY }, // wrong kind for rise
+        { kind: 'rise' as const, earliestMs: START, latestMs: START + DAY }, // not strictly after fromMs
+        { kind: 'rise' as const, earliestMs: START + 7 * DAY, latestMs: START + 7 * DAY }, // not before exclusive end
+        { kind: 'rise' as const, earliestMs: START + 2 * DAY, latestMs: START + DAY }, // inverted
+        { kind: 'rise' as const, earliestMs: Number.NaN, latestMs: START + DAY }, // non-finite
+      ]) {
+        clock.setEventFinder(() => ({ status: 'found', event: bad }));
+        expect(() => clock.stepToNextEvent('sun', 'rise')).toThrow(RangeError);
         expect(clock.getTimeMs()).toBe(START);
       }
     });

@@ -100,10 +100,14 @@ export function PowerPanel({ result, sunSkyAt }: PowerPanelProps) {
               <label className="ws-label" htmlFor={`${uid}-l`}>Load, watts (assumption)</label>
               <input id={`${uid}-l`} className="ws-input" type="number" min={0} max={100000} step={10} value={loadW} onChange={(e) => setLoadW(clamp(Number(e.target.value), 0, 100000))} />
             </div>
-            <p className="ws-p">
-              Energy to cover the longest darkness ({formatDuration(result.metrics.sun.longestOutageMs.cautious)}, cautious):{' '}
-              <strong>{wh(batteryEnergyWh(loadW, result.metrics.sun.longestOutageMs.cautious))}</strong>; optimistic {wh(batteryEnergyWh(loadW, result.metrics.sun.longestOutageMs.optimistic))}.
-            </p>
+            {result.metrics.sun.status === 'complete' ? (
+              <p className="ws-p">
+                Energy to cover the longest darkness ({formatDuration(result.metrics.sun.values.longestOutageMs.cautious)}, cautious):{' '}
+                <strong>{wh(batteryEnergyWh(loadW, result.metrics.sun.values.longestOutageMs.cautious))}</strong>; optimistic {wh(batteryEnergyWh(loadW, result.metrics.sun.values.longestOutageMs.optimistic))}.
+              </p>
+            ) : (
+              <p className="ws-p">Longest darkness unavailable (incomplete Sun coverage).</p>
+            )}
             <p className="ws-summary">{BATTERY_LINE_CAVEAT}.</p>
           </details>
         </section>

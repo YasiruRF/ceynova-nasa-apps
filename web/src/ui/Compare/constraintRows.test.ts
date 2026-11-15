@@ -29,12 +29,22 @@ describe('constraint rows', () => {
   });
   it('judges pass or fail at the cautious end for both scenarios', () => {
     const r = rows.find((x) => x.key === 'minBothFraction')!;
-    expect(r.a.pass).toBe(ra.metrics.bothFraction.cautious >= (profile.constraints.minBothFraction ?? 0));
-    expect(r.b.pass).toBe(rb.metrics.bothFraction.cautious >= (profile.constraints.minBothFraction ?? 0));
+    const aBoth = ra.metrics.combined.status === 'complete' ? ra.metrics.combined.values.bothVisibleFraction.cautious : 0;
+    const bBoth = rb.metrics.combined.status === 'complete' ? rb.metrics.combined.values.bothVisibleFraction.cautious : 0;
+    expect(r.a.pass).toBe(aBoth >= (profile.constraints.minBothFraction ?? 0));
+    expect(r.b.pass).toBe(bBoth >= (profile.constraints.minBothFraction ?? 0));
   });
   it('words the margin from the limit', () => {
     const check = (key: 'minSunFraction' | 'maxDarknessMs', limit: number, cautious: number) =>
-      marginText({ key, limit, value: { cautious, optimistic: cautious }, passCautious: true, passOptimistic: true });
+      marginText({
+        key, limit, comparison: key === 'minSunFraction' ? 'minimum' : 'maximum',
+        unit: key === 'minSunFraction' ? 'fraction' : 'ms', section: 'sun',
+        coverage: { ranges: [], knownMs: 1, missingMs: 0, fraction: 1 },
+        status: 'complete',
+        value: { cautious, optimistic: cautious },
+        pass: { cautious: true, optimistic: true },
+        headroom: { cautious: key === 'minSunFraction' ? cautious - limit : limit - cautious, optimistic: 0 },
+      });
     expect(check('minSunFraction', 0.5, 0.62)).toBe('12 points inside the limit');
     expect(check('minSunFraction', 0.5, 0.4)).toBe('10 points outside the limit');
     expect(check('maxDarknessMs', 3_600_000 * 10, 3_600_000 * 4)).toBe('6 h inside the limit');

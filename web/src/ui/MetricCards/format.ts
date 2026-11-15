@@ -1,6 +1,5 @@
-import type { VisState } from '../../core/types';
+import type { EventAvailability, EventRange, Interpretations, MetricsResult, VisState } from '../../core/types';
 import { EVENT_LABEL } from '../TimeControls/timeControlsLogic';
-import type { EventRange, MetricRange, Metrics } from '../../core/types';
 
 /**
  * Wording and arithmetic-free formatting for the metric cards, readouts and time-remaining chip
@@ -18,7 +17,7 @@ export function formatValue(kind: MetricKind, v: number): string {
 }
 
 /** "62% to 71%", low end first whichever end is cautious. */
-export function formatRange(kind: MetricKind, r: MetricRange): string {
+export function formatRange(kind: MetricKind, r: Interpretations<number>): string {
   const lo = Math.min(r.cautious, r.optimistic);
   const hi = Math.max(r.cautious, r.optimistic);
   return lo === hi ? formatValue(kind, lo) : `${formatValue(kind, lo)} to ${formatValue(kind, hi)}`;
@@ -39,7 +38,8 @@ export interface MetricGroup {
   items: MetricItem[];
 }
 
-function item(key: string, label: string, kind: MetricKind, r: MetricRange): MetricItem {
+function item(key: string, label: string, kind: MetricKind, r: Interpretations<number> | null): MetricItem {
+  if (!r) return { key, label, value: '—', range: 'Incomplete coverage' };
   return { key, label, value: formatValue(kind, r.cautious), range: formatRange(kind, r) };
 }
 
@@ -48,47 +48,53 @@ function item(key: string, label: string, kind: MetricKind, r: MetricRange): Met
  * "Line of sight to Earth" and "Both Sun and Earth visible". Darkness is the Sun's outage and
  * blackout is Earth's, as Part 6 states.
  */
-export function metricGroups(m: Metrics): MetricGroup[] {
+export function metricGroups(m: MetricsResult): MetricGroup[] {
+  const sun = m.sun.status === 'complete' ? m.sun.values : null;
+  const earth = m.earth.status === 'complete' ? m.earth.values : null;
+  const comb = m.combined.status === 'complete' ? m.combined.values : null;
   return [
     {
       id: 'sun',
       title: 'Sun above terrain horizon',
       items: [
-        item('sun-fraction', 'Share of the window', 'fraction', m.sun.visibleFraction),
-        item('sun-longest', 'Longest continuous period', 'duration', m.sun.longestVisibleMs),
-        item('sun-dark', 'Longest darkness', 'duration', m.sun.longestOutageMs),
-        item('sun-count', 'Number of darkness periods', 'count', m.sun.outageCount),
+        item('sun-fraction', 'Share of the window', 'fraction', sun?.visibleFraction ?? null),
+        item('sun-longest', 'Longest continuous period', 'duration', sun?.longestVisibleMs ?? null),
+        item('sun-dark', 'Longest darkness', 'duration', sun?.longestOutageMs ?? null),
+        item('sun-count', 'Number of darkness periods', 'count', sun?.outageCount ?? null),
       ],
     },
     {
       id: 'earth',
       title: 'Line of sight to Earth',
       items: [
-        item('earth-fraction', 'Share of the window', 'fraction', m.earth.visibleFraction),
-        item('earth-longest', 'Longest continuous period', 'duration', m.earth.longestVisibleMs),
-        item('earth-out', 'Longest blackout', 'duration', m.earth.longestOutageMs),
-        item('earth-count', 'Number of blackouts', 'count', m.earth.outageCount),
+        item('earth-fraction', 'Share of the window', 'fraction', earth?.visibleFraction ?? null),
+        item('earth-longest', 'Longest continuous period', 'duration', earth?.longestVisibleMs ?? null),
+        item('earth-out', 'Longest blackout', 'duration', earth?.longestOutageMs ?? null),
+        item('earth-count', 'Number of blackouts', 'count', earth?.outageCount ?? null),
       ],
     },
     {
       id: 'both',
       title: 'Both Sun and Earth visible',
       items: [
-        item('both-fraction', 'Share of the window', 'fraction', m.bothFraction),
-        item('both-longest', 'Longest continuous period', 'duration', m.longestBothMs),
-        item('neither-fraction', 'Neither visible, share', 'fraction', m.neitherFraction),
-        item('neither-longest', 'Longest period with neither', 'duration', m.longestNeitherMs),
+        item('both-fraction', 'Share of the window', 'fraction', comb?.bothVisibleFraction ?? null),
+        item('both-longest', 'Longest continuous period', 'duration', comb?.longestBothVisibleMs ?? null),
+        item('neither-fraction', 'Neither visible, share', 'fraction', comb?.neitherVisibleFraction ?? null),
+        item('neither-longest', 'Longest period with neither', 'duration', comb?.longestNeitherVisibleMs ?? null),
       ],
     },
   ];
 }
 
 /** One-line text alternative for the cards (web/CLAUDE.md rule 6). */
-export function metricsSummary(m: Metrics): string {
+export function metricsSummary(m: MetricsResult): string {
+  const sun = m.sun.status === 'complete' ? formatPercent(m.sun.values.visibleFraction.cautious) : 'incomplete';
+  const earth = m.earth.status === 'complete' ? formatPercent(m.earth.values.visibleFraction.cautious) : 'incomplete';
+  const both = m.combined.status === 'complete' ? formatPercent(m.combined.values.bothVisibleFraction.cautious) : 'incomplete';
   return (
-    `Over the window, Sun above terrain horizon for ${formatPercent(m.sun.visibleFraction.cautious)}, ` +
-    `line of sight to Earth for ${formatPercent(m.earth.visibleFraction.cautious)}, ` +
-    `both Sun and Earth visible for ${formatPercent(m.bothFraction.cautious)} (cautious values).`
+    `Over the window, Sun above terrain horizon for ${sun}, ` +
+    `line of sight to Earth for ${earth}, ` +
+    `both Sun and Earth visible for ${both} (cautious values).`
   );
 }
 
@@ -108,7 +114,7 @@ export interface NextChange {
 export function nextChange(
   body: 'sun' | 'earth',
   state: VisState,
-  ev: { rise: EventRange | null; set: EventRange | null },
+  ev: { rise: EventAvailability | EventRange | null; set: EventAvailability | EventRange | null },
   nowMs: number,
 ): NextChange {
   const name = (k: 'rise' | 'set') => (body === 'sun' ? EVENT_LABEL.sun[k].toLowerCase() : EVENT_LABEL.earth[k]);
@@ -116,7 +122,16 @@ export function nextChange(
     return { text: `${body === 'sun' ? 'Sun' : 'Earth'} within the margin band`, range: null, cautiousMs: null };
   }
   const kind = state === 'clear' ? 'set' : 'rise';
-  const e = ev[kind];
+  const raw = ev[kind];
+  if (raw && 'status' in raw) {
+    if (raw.status === 'incomplete') {
+      return { text: `Next ${name(kind)} unavailable (${raw.reason.replace('_', ' ')})`, range: null, cautiousMs: null };
+    }
+    if (raw.status === 'none') {
+      return { text: `No ${name(kind)} before the end of the window`, range: null, cautiousMs: null };
+    }
+  }
+  const e = raw && 'status' in raw ? raw.event : raw;
   if (!e) return { text: `No ${name(kind)} before the end of the window`, range: null, cautiousMs: null };
   const earliest = Math.max(0, e.earliestMs - nowMs);
   const latest = Math.max(0, e.latestMs - nowMs);

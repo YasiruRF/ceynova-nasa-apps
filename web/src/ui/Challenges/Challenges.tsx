@@ -1,4 +1,4 @@
-import { constraintChecks, evaluate, EXAMPLE_CHALLENGES, starsFor } from '../../core/scoring';
+import { evaluate, EXAMPLE_CHALLENGES, starsFor } from '../../core/scoring';
 import type { Site } from '../../core/types';
 import type { ScienceStore } from '../../data/science';
 import { CONSTRAINT_LABEL, formatLimit, marginText } from '../Compare/constraintRows';
@@ -35,22 +35,25 @@ export function Challenges({ site, startMs, science }: ChallengesProps) {
       </p>
       {EXAMPLE_CHALLENGES.map((c) => {
         const r = science.scenario({ siteId: site.id, landerClass: 'medium', startMs, durationMs: c.durationMs });
-        const outcome = r && evaluate(c, r.metrics);
-        const stars = outcome ? starsFor(outcome) : 0;
+        const evaluation = r && evaluate(c, r.metrics);
+        const stars = evaluation ? starsFor(evaluation.outcome) : 0;
+        const outcomeLabel = evaluation ? (evaluation.status === 'complete' ? evaluation.outcome : 'Incomplete') : '';
         return (
           <section key={c.id} className="ws-note" aria-label={c.name}>
             <h3 className="ws-h">{c.name} · example challenge · {c.durationMs / 86_400_000} days</h3>
-            {!r || !outcome ? (
+            {!r || !evaluation ? (
               <p className="ws-summary" role="status">Computing…</p>
             ) : (
               <>
                 <p className="ws-p">
-                  <strong aria-label={`${outcome}, ${STAR_TEXT[stars]}`}>{'★'.repeat(stars)}{'☆'.repeat(2 - stars)} {outcome}</strong>
+                  <strong aria-label={`${outcomeLabel}, ${STAR_TEXT[stars]}`}>{'★'.repeat(stars)}{'☆'.repeat(2 - stars)} {outcomeLabel}</strong>
                 </p>
                 <ul className="ws-p" style={{ paddingLeft: 18 }}>
-                  {constraintChecks(c.constraints, r.metrics).map((k) => (
+                  {evaluation.checks.map((k) => (
                     <li key={k.key}>
-                      {CONSTRAINT_LABEL[k.key]} {formatLimit(k.key, k.limit)}: cautious {formatLimit(k.key, k.value.cautious)}, {k.passCautious ? 'pass' : 'fail'} ({marginText(k)})
+                      {k.status === 'complete'
+                        ? `${CONSTRAINT_LABEL[k.key]} ${formatLimit(k.key, k.limit)}: cautious ${formatLimit(k.key, k.value.cautious)}, ${k.pass.cautious ? 'pass' : 'fail'} (${marginText(k)})`
+                        : `${CONSTRAINT_LABEL[k.key]} ${formatLimit(k.key, k.limit)}: incomplete coverage`}
                     </li>
                   ))}
                 </ul>

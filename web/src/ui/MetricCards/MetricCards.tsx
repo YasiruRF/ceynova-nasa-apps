@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { Metrics } from '../../core/types';
+import type { MetricsResult } from '../../core/types';
 import { MetricCard, MockBadge, SourceTag } from '../components';
 import { Help } from '../Learn/Learn';
 import { smoothly } from '../smooth';
@@ -9,7 +9,7 @@ import './MetricCards.css';
 
 export interface MetricCardsProps {
   /** null when no site is selected */
-  metrics: Metrics | null;
+  metrics: MetricsResult | null;
   /** true while the numbers come from the mock science layer (T3.0) */
   mock: boolean;
 }

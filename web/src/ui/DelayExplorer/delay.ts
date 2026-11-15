@@ -51,7 +51,7 @@ export interface Extent {
 }
 
 export const extentOf = (points: readonly DelayPoint[]): Extent => ({
-  maxDarknessMs: Math.max(1, ...points.map((p) => p.longestDarknessMs)),
+  maxDarknessMs: Math.max(1, ...points.map((p) => p.longestDarknessMs ?? 0)),
 });
 
 export type Ctx = Pick<
@@ -87,7 +87,7 @@ export function drawChart(ctx: Ctx, points: readonly DelayPoint[], width: number
   ctx.globalAlpha = 0.9;
   ctx.beginPath();
   ctx.moveTo(xOfDay(0, n, l), ROW_H - 1);
-  for (let i = 0; i < n; i++) ctx.lineTo(xOfDay(i, n, l), ROW_H - 1 - points[i].sunFractionCautious * (ROW_H - 2));
+  for (let i = 0; i < n; i++) ctx.lineTo(xOfDay(i, n, l), ROW_H - 1 - (points[i].sunFractionCautious ?? 0) * (ROW_H - 2));
   ctx.lineTo(xOfDay(n - 1, n, l), ROW_H - 1);
   ctx.closePath();
   ctx.fill();
@@ -101,7 +101,7 @@ export function drawChart(ctx: Ctx, points: readonly DelayPoint[], width: number
   const y2 = rowTop(1);
   for (let i = 0; i < n; i++) {
     const x = xOfDay(i, n, l);
-    const y = y2 + ROW_H - 1 - (points[i].longestDarknessMs / maxDarknessMs) * (ROW_H - 2);
+    const y = y2 + ROW_H - 1 - ((points[i].longestDarknessMs ?? 0) / maxDarknessMs) * (ROW_H - 2);
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
@@ -173,12 +173,14 @@ export class DelayRenderer {
 export function summaryLine(points: readonly DelayPoint[], day: number): string {
   if (points.length === 0) return 'No start dates to show.';
   const p = points[Math.min(points.length - 1, Math.max(0, day))];
-  const shares = points.map((x) => x.sunFractionCautious);
-  return (
-    `Starting ${day} ${day === 1 ? 'day' : 'days'} after scenario A: Sun above terrain horizon ${formatPercent(p.sunFractionCautious)}, ` +
-    `longest darkness ${formatDuration(p.longestDarknessMs)} (cautious). ` +
-    `Across the strip the cautious share runs from ${formatPercent(Math.min(...shares))} to ${formatPercent(Math.max(...shares))}.`
-  );
+  const shares = points.flatMap((x) => (x.status === 'complete' ? [x.sunFractionCautious] : []));
+  const selected = p.status === 'complete'
+    ? `Sun above terrain horizon ${formatPercent(p.sunFractionCautious)}, longest darkness ${formatDuration(p.longestDarknessMs)} (cautious).`
+    : 'Incomplete coverage for this start date.';
+  const range = shares.length
+    ? ` Across the strip the cautious share runs from ${formatPercent(Math.min(...shares))} to ${formatPercent(Math.max(...shares))}.`
+    : '';
+  return `Starting ${day} ${day === 1 ? 'day' : 'days'} after scenario A: ${selected}${range}`;
 }
 
 export interface DelayRow {
@@ -193,7 +195,12 @@ export function tableRows(points: readonly DelayPoint[], day: number): DelayRow[
   const rows: DelayRow[] = [];
   points.forEach((p, i) => {
     if (i % 7 === 0 || i === day) {
-      rows.push({ day: i, startMs: p.startMs, share: formatPercent(p.sunFractionCautious), darkness: formatDuration(p.longestDarknessMs) });
+      rows.push({
+        day: i,
+        startMs: p.startMs,
+        share: p.status === 'complete' ? formatPercent(p.sunFractionCautious) : '—',
+        darkness: p.status === 'complete' ? formatDuration(p.longestDarknessMs) : '—',
+      });
     }
   });
   return rows;

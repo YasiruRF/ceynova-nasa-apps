@@ -4,15 +4,16 @@
  * not NASA data, is never imported by app code, and is what remains of the T3.0 mock layer.
  * The names keep their `mock` prefix so no test can mistake them for computed values.
  */
-import { nextEvents } from '../core/events';
+import { eventsFromIntervals } from '../core/events';
 import { bothIntervals, metrics } from '../core/metrics';
 import { delayExplorer, evaluate, EXAMPLE_PROFILES } from '../core/scoring';
 import { MARGIN_DEG } from '../core/config';
-import type { BodyName, Interval, LanderClass, Metrics, Scenario, Tier, VisState } from '../core/types';
+import type { BodyName, Interval, IntervalsResult, LanderClass, MetricsResult, Scenario, Tier, VisState } from '../core/types';
 import type { ScenarioResult } from '../data/science';
 
 export { EXAMPLE_PROFILES, bothIntervals };
-export const mockNextEvents = nextEvents;
+export const mockNextEvents = (intervalsList: Interval[], fromMs: number, searchLimitMs: number, marginDeg = 0.25) =>
+  eventsFromIntervals({ intervals: intervalsList, gaps: [] }, fromMs, fromMs + searchLimitMs, marginDeg);
 export const mockEvaluate = evaluate;
 
 const DAY_MS = 86_400_000;
@@ -123,16 +124,18 @@ export function mockClearanceSeries(body: BodyName, scenario: Scenario, stepMs: 
 }
 
 /** Real Part 6 arithmetic on synthetic intervals that start at the window start. */
-export function mockMetrics(sun: Interval[], earth: Interval[], windowMs: number): Metrics {
+export function mockMetrics(sun: Interval[], earth: Interval[], windowMs: number): MetricsResult {
   const startMs = (sun[0] ?? earth[0]).startMs;
-  return metrics(sun, earth, { startMs, endMs: startMs + windowMs });
+  return metrics({ intervals: sun, gaps: [] }, { intervals: earth, gaps: [] }, { startMs, endMs: startMs + windowMs });
 }
 
 export function mockScenarioResult(scenario: Scenario, tier: Tier): ScenarioResult {
   const marginDeg = MARGIN_DEG[tier];
   const sun = mockIntervals('sun', scenario, marginDeg);
   const earth = mockIntervals('earth', scenario, marginDeg);
-  return { scenario, tier, marginDeg, sun, earth, both: bothIntervals(sun, earth), metrics: mockMetrics(sun, earth, scenario.durationMs) };
+  const sunResult: IntervalsResult = { intervals: sun, gaps: [] };
+  const earthResult: IntervalsResult = { intervals: earth, gaps: [] };
+  return { scenario, tier, marginDeg, sun, earth, sunResult, earthResult, both: bothIntervals(sun, earth), metrics: mockMetrics(sun, earth, scenario.durationMs) };
 }
 
 /** Stand-in for the science store: answers at once from the synthetic curve. */
@@ -144,5 +147,5 @@ export function mockDelayExplorer(
 ) {
   const [from, to] = startRangeMs;
   const whole = mockIntervals('sun', { siteId: site.siteId, landerClass: site.landerClass, startMs: from, durationMs: to - from + durationMs }, site.marginDeg);
-  return delayExplorer(whole, startRangeMs, durationMs, stepMs);
+  return delayExplorer({ intervals: whole, gaps: [] }, { candidateStarts: { startMs: from, endMs: to + stepMs }, durationMs, stepMs }).points;
 }

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { ExplainerId } from '../../content/explainers';
 import type { ClockStore } from '../../core/clock';
 import type { Mode } from '../../core/permalink';
-import type { HorizonProfile, Metrics, Site, Sky } from '../../core/types';
+import type { HorizonProfile, MetricsResult, Site, Sky } from '../../core/types';
 import type { ScenarioResult, ScienceStore } from '../../data/science';
 import { ClearanceChart } from '../ClearanceChart/ClearanceChart';
 import type { ClearanceData } from '../ClearanceChart/clearance';
@@ -32,7 +32,7 @@ export interface WorkspaceContext {
   clearance: ClearanceData | null;
   /** Intervals and metrics for the selected site, or null. */
   timeline: TimelineData | null;
-  metrics: Metrics | null;
+  metrics: MetricsResult | null;
   /** The selected site's full result over the clock window, or null while it is computed. */
   result: ScenarioResult | null;
   skyPath: SkyPathData | null;

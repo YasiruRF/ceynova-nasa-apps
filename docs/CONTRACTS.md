@@ -241,14 +241,80 @@ Module functions (all pure, no DOM, unit-tested):
 | `core/geometry.ts` | `siteFrame(latDeg, lonDeg)`, `skyOf(body, sample, site, heightM): Sky` (§1) |
 | `core/observer.ts` | `resolveObserverAltitudeM(site, horizon, observerHeightM): number` validates matched coordinates/site/height and returns ground plus observer height; `createGeometricHorizon(site, landerClass, observerHeightM)` explicitly assumes zero ground and returns a flat profile with `resolutionM: null` |
 | `core/visibility.ts` | `clearance(sky, horizon, azDeg): number \| null`, `visState(clearance, margin): VisState \| null`, `diskFraction(elDeg, hDeg, angRadDeg)`, `intervals(body, scenario, horizon, margin, context): IntervalsResult`, `intervalsFromSky(startMs, endMs, skyAt, horizon, margin, coverageRanges?): IntervalsResult` |
-| `core/metrics.ts` | `metrics(intervalsSun, intervalsEarth, windowMs)` returns the Part 6 set as `{cautious, optimistic}` ranges |
-| `core/events.ts` | `nextEvents(body, fromMs, searchLimitMs)` returns rise/set ranges, or `null` when no transition is found |
-| `core/scoring.ts` | `evaluate(profile, metrics)` returns `Confirmed | Possible | Fail`, and `delayExplorer(site, startRangeMs, durationMs)` |
+| `core/metrics.ts` | `metrics(sun: IntervalsResult, earth: IntervalsResult, window: CoverageRange): MetricsResult`, `clipIntervals(intervals, startMs, endMs)`, `bothIntervals(sun, earth)` |
+| `core/events.ts` | `eventsFromIntervals(result, fromMs, searchEndMs, marginDeg): NextEventsResult`, `nextEvents(body, fromMs, searchEndMs, deps): NextEventsResult`, `eventFinder(lists, marginDeg): NextEventFinder` |
+| `core/scoring.ts` | `constraintChecks(constraints, result): ConstraintCheck[]`, `evaluate(profile, result): EvaluationResult`, `delayExplorer(sun: IntervalsResult, options: DelayExplorerOptions): DelayExplorerResult`, `EXAMPLE_PROFILES`, `EXAMPLE_CHALLENGES`, `starsFor` |
 | `core/power.ts` | Part 10 formulas (optional) |
 
 **T2.3 interface proposal:** the user explicitly requested the two-layer signatures and separate gaps above. Ownership remains P2 for §6 and P3 for geometry/profile conventions; no additional owner approval is claimed. Owner review is required before merging this proposal. Detailed boundary, coverage, worker and detection semantics are in `T2.3_Visibility_Intervals.md`.
 
 **Root-finding:** bracket both margin thresholds with steps no greater than 10 minutes and refine to at most 1 second. Additional time/azimuth subdivision is required; equal endpoint classifications alone do not prove absence of events. Durations use roots, not counts. Invalid interpolation contributors produce terrain gaps. Ephemeris gaps take precedence where no sky is available. Intervals and gaps partition the requested half-open window without overlapping durations. Interval boundary fields distinguish data gaps from requested-window clipping; the optional fields preserve existing mock consumers, and the production engine always supplies them. Legacy `startsBeforeWindow` / `endsAfterWindow` flags indicate requested-edge clipping, not proof of continuation outside the computed window.
+
+### T2.4 metrics, events, and T2.6 scoring contracts
+
+```ts
+export interface Interpretations<T> { cautious: T; optimistic: T; }
+export type StateDurationsMs = Record<VisState, number>;
+export type StatePairDurationsMs = Record<VisState, StateDurationsMs>;
+export interface CoverageSummary {
+  ranges: CoverageRange[];
+  knownMs: number;
+  missingMs: number;
+  fraction: number;
+}
+export interface BodyMetricValues {
+  visibleFraction: Interpretations<number>;
+  longestVisibleMs: Interpretations<number>;
+  longestOutageMs: Interpretations<number>;
+  /** Named interpretations, NOT numerical lower/upper bounds. */
+  outageCount: Interpretations<number>;
+}
+export interface CombinedMetricValues {
+  bothVisibleFraction: Interpretations<number>;
+  neitherVisibleFraction: Interpretations<number>;
+  longestBothVisibleMs: Interpretations<number>;
+  longestNeitherVisibleMs: Interpretations<number>;
+}
+export type FullWindowValues<T> =
+  | { status: 'complete'; values: T }
+  | { status: 'incomplete'; values: null };
+export type BodyMetricsResult = FullWindowValues<BodyMetricValues> & {
+  coverage: CoverageSummary;
+  knownDurationsMs: StateDurationsMs;
+};
+export type CombinedMetricsResult = FullWindowValues<CombinedMetricValues> & {
+  coverage: CoverageSummary;
+  /** Sun rows, Earth columns, measured only on the intersection of known periods. */
+  knownStatePairsMs: StatePairDurationsMs;
+};
+export interface MetricsResult {
+  window: CoverageRange;
+  windowMs: number;
+  sun: BodyMetricsResult;
+  earth: BodyMetricsResult;
+  combined: CombinedMetricsResult;
+}
+export type VisibilityEventKind = 'rise' | 'set';
+export interface EventRange {
+  kind: VisibilityEventKind;
+  earliestMs: number;
+  latestMs: number;
+}
+export type EventAvailability =
+  | { status: 'found'; event: EventRange }
+  | { status: 'none'; event: null }
+  | { status: 'incomplete'; event: null; reason: 'data_gap' | 'clipped_transition' | 'unresolved_transition' };
+export interface NextEventsResult {
+  fromMs: number;
+  /** Absolute, exclusive observation endpoint, not a duration. */
+  searchEndMs: number;
+  coverage: CoverageSummary;
+  rise: EventAvailability;
+  set: EventAvailability;
+}
+```
+
+- **Scoring (`core/scoring.ts`, `core/scoringTypes.ts`, `core/config.ts`):** `SCORING_LIMITS` sets `maxMissionDurationMs = 365 days`, `defaultCandidateStepMs = 1 day`, and `maxDelayCandidates = 10_000`. Equality passes (`>=` / `<=`); `ConstraintCheck` reports signed `headroom` for both interpretations. Any unavailable active constraint makes `evaluate()` return `{ status: 'incomplete', outcome: null }`, even if another constraint fails. `delayExplorer` takes a half-open `candidateStarts` range and validates `sun` coverage through the final candidate mission's end. Example presets (`EXAMPLE_PROFILES`, `EXAMPLE_CHALLENGES`) remain labelled as assumptions.
 
 ## 7. Clock store (`web/src/core/clock.ts`)
 
@@ -264,6 +330,24 @@ setTime(tMs), play(), pause(), setSpeed(v), stepToNextEvent(body, kind)
 ```
 
 Speed presets (simulated seconds per real second): 60, 600, 3600, 21600, 86400. Dragging the scrubber pauses playback.
+
+### Clock event contract (`stepToNextEvent` / `setEventFinder`)
+
+```ts
+export type EventKind = VisibilityEventKind;
+export type NextEventFinder = (
+  body: BodyName, kind: EventKind, fromMs: number, limitMs: number
+) => EventAvailability;
+export type StepResult =
+  | { status: 'moved'; tMs: number; event: EventRange }
+  | Extract<EventAvailability, { status: 'none' | 'incomplete' }>
+  | { status: 'unavailable' };
+```
+
+1. Guard `tMs >= windowEndMs` first: return `{ status: 'none', event: null }` without calling the finder.
+2. An absent/unready provider returns `{ status: 'unavailable' }`, distinct from missing scientific coverage (`{ status: 'incomplete', event: null, reason }`). Never map `incomplete` to `null` or `none`.
+3. For `found`, jump to `earliestMs` for `set` and `latestMs` for `rise`. Require finite endpoints, matching `kind`, and `fromMs < earliestMs <= latestMs < limitMs`; malformed provider results throw.
+4. A `moved` result retains the full `EventRange`.
 
 ## 8. Shader and scene contract
 
@@ -305,3 +389,11 @@ For custom points use `siteId = custom:<lat>:<lon>`. `b` is optional. Unknown pa
 - Metric list and edge cases: `Part06_Metrics.md`. Margin values live in one config file `web/src/core/config.ts` so they can be tuned without code changes.
 - Fixed wording: "Sun above terrain horizon", "line of sight to Earth", "Both Sun and Earth visible". Never "sunlit", "power available", or "communication".
 - Every number carries a source tag: **NASA data**, **derived**, or **assumption** (`Part07`).
+
+### Missing-data & metric interpretation rules
+
+- Sun, Earth and combined completeness are evaluated independently. Combined known coverage is the temporal intersection of known Sun and Earth periods.
+- Gaps remain unknown: report full-window coverage and known classification durations; with any gap in a section, its full-window `values` is `null` (`status: 'incomplete'`). Never replace unavailable metrics with zero, divide by known time instead of the requested duration, or count gaps as blocked/marginal.
+- Cautious visibility means `clear`; optimistic means `clear` or `marginal`. Outage is its complement on complete coverage. Both-visible means both `clear` (cautious) or neither `blocked` (optimistic). Neither-visible means neither `clear` (cautious) or both `blocked` (optimistic).
+- Count an outage already underway at window start as one observed run within the window.
+- Outage counts are named `cautious`/`optimistic` interpretations, not ordered lower/upper bounds: runs can merge or split across `marginal` bands.

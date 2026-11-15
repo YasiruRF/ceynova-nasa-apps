@@ -12,11 +12,11 @@
  * horizon file is missing or invalid is computed with a flat horizon and says geometric.
  */
 import { MARGIN_DEG, OBSERVER_HEIGHT_M } from '../core/config';
-import { bothIntervals, clipIntervals, metrics } from '../core/metrics';
+import { bothIntervals, clipIntervalsResult, metrics } from '../core/metrics';
 import { skyOf } from '../core/geometry';
 import { createGeometricHorizon, resolveObserverAltitudeM } from '../core/observer';
 import { clearance } from '../core/visibility';
-import type { BodyName, EphemerisSample, HorizonProfile, Interval, IntervalsResult, LanderClass, Metrics, Scenario, Site, Sky, Tier, VisibilityContext } from '../core/types';
+import type { BodyName, EphemerisSample, HorizonProfile, Interval, IntervalsResult, LanderClass, MetricsResult, Scenario, Site, Sky, Tier, VisibilityContext } from '../core/types';
 import { parseHorizonProfile } from './horizon';
 
 export interface ScenarioResult {
@@ -26,8 +26,10 @@ export interface ScenarioResult {
   marginDeg: number;
   sun: Interval[];
   earth: Interval[];
+  sunResult: IntervalsResult;
+  earthResult: IntervalsResult;
   both: Interval[];
-  metrics: Metrics;
+  metrics: MetricsResult;
 }
 
 export type ComputeFn = (
@@ -43,7 +45,7 @@ export function tierOf(horizon: Pick<HorizonProfile, 'resolutionM'>): Tier {
   return horizon.resolutionM <= 20 ? 'terrain_20m' : 'terrain_80m';
 }
 
-interface Job { startMs: number; endMs: number; intervals: Interval[] | null; }
+interface Job { startMs: number; endMs: number; result: IntervalsResult | null; }
 
 export interface ScienceStore {
   subscribe(cb: () => void): () => void;
@@ -109,22 +111,22 @@ export function createScienceStore(deps: { compute: ComputeFn; fetchHorizonJson:
     return null;
   }
 
-  /** Intervals of one body over [startMs, endMs), from the cache; null while computing. */
-  function body(site: Site, horizon: HorizonProfile, s: Scenario, b: BodyName): Interval[] | null {
+  /** Intervals and gaps of one body over [startMs, endMs), from the cache; null while computing. */
+  function body(site: Site, horizon: HorizonProfile, s: Scenario, b: BodyName): IntervalsResult | null {
     const key = `${site.id}|${s.landerClass}|${b}`;
     const list = jobs.get(key) ?? [];
     jobs.set(key, list);
     const endMs = s.startMs + s.durationMs;
     const cover = list.find((j) => j.startMs <= s.startMs && j.endMs >= endMs);
-    if (cover) return cover.intervals && clipIntervals(cover.intervals, s.startMs, endMs);
-    const job: Job = { startMs: s.startMs, endMs, intervals: null };
+    if (cover) return cover.result && clipIntervalsResult(cover.result, s.startMs, endMs);
+    const job: Job = { startMs: s.startMs, endMs, result: null };
     list.push(job);
     deps.compute(s, horizon, MARGIN_DEG[tierOf(horizon)], {
       site: { id: site.id, latDeg: horizon.latDeg, lonDegEast: horizon.lonDegEast },
       observerHeightM: horizon.observerHeightM,
     }, b).then(
       (r) => {
-        job.intervals = r.intervals;
+        job.result = r;
         bump();
       },
       (err: Error) => {
@@ -169,13 +171,19 @@ export function createScienceStore(deps: { compute: ComputeFn; fetchHorizonJson:
       const horizon = loadHorizon(site, s.landerClass);
       if (!horizon) return null;
       // Start every body before returning, so they compute in parallel.
-      const [sun, earth] = (['sun', 'earth'] as const).map((b) => (bodies.includes(b) ? body(site, horizon, s, b) : []));
-      if (!sun || !earth) return null;
+      const uncomputed: IntervalsResult = {
+        intervals: [],
+        gaps: [{ startMs: s.startMs, endMs: s.startMs + s.durationMs, reason: 'ephemeris_gap' }],
+      };
+      const [sunResult, earthResult] = (['sun', 'earth'] as const).map((b) => (bodies.includes(b) ? body(site, horizon, s, b) : uncomputed));
+      if (!sunResult || !earthResult) return null;
       const tier = tierOf(horizon);
       const result: ScenarioResult = {
-        scenario: s, tier, marginDeg: MARGIN_DEG[tier], sun, earth,
-        both: bothIntervals(sun, earth),
-        metrics: metrics(sun, earth, { startMs: s.startMs, endMs: s.startMs + s.durationMs }),
+        scenario: s, tier, marginDeg: MARGIN_DEG[tier],
+        sun: sunResult.intervals, earth: earthResult.intervals,
+        sunResult, earthResult,
+        both: bothIntervals(sunResult.intervals, earthResult.intervals),
+        metrics: metrics(sunResult, earthResult, { startMs: s.startMs, endMs: s.startMs + s.durationMs }),
       };
       results.set(key, result);
       return result;

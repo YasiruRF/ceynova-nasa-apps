@@ -18,7 +18,9 @@ describe('profileOutcomes', () => {
   });
   it('uses the same rule as scoring on the same metrics', () => {
     const r = mockScenarioResult({ siteId: 'a', landerClass: 'medium', startMs: START, durationMs: profile.durationMs }, 'terrain_20m');
-    expect(out.a).toBe(mockEvaluate(profile, r.metrics));
+    const ev = mockEvaluate(profile, r.metrics);
+    expect(ev.status).toBe('complete');
+    expect(out.a).toBe(ev.outcome);
   });
   it('summarises the counts in words', () => {
     expect(outcomeSummary({ a: 'Confirmed', b: 'Fail', c: 'Fail' })).toBe('1 Confirmed, 0 Possible, 2 Fail');

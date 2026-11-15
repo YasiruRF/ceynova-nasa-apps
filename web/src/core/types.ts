@@ -80,72 +80,74 @@ export interface Scenario {
 }
 
 /* ---- Metrics, events and scoring (T2.4, T2.6; Part 6 and Part 8) ---- */
-/** `cautious` is always the pessimistic end of a range and `optimistic` the favourable end (Part 6). */
-export interface MetricRange {
-  cautious: number;
-  optimistic: number;
+export interface Interpretations<T> { cautious: T; optimistic: T; }
+export type StateDurationsMs = Record<VisState, number>;
+export type StatePairDurationsMs = Record<VisState, StateDurationsMs>;
+export interface CoverageSummary {
+  ranges: CoverageRange[];
+  knownMs: number;
+  missingMs: number;
+  fraction: number;
 }
-
-/** Part 6, "Per body, over the chosen window". Durations in ms, fractions 0..1. */
-export interface BodyMetrics {
-  visibleFraction: MetricRange;
-  longestVisibleMs: MetricRange;
-  longestOutageMs: MetricRange;
-  outageCount: MetricRange;
-  /** Time with no usable data (terrain or ephemeris gap). Counted like marginal: in neither cautious end. */
-  unknownMs: number;
+export interface BodyMetricValues {
+  visibleFraction: Interpretations<number>;
+  longestVisibleMs: Interpretations<number>;
+  longestOutageMs: Interpretations<number>;
+  /** Named interpretations, NOT numerical lower/upper bounds. */
+  outageCount: Interpretations<number>;
 }
-
-/** Part 6 metric set. */
-export interface Metrics {
+export interface CombinedMetricValues {
+  bothVisibleFraction: Interpretations<number>;
+  neitherVisibleFraction: Interpretations<number>;
+  longestBothVisibleMs: Interpretations<number>;
+  longestNeitherVisibleMs: Interpretations<number>;
+}
+export type FullWindowValues<T> =
+  | { status: 'complete'; values: T }
+  | { status: 'incomplete'; values: null };
+export type BodyMetricsResult = FullWindowValues<BodyMetricValues> & {
+  coverage: CoverageSummary;
+  knownDurationsMs: StateDurationsMs;
+};
+export type CombinedMetricsResult = FullWindowValues<CombinedMetricValues> & {
+  coverage: CoverageSummary;
+  /** Sun rows, Earth columns, measured only on the intersection of known periods. */
+  knownStatePairsMs: StatePairDurationsMs;
+};
+export interface MetricsResult {
+  window: CoverageRange;
   windowMs: number;
-  sun: BodyMetrics;
-  earth: BodyMetrics;
-  bothFraction: MetricRange;
-  neitherFraction: MetricRange;
-  longestBothMs: MetricRange;
-  longestNeitherMs: MetricRange;
+  sun: BodyMetricsResult;
+  earth: BodyMetricsResult;
+  combined: CombinedMetricsResult;
 }
-
-/** A rise or set as a range: the time spent inside the margin band (Part 5). */
+export type VisibilityEventKind = 'rise' | 'set';
 export interface EventRange {
-  kind: 'rise' | 'set';
+  kind: VisibilityEventKind;
   earliestMs: number;
   latestMs: number;
 }
-
-export type Outcome = 'Confirmed' | 'Possible' | 'Fail';
-
-/** Part 8 constraints. An absent key is not checked. */
-export interface Constraints {
-  minSunFraction?: number;
-  maxDarknessMs?: number;
-  maxEarthBlackoutMs?: number;
-  minBothFraction?: number;
+export type EventAvailability =
+  | { status: 'found'; event: EventRange }
+  | { status: 'none'; event: null }
+  | { status: 'incomplete'; event: null; reason: 'data_gap' | 'clipped_transition' | 'unresolved_transition' };
+export interface NextEventsResult {
+  fromMs: number;
+  /** Absolute, exclusive observation endpoint, not a duration. */
+  searchEndMs: number;
+  coverage: CoverageSummary;
+  rise: EventAvailability;
+  set: EventAvailability;
+}
+export interface NextEventsDependencies {
+  /** startMs is the stable observation/grid anchor, not the moving clock time. */
+  scenario: Pick<Scenario, 'siteId' | 'landerClass' | 'startMs'>;
+  horizon: HorizonProfile;
+  marginDeg: number;
+  visibility: VisibilityContext;
 }
 
-export type ConstraintKey = keyof Constraints;
-
-export interface MissionProfile {
-  id: string;
-  name: string;
-  durationMs: number;
-  constraints: Constraints;
-  /** Part 8: starting values are arbitrary and always labelled "example profile". */
-  example: true;
-}
-
-export interface ConstraintCheck {
-  key: ConstraintKey;
-  limit: number;
-  value: MetricRange;
-  passCautious: boolean;
-  passOptimistic: boolean;
-}
-
-/** One candidate start date in the delay explorer strip (Part 8). */
-export interface DelayPoint {
-  startMs: number;
-  sunFractionCautious: number;
-  longestDarknessMs: number;
-}
+export type {
+  ConstraintCheck, ConstraintKey, ConstraintProfile, Constraints, DelayExplorerOptions,
+  DelayExplorerResult, DelayPoint, EvaluationResult, MissionProfile, Outcome,
+} from './scoringTypes';

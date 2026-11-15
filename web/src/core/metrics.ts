@@ -1,108 +1,83 @@
-/**
- * Part 6 metrics (T2.4). Pure arithmetic on the interval boundaries from core/visibility.ts:
- * no sampling, and both ends of every range come from the same intervals.
- *
- * Time with no data (a terrain or ephemeris gap) is treated like marginal: it is not
- * counted as visible at the cautious end and not counted as an outage at the optimistic
- * end. Each body reports it as `unknownMs` so the UI can say data is missing.
- */
-import type { BodyMetrics, CoverageRange, Interval, Metrics, VisState } from './types';
+/** Part06 metrics from validated T2.3 boundaries. No sampling, hidden denominators or gap filling. */
+import { partitionIntervals, summarizeCoverage, type PartitionPiece } from './intervalPartition';
+import type {
+  BodyMetricsResult, CombinedMetricsResult, CoverageRange, Interval, IntervalsResult, MetricsResult, StateDurationsMs, VisState,
+} from './types';
 
-type S = VisState | 'unknown';
-interface Seg { startMs: number; endMs: number; state: S; }
-const isClear = (s: S) => s === 'clear';
-const notBlocked = (s: S) => s !== 'blocked';
-const notClear = (s: S) => s !== 'clear';
-const isBlocked = (s: S) => s === 'blocked';
+type Known = Extract<PartitionPiece, { kind: 'known' }>;
+interface Pair extends CoverageRange { sun: VisState; earth: VisState; }
+const durations = (): StateDurationsMs => ({ clear: 0, marginal: 0, blocked: 0 });
+const isKnown = (p: PartitionPiece): p is Known => p.kind === 'known';
 
-/** Clip to the window and fill every hole with an `unknown` segment, so the list partitions the window. */
-function partition(intervals: Interval[], w: CoverageRange): Seg[] {
-  const out: Seg[] = [];
-  let cursor = w.startMs;
-  for (const iv of intervals) {
-    const startMs = Math.max(iv.startMs, w.startMs);
-    const endMs = Math.min(iv.endMs, w.endMs);
-    if (endMs <= startMs) continue;
-    if (startMs < cursor) throw new RangeError('intervals must be sorted and must not overlap');
-    if (startMs > cursor) out.push({ startMs: cursor, endMs: startMs, state: 'unknown' });
-    out.push({ startMs, endMs, state: iv.state });
-    cursor = endMs;
+/** Accumulate adjacent satisfying runs; retain real times so an absent period cannot bridge a run. */
+function runs<T extends CoverageRange>(pieces: T[], predicate: (p: T) => boolean) {
+  let totalMs = 0, longestMs = 0, count = 0, runMs = 0;
+  let previousEnd: number | null = null;
+  for (const p of pieces) {
+    if (predicate(p)) {
+      if (previousEnd !== p.startMs || runMs === 0) { runMs = 0; count++; }
+      const duration = p.endMs - p.startMs;
+      runMs += duration; totalMs += duration; longestMs = Math.max(longestMs, runMs);
+    } else runMs = 0;
+    previousEnd = p.endMs;
   }
-  if (cursor < w.endMs) out.push({ startMs: cursor, endMs: w.endMs, state: 'unknown' });
-  return out;
+  return { totalMs, longestMs, count };
 }
 
-/** Durations of each unbroken run of segments that satisfy `pred`. */
-function runs<T extends { startMs: number; endMs: number }>(segs: T[], pred: (s: T) => boolean): number[] {
-  const out: number[] = [];
-  let acc = 0;
-  for (const s of segs) {
-    if (pred(s)) acc += s.endMs - s.startMs;
-    else if (acc > 0) {
-      out.push(acc);
-      acc = 0;
-    }
-  }
-  if (acc > 0) out.push(acc);
-  return out;
+function body(pieces: PartitionPiece[], window: CoverageRange): BodyMetricsResult {
+  const known = pieces.filter(isKnown), knownDurationsMs = durations();
+  for (const p of known) knownDurationsMs[p.state] += p.endMs - p.startMs;
+  const common = { coverage: summarizeCoverage(known, window), knownDurationsMs };
+  if (pieces.some((p) => p.kind === 'gap')) return { ...common, status: 'incomplete', values: null };
+  const cautious = runs(known, (p) => p.state === 'clear');
+  const optimistic = runs(known, (p) => p.state !== 'blocked');
+  const cautiousOutage = runs(known, (p) => p.state !== 'clear');
+  const optimisticOutage = runs(known, (p) => p.state === 'blocked');
+  const windowMs = window.endMs - window.startMs;
+  return { ...common, status: 'complete', values: {
+    visibleFraction: { cautious: cautious.totalMs / windowMs, optimistic: optimistic.totalMs / windowMs },
+    longestVisibleMs: { cautious: cautious.longestMs, optimistic: optimistic.longestMs },
+    longestOutageMs: { cautious: cautiousOutage.longestMs, optimistic: optimisticOutage.longestMs },
+    outageCount: { cautious: cautiousOutage.count, optimistic: optimisticOutage.count },
+  } };
 }
 
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const max = (xs: number[]) => xs.reduce((a, b) => Math.max(a, b), 0);
-
-function bodyMetrics(segs: Seg[], windowMs: number): BodyMetrics {
-  const clear = runs(segs, (s) => isClear(s.state));
-  const visible = runs(segs, (s) => notBlocked(s.state));
-  const outageWide = runs(segs, (s) => notClear(s.state));
-  const outageNarrow = runs(segs, (s) => isBlocked(s.state));
-  return {
-    visibleFraction: { cautious: sum(clear) / windowMs, optimistic: sum(visible) / windowMs },
-    longestVisibleMs: { cautious: max(clear), optimistic: max(visible) },
-    longestOutageMs: { cautious: max(outageWide), optimistic: max(outageNarrow) },
-    outageCount: { cautious: outageWide.length, optimistic: outageNarrow.length },
-    unknownMs: sum(runs(segs, (s) => s.state === 'unknown')),
-  };
-}
-
-interface Pair { startMs: number; endMs: number; sun: S; earth: S; }
-
-/** Sweep both partitions into segments that carry both states. */
-function pairs(sun: Seg[], earth: Seg[]): Pair[] {
-  const out: Pair[] = [];
-  let i = 0;
-  let j = 0;
+function intersect(sun: Interval[], earth: Interval[]): Pair[] {
+  const pairs: Pair[] = [];
+  let i = 0, j = 0;
   while (i < sun.length && j < earth.length) {
-    const s = sun[i];
-    const e = earth[j];
-    const startMs = Math.max(s.startMs, e.startMs);
-    const endMs = Math.min(s.endMs, e.endMs);
-    if (endMs > startMs) out.push({ startMs, endMs, sun: s.state, earth: e.state });
+    const s = sun[i], e = earth[j];
+    const startMs = Math.max(s.startMs, e.startMs), endMs = Math.min(s.endMs, e.endMs);
+    if (endMs > startMs) pairs.push({ startMs, endMs, sun: s.state, earth: e.state });
     if (s.endMs <= e.endMs) i++;
     if (e.endMs <= s.endMs) j++;
   }
-  return out;
+  return pairs;
 }
 
-/** The Part 6 set as `{cautious, optimistic}` ranges over the half-open window. */
-export function metrics(intervalsSun: Interval[], intervalsEarth: Interval[], window: CoverageRange): Metrics {
+function combined(sun: PartitionPiece[], earth: PartitionPiece[], window: CoverageRange): CombinedMetricsResult {
+  const pairs = intersect(sun.filter(isKnown), earth.filter(isKnown));
+  const knownStatePairsMs = { clear: durations(), marginal: durations(), blocked: durations() };
+  for (const p of pairs) knownStatePairsMs[p.sun][p.earth] += p.endMs - p.startMs;
+  const common = { coverage: summarizeCoverage(pairs, window), knownStatePairsMs };
+  if (sun.some((p) => p.kind === 'gap') || earth.some((p) => p.kind === 'gap')) return { ...common, status: 'incomplete', values: null };
+  const bothCautious = runs(pairs, (p) => p.sun === 'clear' && p.earth === 'clear');
+  const bothOptimistic = runs(pairs, (p) => p.sun !== 'blocked' && p.earth !== 'blocked');
+  const neitherCautious = runs(pairs, (p) => p.sun !== 'clear' && p.earth !== 'clear');
+  const neitherOptimistic = runs(pairs, (p) => p.sun === 'blocked' && p.earth === 'blocked');
   const windowMs = window.endMs - window.startMs;
-  if (!(windowMs > 0)) throw new RangeError('window must have a positive duration');
-  const sun = partition(intervalsSun, window);
-  const earth = partition(intervalsEarth, window);
-  const ps = pairs(sun, earth);
-  const bothSure = runs(ps, (p) => isClear(p.sun) && isClear(p.earth));
-  const bothMaybe = runs(ps, (p) => notBlocked(p.sun) && notBlocked(p.earth));
-  const neitherWide = runs(ps, (p) => notClear(p.sun) && notClear(p.earth));
-  const neitherNarrow = runs(ps, (p) => isBlocked(p.sun) && isBlocked(p.earth));
-  return {
-    windowMs,
-    sun: bodyMetrics(sun, windowMs),
-    earth: bodyMetrics(earth, windowMs),
-    bothFraction: { cautious: sum(bothSure) / windowMs, optimistic: sum(bothMaybe) / windowMs },
-    neitherFraction: { cautious: sum(neitherWide) / windowMs, optimistic: sum(neitherNarrow) / windowMs },
-    longestBothMs: { cautious: max(bothSure), optimistic: max(bothMaybe) },
-    longestNeitherMs: { cautious: max(neitherWide), optimistic: max(neitherNarrow) },
-  };
+  return { ...common, status: 'complete', values: {
+    bothVisibleFraction: { cautious: bothCautious.totalMs / windowMs, optimistic: bothOptimistic.totalMs / windowMs },
+    neitherVisibleFraction: { cautious: neitherCautious.totalMs / windowMs, optimistic: neitherOptimistic.totalMs / windowMs },
+    longestBothVisibleMs: { cautious: bothCautious.longestMs, optimistic: bothOptimistic.longestMs },
+    longestNeitherVisibleMs: { cautious: neitherCautious.longestMs, optimistic: neitherOptimistic.longestMs },
+  } };
+}
+
+export function metrics(sun: IntervalsResult, earth: IntervalsResult, window: CoverageRange): MetricsResult {
+  const s = partitionIntervals(sun, window), e = partitionIntervals(earth, window);
+  return { window: { ...window }, windowMs: window.endMs - window.startMs,
+    sun: body(s, window), earth: body(e, window), combined: combined(s, e, window) };
 }
 
 /** Cut intervals down to [startMs, endMs). Used for overlap queries (Part 8, delay explorer). */
@@ -110,15 +85,27 @@ export function clipIntervals(intervals: Interval[], startMs: number, endMs: num
   const out: Interval[] = [];
   for (const iv of intervals) {
     if (iv.endMs <= startMs || iv.startMs >= endMs) continue;
+    const clippedStart = iv.startMs < startMs;
+    const clippedEnd = iv.endMs > endMs;
     out.push({
       ...iv,
       startMs: Math.max(iv.startMs, startMs),
       endMs: Math.min(iv.endMs, endMs),
-      startsBeforeWindow: iv.startMs < startMs || iv.startsBeforeWindow,
-      endsAfterWindow: iv.endMs > endMs || iv.endsAfterWindow,
+      startsBeforeWindow: clippedStart || iv.startsBeforeWindow,
+      endsAfterWindow: clippedEnd || iv.endsAfterWindow,
+      ...(iv.startBoundary !== undefined && clippedStart ? { startBoundary: 'window' as const } : {}),
+      ...(iv.endBoundary !== undefined && clippedEnd ? { endBoundary: 'window' as const } : {}),
     });
   }
   return out;
+}
+
+/** Clip both intervals and gaps to [startMs, endMs) so cached results stay a valid partition. */
+export function clipIntervalsResult(result: IntervalsResult, startMs: number, endMs: number): IntervalsResult {
+  const gaps = result.gaps
+    .filter((g) => g.endMs > startMs && g.startMs < endMs)
+    .map((g) => ({ ...g, startMs: Math.max(g.startMs, startMs), endMs: Math.min(g.endMs, endMs) }));
+  return { intervals: clipIntervals(result.intervals, startMs, endMs), gaps };
 }
 
 /**
